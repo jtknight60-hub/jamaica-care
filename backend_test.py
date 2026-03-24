@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Jamaica Care
-Tests Google OAuth, payment system, and chat functionality
+Jamaica Care Backend API Testing Suite
+Tests all critical APIs including auth, social login, email service, and map data
 """
 
 import requests
 import json
 import sys
+import time
 from datetime import datetime
+from typing import Dict, Any, Optional
 
 class JamaicaCareTester:
-    def __init__(self, base_url="http://localhost:8001"):
+    def __init__(self, base_url="https://work-continuity-10.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.user_id = None
@@ -41,7 +43,7 @@ class JamaicaCareTester:
 
     def run_api_test(self, name, method, endpoint, expected_status=200, data=None, require_auth=True):
         """Run a single API test"""
-        url = f"{self.base_url}/{endpoint}"
+        url = f"{self.base_url}/api/{endpoint}"
         headers = {'Content-Type': 'application/json'}
         
         if require_auth and self.token:

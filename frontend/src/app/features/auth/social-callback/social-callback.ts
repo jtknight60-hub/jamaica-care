@@ -63,8 +63,12 @@ export class SocialCallbackComponent implements OnInit {
       .subscribe({
         next: (response) => {
           if (response.token && response.user) {
+            // Store in localStorage
             localStorage.setItem('token', response.token);
             localStorage.setItem('user', JSON.stringify(response.user));
+            
+            // CRITICAL: Update AuthService's BehaviorSubject so guards recognize the login
+            this.authService.setUserFromSocialLogin(response.user);
             
             this.message = 'Signed in successfully! Redirecting...';
             

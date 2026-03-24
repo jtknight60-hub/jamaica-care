@@ -124,6 +124,12 @@ export class AuthService {
     }
   }
 
+  // Method to set user from social login (when there's no existing user in BehaviorSubject)
+  setUserFromSocialLogin(user: User): void {
+    this.userSubject.next(user);
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+
   // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
   socialLogin(provider: 'google' | 'facebook' | 'apple' | 'twitter'): void {
     if (provider === 'google') {

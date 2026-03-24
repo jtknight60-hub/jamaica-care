@@ -52,7 +52,8 @@ export class LiveMapComponent implements OnInit, OnDestroy {
   showVolunteersOnly = false;
   showRequestsOnly = false;
 
-  // Jamaica map bounds (approximate)
+  // Jamaica map bounds for new SVG (viewBox 0 0 1000 500)
+  // Mapped to percentage positions within the SVG
   jamaicaBounds = {
     north: 18.53,
     south: 17.70,
@@ -60,21 +61,22 @@ export class LiveMapComponent implements OnInit, OnDestroy {
     west: -78.37
   };
 
+  // Parish positions optimized for the new SVG map
   parishes = [
-    { id: 'kingston', name: 'Kingston', lat: 17.9714, lng: -76.7920 },
-    { id: 'st_andrew', name: 'St. Andrew', lat: 18.0179, lng: -76.7900 },
-    { id: 'st_thomas', name: 'St. Thomas', lat: 17.9300, lng: -76.3500 },
-    { id: 'portland', name: 'Portland', lat: 18.1750, lng: -76.4500 },
-    { id: 'st_mary', name: 'St. Mary', lat: 18.3667, lng: -76.9167 },
-    { id: 'st_ann', name: 'St. Ann', lat: 18.4167, lng: -77.2000 },
-    { id: 'trelawny', name: 'Trelawny', lat: 18.3500, lng: -77.6000 },
-    { id: 'st_james', name: 'St. James', lat: 18.4667, lng: -77.9167 },
-    { id: 'hanover', name: 'Hanover', lat: 18.4000, lng: -78.1333 },
-    { id: 'westmoreland', name: 'Westmoreland', lat: 18.2833, lng: -78.1500 },
-    { id: 'st_elizabeth', name: 'St. Elizabeth', lat: 18.0667, lng: -77.8333 },
-    { id: 'manchester', name: 'Manchester', lat: 18.0333, lng: -77.5000 },
-    { id: 'clarendon', name: 'Clarendon', lat: 17.9500, lng: -77.2333 },
-    { id: 'st_catherine', name: 'St. Catherine', lat: 18.0333, lng: -77.0500 }
+    { id: 'kingston', name: 'Kingston', lat: 17.9714, lng: -76.7920, x: 78, y: 58 },
+    { id: 'st_andrew', name: 'St. Andrew', lat: 18.0179, lng: -76.7900, x: 75, y: 52 },
+    { id: 'st_thomas', name: 'St. Thomas', lat: 17.9300, lng: -76.3500, x: 85, y: 55 },
+    { id: 'portland', name: 'Portland', lat: 18.1750, lng: -76.4500, x: 82, y: 42 },
+    { id: 'st_mary', name: 'St. Mary', lat: 18.3667, lng: -76.9167, x: 72, y: 38 },
+    { id: 'st_ann', name: 'St. Ann', lat: 18.4167, lng: -77.2000, x: 58, y: 36 },
+    { id: 'trelawny', name: 'Trelawny', lat: 18.3500, lng: -77.6000, x: 45, y: 38 },
+    { id: 'st_james', name: 'St. James', lat: 18.4667, lng: -77.9167, x: 32, y: 42 },
+    { id: 'hanover', name: 'Hanover', lat: 18.4000, lng: -78.1333, x: 22, y: 46 },
+    { id: 'westmoreland', name: 'Westmoreland', lat: 18.2833, lng: -78.1500, x: 20, y: 55 },
+    { id: 'st_elizabeth', name: 'St. Elizabeth', lat: 18.0667, lng: -77.8333, x: 32, y: 62 },
+    { id: 'manchester', name: 'Manchester', lat: 18.0333, lng: -77.5000, x: 48, y: 58 },
+    { id: 'clarendon', name: 'Clarendon', lat: 17.9500, lng: -77.2333, x: 58, y: 62 },
+    { id: 'st_catherine', name: 'St. Catherine', lat: 18.0333, lng: -77.0500, x: 68, y: 58 }
   ];
 
   ngOnInit() {
@@ -108,11 +110,8 @@ export class LiveMapComponent implements OnInit, OnDestroy {
     const parish = this.parishes.find(p => p.id === parishId);
     if (!parish) return { x: 50, y: 50 };
     
-    // Convert lat/lng to percentage position on map
-    const x = ((parish.lng - this.jamaicaBounds.west) / (this.jamaicaBounds.east - this.jamaicaBounds.west)) * 100;
-    const y = ((this.jamaicaBounds.north - parish.lat) / (this.jamaicaBounds.north - this.jamaicaBounds.south)) * 100;
-    
-    return { x, y };
+    // Use preset x, y positions for the custom SVG map
+    return { x: parish.x, y: parish.y };
   }
 
   getFilteredUsers(): MapUser[] {

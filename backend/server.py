@@ -14,7 +14,7 @@ import bcrypt
 import jwt
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Depends, Header, Request, WebSocket, WebSocketDisconnect, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, Depends, Header, Request, WebSocket, WebSocketDisconnect, UploadFile, File, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
@@ -29,6 +29,12 @@ from models import (
     Base, User, Request as HelpRequest, Offer, ChatMessage,
     Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
     JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS
+)
+from email_service import (
+    send_welcome_email,
+    send_password_reset_email,
+    send_help_request_notification,
+    send_offer_notification
 )
 
 app = FastAPI(title="Jamaica Care API")
@@ -276,7 +282,7 @@ async def health_check():
 # ============== AUTH ENDPOINTS ==============
 
 @app.post("/api/auth/register", response_model=TokenResponse)
-async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
+async def register(data: UserRegister, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == data.email))
     existing = result.scalar_one_or_none()
     
@@ -297,6 +303,9 @@ async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
     db.add(user)
     await db.commit()
     await db.refresh(user)
+    
+    # Send welcome email in background
+    background_tasks.add_task(send_welcome_email, user.email, user.name)
     
     token = create_token(user.id, user.role)
     
@@ -365,7 +374,7 @@ async def verify_auth(current_user: User = Depends(get_current_user), db: AsyncS
     }
 
 @app.post("/api/auth/forgotpassword")
-async def forgot_password(data: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+async def forgot_password(data: ForgotPasswordRequest, request: Request, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == data.email))
     user = result.scalar_one_or_none()
     
@@ -376,12 +385,15 @@ async def forgot_password(data: ForgotPasswordRequest, db: AsyncSession = Depend
     user.reset_token = token
     await db.commit()
     
-    # In production, this would send an email. For now, return the token for testing
-    # The reset link would be: {frontend_url}/reset-password/{token}
+    # Get frontend URL from request origin or default
+    frontend_url = request.headers.get('origin', 'https://jamaicacare.com')
+    
+    # Send password reset email in background
+    background_tasks.add_task(send_password_reset_email, user.email, user.name, token, frontend_url)
+    
     return {
         "success": True,
-        "message": "Password reset instructions have been sent to your email. Please check your inbox.",
-        "reset_token": token  # Remove this in production - only for testing
+        "message": "Password reset instructions have been sent to your email. Please check your inbox."
     }
 
 @app.post("/api/auth/resetpassword/{token}")
@@ -757,8 +769,8 @@ async def get_nearby_volunteers(
 # ============== REQUESTS ENDPOINTS ==============
 
 @app.post("/api/requests")
-async def create_request(data: RequestCreate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    request = HelpRequest(
+async def create_request(data: RequestCreate, request: Request, background_tasks: BackgroundTasks, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    help_request = HelpRequest(
         title=data.title,
         description=data.description,
         budget=data.budget,
@@ -768,22 +780,51 @@ async def create_request(data: RequestCreate, current_user: User = Depends(get_c
         user_id=current_user.id
     )
     
-    db.add(request)
+    db.add(help_request)
     await db.commit()
-    await db.refresh(request)
+    await db.refresh(help_request)
+    
+    # Notify volunteers in the same parish about the new request
+    if data.parish:
+        frontend_url = request.headers.get('origin', 'https://jamaicacare.com')
+        
+        # Get volunteers in the same parish
+        volunteers_result = await db.execute(
+            select(User).where(
+                User.role == 'volunteer',
+                User.is_active == True,
+                User.parish == data.parish
+            )
+        )
+        volunteers = volunteers_result.scalars().all()
+        
+        # Send email to each volunteer in background
+        for volunteer in volunteers:
+            if volunteer.email and volunteer.id != current_user.id:
+                background_tasks.add_task(
+                    send_help_request_notification,
+                    volunteer.email,
+                    volunteer.name,
+                    data.title,
+                    data.description,
+                    data.parish,
+                    current_user.name,
+                    help_request.id,
+                    frontend_url
+                )
     
     return {
-        "id": request.id,
-        "title": request.title,
-        "description": request.description,
-        "status": request.status,
-        "budget": request.budget,
-        "is_featured": request.is_featured,
-        "parish": request.parish,
-        "latitude": request.latitude,
-        "longitude": request.longitude,
-        "user_id": request.user_id,
-        "created_at": request.created_at.isoformat() if request.created_at else None
+        "id": help_request.id,
+        "title": help_request.title,
+        "description": help_request.description,
+        "status": help_request.status,
+        "budget": help_request.budget,
+        "is_featured": help_request.is_featured,
+        "parish": help_request.parish,
+        "latitude": help_request.latitude,
+        "longitude": help_request.longitude,
+        "user_id": help_request.user_id,
+        "created_at": help_request.created_at.isoformat() if help_request.created_at else None
     }
 
 @app.get("/api/requests")
@@ -938,11 +979,15 @@ async def delete_request(request_id: str, current_user: User = Depends(get_curre
 # ============== OFFERS ENDPOINTS ==============
 
 @app.post("/api/offers")
-async def create_offer(data: OfferCreate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(HelpRequest).where(HelpRequest.id == data.request_id))
-    request = result.scalar_one_or_none()
+async def create_offer(data: OfferCreate, request: Request, background_tasks: BackgroundTasks, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .where(HelpRequest.id == data.request_id)
+    )
+    help_request = result.scalar_one_or_none()
     
-    if not request:
+    if not help_request:
         raise HTTPException(status_code=404, detail="Request not found")
     
     offer = Offer(
@@ -954,6 +999,20 @@ async def create_offer(data: OfferCreate, current_user: User = Depends(get_curre
     db.add(offer)
     await db.commit()
     await db.refresh(offer)
+    
+    # Notify request owner about the new offer
+    if help_request.user and help_request.user.email:
+        frontend_url = request.headers.get('origin', 'https://jamaicacare.com')
+        background_tasks.add_task(
+            send_offer_notification,
+            help_request.user.email,
+            help_request.user.name,
+            help_request.title,
+            current_user.name,
+            data.message or "",
+            help_request.id,
+            frontend_url
+        )
     
     return {
         "id": offer.id,
