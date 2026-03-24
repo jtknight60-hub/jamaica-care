@@ -112,7 +112,7 @@ class JamaicaCareTester:
         success, response = self.run_api_test(
             "User Registration",
             "POST",
-            "api/auth/register",
+            "auth/register",
             200,
             register_data,
             require_auth=False
@@ -133,7 +133,7 @@ class JamaicaCareTester:
         success, response = self.run_api_test(
             "User Login Fallback",
             "POST", 
-            "api/auth/login",
+            "auth/login",
             200,
             login_data,
             require_auth=False
@@ -660,7 +660,7 @@ class JamaicaCareTester:
 def main():
     """Main test execution"""
     print("Jamaica Care API Testing")
-    print("Testing against: http://localhost:8001")
+    print("Testing against: https://work-continuity-10.preview.emergentagent.com")
     print()
     
     tester = JamaicaCareTester()

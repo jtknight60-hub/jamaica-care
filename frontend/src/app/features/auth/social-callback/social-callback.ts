@@ -28,24 +28,38 @@ export class SocialCallbackComponent implements OnInit {
     if (this.hasProcessed) return;
     this.hasProcessed = true;
 
+    console.log('Social callback - checking URL:', window.location.href);
+    console.log('Hash:', window.location.hash);
+    console.log('Search:', window.location.search);
+
     // Check for session_id in URL fragment (Emergent Auth uses hash fragment)
     const hash = window.location.hash;
     if (hash && hash.includes('session_id=')) {
       const sessionId = this.extractSessionId(hash);
+      console.log('Extracted session_id:', sessionId);
       if (sessionId) {
         this.processEmergentAuth(sessionId);
         return;
       }
     }
 
-    // Fallback: check query params for legacy token
+    // Also check query params (some redirects use query params)
     const urlParams = new URLSearchParams(window.location.search);
+    const sessionIdFromQuery = urlParams.get('session_id');
+    if (sessionIdFromQuery) {
+      console.log('Session ID from query params:', sessionIdFromQuery);
+      this.processEmergentAuth(sessionIdFromQuery);
+      return;
+    }
+
+    // Fallback: check query params for legacy token
     const token = urlParams.get('token');
     
     if (token) {
       this.processLegacyToken(token);
     } else {
       this.message = 'Social login failed. No authentication data received.';
+      console.error('No session_id or token found in URL');
       setTimeout(() => this.router.navigate(['/login']), 2000);
     }
   }
@@ -58,31 +72,40 @@ export class SocialCallbackComponent implements OnInit {
   private processEmergentAuth(sessionId: string) {
     this.message = 'Verifying your Google account...';
     
+    console.log('Calling backend with session_id:', sessionId);
+    
     // Call backend to exchange session_id for user data
     this.http.post<any>(`${environment.apiUrl}/auth/google/callback`, { session_id: sessionId })
       .subscribe({
         next: (response) => {
+          console.log('Backend response:', response);
+          
           if (response.token && response.user) {
-            // Store in localStorage
+            // Store in localStorage FIRST
             localStorage.setItem('token', response.token);
             localStorage.setItem('user', JSON.stringify(response.user));
             
-            // CRITICAL: Update AuthService's BehaviorSubject so guards recognize the login
+            console.log('Stored token and user in localStorage');
+            console.log('Token:', localStorage.getItem('token'));
+            
+            // Update AuthService's BehaviorSubject
             this.authService.setUserFromSocialLogin(response.user);
             
             this.message = 'Signed in successfully! Redirecting...';
             
-            // Redirect based on user role
+            // Redirect based on user role - use window.location for full page reload
+            // This ensures guards re-check localStorage properly
             const role = response.user.role;
+            const redirectUrl = role === 'admin' ? '/admin-dashboard' 
+                              : role === 'volunteer' ? '/volunteer-dashboard' 
+                              : '/user-dashboard';
+            
+            console.log('Redirecting to:', redirectUrl);
+            
+            // Use setTimeout and window.location to ensure full navigation
             setTimeout(() => {
-              if (role === 'admin') {
-                this.router.navigate(['/admin-dashboard']);
-              } else if (role === 'volunteer') {
-                this.router.navigate(['/volunteer-dashboard']);
-              } else {
-                this.router.navigate(['/user-dashboard']);
-              }
-            }, 1000);
+              window.location.href = redirectUrl;
+            }, 500);
           } else {
             this.handleError('Invalid response from server');
           }
@@ -100,9 +123,12 @@ export class SocialCallbackComponent implements OnInit {
       next: (response) => {
         if (response?.user) {
           localStorage.setItem('user', JSON.stringify(response.user));
+          this.authService.setUserFromSocialLogin(response.user);
         }
         this.message = 'Signed in successfully. Redirecting...';
-        setTimeout(() => this.router.navigate(['/user-dashboard']), 1200);
+        setTimeout(() => {
+          window.location.href = '/user-dashboard';
+        }, 500);
       },
       error: () => {
         this.handleError('Token verification failed');
@@ -112,6 +138,7 @@ export class SocialCallbackComponent implements OnInit {
 
   private handleError(errorMessage: string) {
     this.message = `Login failed: ${errorMessage}. Redirecting to login...`;
+    console.error('Auth error:', errorMessage);
     setTimeout(() => this.router.navigate(['/login']), 2500);
   }
 }

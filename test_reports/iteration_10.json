@@ -1,0 +1,47 @@
+{
+  "summary": "Completed testing of Jamaica Care social login issues and Live Map footer link. Normal login works correctly, Google social login redirects properly to auth provider, but Live Map footer link has routing issue.",
+  
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Footer Live Map Link",
+        "issue": "Live Map footer link not redirecting to login page when not authenticated - href is '/login' but redirects to homepage instead",
+        "selector": "footer a:has-text('Live Map')",
+        "fix_priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Social login callback error handling",
+        "issue": "When backend returns 500 error for invalid session_id, callback page redirects to login instead of showing error message on callback page",
+        "affected_selectors": [".social-callback", ".error-message"]
+      }
+    ],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "Normal email/password login works correctly",
+    "Admin login redirects to admin dashboard",
+    "Google social login button redirects to auth.emergentagent.com",
+    "Backend Google OAuth callback API responds correctly",
+    "Social callback page processes session_id from URL hash",
+    "Social callback page calls backend with extracted session_id"
+  ],
+  
+  "test_report_links": ["/app/backend_test.py"],
+  
+  "success_percentage": "Backend: 100%, Frontend: 80%",
+  
+  "updated_files": ["/app/backend_test.py"],
+  
+  "action_item_for_main_agent": "Fix Live Map footer link routing issue - the link should properly redirect to /login when user is not authenticated. Currently href='/login' but redirects to homepage. Also consider improving social callback error handling to show error message on callback page instead of redirecting to login.",
+  
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}
