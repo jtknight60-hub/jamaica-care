@@ -1,116 +1,79 @@
 # Jamaica Care Platform - PRD
 
-## Project Overview
-Jamaica Care is a platform connecting people with disabilities to support and opportunities through community-driven volunteering across Jamaica's 14 parishes.
+## Original Problem Statement
+Platform connecting people with disabilities to support and volunteers across Jamaica's 14 parishes.
 
-## Architecture
-- **Frontend**: Angular 21 + Tailwind CSS + Bootstrap (PWA)
-- **Backend**: Python/FastAPI + SQLAlchemy
-- **Database**: Supabase (PostgreSQL)
-- **AI Chat**: Emergent LLM Key (OpenAI gpt-4o-mini)
-- **Payments**: PayPal only (Stripe removed)
+## Architecture & Tech Stack
+- **Frontend**: Angular 21 + Tailwind CSS (PWA)
+- **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL)
+- **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
+- **Payments**: PayPal + Stripe
 - **Auth**: JWT + Google OAuth (Emergent Auth)
+- **Maps**: Google Maps API
+- **Email**: SendGrid (pending proper API key)
 
-## What's Been Implemented (March 2024)
+## User Personas
+1. **Users with disabilities** - Request help, manage their requests
+2. **Volunteers** - Offer help, earn badges/points
+3. **Admins** - Manage platform, users, analytics
 
-### Profile Pictures & Avatar System (NEW)
-- ✅ **Profile Page** (`/profile`)
-  - Avatar display with initials fallback
-  - Profile photo upload (JPEG, PNG, WebP, GIF - max 5MB)
-  - Edit profile with name, phone, parish
-  - Volunteer stats display (points, level, badges)
-  - Account settings links
+## Core Requirements (Static)
+- User registration/login (email + Google OAuth + Facebook)
+- Help request creation and management
+- Volunteer matching by parish
+- Real-time notifications (WebSocket)
+- Leaderboard & gamification
+- Payment processing (subscriptions + donations)
+- Live map showing activity across parishes
 
-- ✅ **Avatar Upload API**
-  - POST `/api/users/avatar` - Upload profile picture
-  - DELETE `/api/users/avatar` - Remove picture
-  - Static file serving for uploaded images
+## What's Been Implemented (March 2026)
+### Completed
+- [x] Profile pictures & avatar upload with image cropping
+- [x] Parish-based volunteer matching (14 Jamaica parishes)
+- [x] Volunteer verification badges
+- [x] Legal pages (Terms, Privacy, Disclaimers)
+- [x] Real-time notifications (WebSocket)
+- [x] Leaderboard & gamification
+- [x] PWA (installable mobile app)
+- [x] Live map with Google Maps API (all parishes visible)
+- [x] Admin dashboard & analytics
+- [x] AI chatbot
+- [x] PayPal & Stripe payments/donations
+- [x] Google OAuth + Email auth
+- [x] Facebook social login option (UI ready)
+- [x] Contact form
+- [x] SendGrid email integration (welcome, password reset, notifications)
+- [x] Social login improvements (retry logic, better error handling)
 
-### Volunteer Verification Badges (NEW)
-- ✅ Verified badge on profile cards
-- ✅ Verification status in profile page
-- ✅ Training completion awards verified status
-
-### Parish-Based Volunteer Matching (NEW)
-- ✅ **Matching Algorithm** (`/api/volunteers/match`)
-  - Prioritizes same-parish volunteers
-  - Falls back to same-region volunteers
-  - Sorts by verification status and points
-  - Returns match scores for each volunteer
-
-- ✅ **Nearby Volunteers** (`/api/volunteers/nearby`)
-  - Location-based matching with radius filter
-  - Distance calculation using coordinates
-
-### Legal Protection (Complete)
-- ✅ Terms of Service (`/terms`)
-- ✅ Privacy Policy (`/privacy`)
-- ✅ Disclaimers (`/disclaimer`)
-  - Emergency: Call 119/110, not Jamaica Care
-  - Volunteer independence disclaimer
-  - Liability limitations
-
-### Real-Time Notifications (Complete)
-- ✅ WebSocket support (`/api/ws/notifications/{user_id}`)
-- ✅ Push notifications with browser permission
-- ✅ Notification bell in header with unread count
-- ✅ Admin broadcast capabilities
-
-### Previously Implemented
-- ✅ Leaderboard & Gamification
-- ✅ PWA (Installable mobile app)
-- ✅ Live Map with parish markers
-- ✅ Volunteer Training/Verification
-- ✅ Admin Dashboard & User Management
-- ✅ AI Chatbot
-- ✅ PayPal Payments
-
-## API Endpoints Summary
-
-### Profile & Avatar (NEW)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/users/profile | Get user profile with is_verified, parish |
-| PUT | /api/users/profile | Update profile (name, phone, parish) |
-| POST | /api/users/avatar | Upload profile picture |
-| DELETE | /api/users/avatar | Remove profile picture |
-
-### Volunteer Matching (NEW)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/volunteers/match | Get matched volunteers by parish |
-| GET | /api/volunteers/nearby | Get volunteers by location radius |
-
-## Test Results
-- **Backend**: 20/20 tests passed (100%)
-- **Frontend**: All features working (100%)
-- Test credentials: admin@jamaicacare.com / admin123
+### Session Updates (Current)
+- [x] Removed Apple & Twitter from social login (only Google & Facebook now)
+- [x] Replaced custom SVG map with real Google Maps API
+- [x] Google Maps shows Jamaica with all 14 parishes
+- [x] Fixed Angular ExpressionChangedAfterItHasBeenCheckedError
+- [x] Social login callback improvements
 
 ## Prioritized Backlog
 
-### P0 (Critical) - ALL DONE ✅
-- ✅ Profile pictures & avatars
-- ✅ Volunteer verification badges
-- ✅ Parish-based matching
-- ✅ Legal pages & disclaimers
-- ✅ Real-time notifications
+### P0 - Critical (User Reported)
+- [ ] Social login bug fix - Test in production with real Google account
+- [ ] Verify SendGrid emails are sending (need proper API key starting with SG.)
 
-### P1 (High) - Next Up
-- [ ] **Jamaican Payment Gateway** (WiPay Caribbean)
-- [ ] Profile photo cropping/resize
+### P1 - Next Up
+- [ ] WiPay Caribbean payment gateway (Jamaican payment)
+- [ ] Facebook OAuth integration (backend)
 
-### P2 (Medium) - Future
+### P2 - Future
 - [ ] Native mobile app (React Native/Flutter)
 - [ ] Physical SOS button (IoT)
-- [ ] Email notifications (SendGrid)
+- [ ] Enhanced email notifications
+- [ ] Profile photo cropping improvements
 
-## Key Files
-- `/app/frontend/src/app/pages/profile/` - Profile page
-- `/app/frontend/src/app/shared/components/notification-bell/` - Notification bell
-- `/app/frontend/src/app/pages/legal/` - Terms, Privacy, Disclaimer
-- `/app/backend/server.py` - All API endpoints
-- `/app/backend/uploads/avatars/` - Uploaded avatar images
+## API Keys Required
+- SendGrid: Proper API key (starts with SG.)
+- WiPay: Merchant ID + API Key
 
-## Emergency Contacts (Jamaica)
-- Police/Fire/Ambulance: 119
-- Police Emergency: 110
+## Next Tasks
+1. Get proper SendGrid API key from user
+2. Get WiPay credentials and integrate
+3. Test social login with real Google account
+4. Consider session timeout improvements
