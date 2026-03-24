@@ -1,0 +1,157 @@
+<section class="page-shell">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="section-title mb-0">Admin Dashboard</h2>
+      <div class="d-flex gap-2">
+        <a routerLink="/admin/analytics" class="btn btn-success" data-testid="analytics-btn">
+          <i class="fas fa-chart-line me-2"></i>Revenue Analytics
+        </a>
+        <span class="text-success">{{ message }}</span>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card">
+          <span class="stat-label">Total Users</span>
+          <h3>{{ totalUsers }}</h3>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card">
+          <span class="stat-label">Active Users</span>
+          <h3>{{ activeUsers }}</h3>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card">
+          <span class="stat-label">Help Requests</span>
+          <h3>{{ totalRequests }}</h3>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="stat-card">
+          <span class="stat-label">Volunteer Offers</span>
+          <h3>{{ totalOffers }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-4">
+      <h4 class="mb-3">Users</h4>
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.role }}</td>
+              <td>
+                <span class="badge" [ngClass]="user.isActive ? 'bg-success' : 'bg-secondary'">
+                  {{ user.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button
+                    (click)="toggleUserStatus(user)"
+                    class="btn btn-outline-primary btn-sm"
+                    data-testid="toggle-user-status-btn"
+                  >
+                    {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                  <button (click)="deleteUser(user.id)" class="btn btn-danger btn-sm" data-testid="delete-user-btn">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel mb-4">
+      <h4 class="mb-3">Help Requests</h4>
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Requester</th>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let req of requests">
+              <td>{{ req.User?.name || 'Unknown' }}</td>
+              <td>{{ req.title }}</td>
+              <td>{{ req.description }}</td>
+              <td>{{ req.status }}</td>
+              <td>
+                <select
+                  class="form-select form-select-sm"
+                  [value]="req.status"
+                  (change)="updateRequestStatus(req, $any($event.target).value)"
+                >
+                  <option value="pending">Pending</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h4 class="mb-3">Volunteer Offers</h4>
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Requester</th>
+              <th>Volunteer</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let offer of offers">
+              <td>{{ offer.Request?.User?.name || 'Unknown' }}</td>
+              <td>{{ offer.User?.name || 'Unknown' }}</td>
+              <td>{{ offer.message }}</td>
+              <td>{{ offer.status }}</td>
+              <td>
+                <select
+                  class="form-select form-select-sm"
+                  [value]="offer.status"
+                  (change)="updateOfferStatus(offer, $any($event.target).value)"
+                >
+                  <option value="pending">Pending</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

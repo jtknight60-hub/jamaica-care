@@ -1,0 +1,205 @@
+import uuid
+from datetime import datetime
+from sqlalchemy import Column, String, Boolean, Float, Text, Enum, DateTime, ForeignKey, Integer
+from sqlalchemy.orm import relationship, declarative_base
+
+Base = declarative_base()
+
+def generate_uuid():
+    return str(uuid.uuid4())
+
+def utc_now():
+    return datetime.utcnow()
+
+# Payment Plans
+PAYMENT_PLANS = {
+    'premium_monthly': {'name': 'Premium Monthly', 'amount': 75.00, 'currency': 'usd', 'interval': 'month'},
+    'premium_yearly': {'name': 'Premium Yearly', 'amount': 750.00, 'currency': 'usd', 'interval': 'year'},
+    'featured_request': {'name': 'Featured Request', 'amount': 15.00, 'currency': 'usd', 'interval': 'one_time'},
+    'donation_small': {'name': 'Small Donation', 'amount': 5.00, 'currency': 'usd', 'interval': 'one_time'},
+    'donation_medium': {'name': 'Medium Donation', 'amount': 25.00, 'currency': 'usd', 'interval': 'one_time'},
+    'donation_large': {'name': 'Large Donation', 'amount': 50.00, 'currency': 'usd', 'interval': 'one_time'},
+}
+
+TRANSACTION_FEE_PERCENT = 5.0  # 5% fee on completed requests
+
+# Jamaica Parishes
+JAMAICA_PARISHES = [
+    {'id': 'kingston', 'name': 'Kingston', 'region': 'Surrey'},
+    {'id': 'st_andrew', 'name': 'St. Andrew', 'region': 'Surrey'},
+    {'id': 'st_thomas', 'name': 'St. Thomas', 'region': 'Surrey'},
+    {'id': 'portland', 'name': 'Portland', 'region': 'Surrey'},
+    {'id': 'st_mary', 'name': 'St. Mary', 'region': 'Middlesex'},
+    {'id': 'st_ann', 'name': 'St. Ann', 'region': 'Middlesex'},
+    {'id': 'trelawny', 'name': 'Trelawny', 'region': 'Cornwall'},
+    {'id': 'st_james', 'name': 'St. James', 'region': 'Cornwall'},
+    {'id': 'hanover', 'name': 'Hanover', 'region': 'Cornwall'},
+    {'id': 'westmoreland', 'name': 'Westmoreland', 'region': 'Cornwall'},
+    {'id': 'st_elizabeth', 'name': 'St. Elizabeth', 'region': 'Cornwall'},
+    {'id': 'manchester', 'name': 'Manchester', 'region': 'Middlesex'},
+    {'id': 'clarendon', 'name': 'Clarendon', 'region': 'Middlesex'},
+    {'id': 'st_catherine', 'name': 'St. Catherine', 'region': 'Middlesex'},
+]
+
+class User(Base):
+    __tablename__ = 'users'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    name = Column(String(255), nullable=False)
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    phone = Column(String(50), nullable=True)
+    password = Column(String(255), nullable=True)
+    role = Column(Enum('user', 'volunteer', 'admin', name='user_role'), default='user')
+    is_active = Column(Boolean, default=True)
+    is_verified = Column(Boolean, default=False)
+    provider = Column(String(50), nullable=True)
+    provider_id = Column(String(255), nullable=True)
+    avatar_url = Column(String(500), nullable=True)
+    parish = Column(String(50), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+    reset_token = Column(String(255), nullable=True)
+    verification_token = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    requests = relationship('Request', back_populates='user', cascade='all, delete-orphan')
+    offers = relationship('Offer', back_populates='user', cascade='all, delete-orphan')
+    subscriptions = relationship('Subscription', back_populates='user', cascade='all, delete-orphan')
+    transactions = relationship('PaymentTransaction', back_populates='user', cascade='all, delete-orphan')
+
+class Request(Base):
+    __tablename__ = 'requests'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    status = Column(Enum('pending', 'accepted', 'completed', 'cancelled', name='request_status'), default='pending')
+    is_featured = Column(Boolean, default=False)
+    budget = Column(Float, nullable=True)
+    parish = Column(String(50), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', back_populates='requests')
+    offers = relationship('Offer', back_populates='request', cascade='all, delete-orphan')
+
+class Offer(Base):
+    __tablename__ = 'offers'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    message = Column(Text, nullable=True)
+    status = Column(Enum('pending', 'accepted', 'rejected', 'completed', name='offer_status'), default='pending')
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    request_id = Column(String(36), ForeignKey('requests.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', back_populates='offers')
+    request = relationship('Request', back_populates='offers')
+
+class ChatMessage(Base):
+    __tablename__ = 'chat_messages'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    session_id = Column(String(255), nullable=False, index=True)
+    role = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=utc_now)
+
+class Subscription(Base):
+    __tablename__ = 'subscriptions'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    plan_id = Column(String(50), nullable=False)
+    status = Column(Enum('active', 'cancelled', 'expired', 'pending', name='subscription_status'), default='pending')
+    payment_provider = Column(String(20), nullable=False)  # stripe, paypal
+    provider_subscription_id = Column(String(255), nullable=True)
+    current_period_start = Column(DateTime, nullable=True)
+    current_period_end = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', back_populates='subscriptions')
+
+class PaymentTransaction(Base):
+    __tablename__ = 'payment_transactions'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    amount = Column(Float, nullable=False)
+    currency = Column(String(10), default='usd')
+    payment_type = Column(String(50), nullable=False)  # subscription, donation, featured, transaction_fee
+    payment_provider = Column(String(20), nullable=False)  # stripe, paypal
+    session_id = Column(String(255), nullable=True, index=True)
+    payment_id = Column(String(255), nullable=True)
+    status = Column(Enum('initiated', 'pending', 'completed', 'failed', 'refunded', name='payment_status'), default='initiated')
+    extra_data = Column(Text, nullable=True)
+    request_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', back_populates='transactions')
+
+class Donation(Base):
+    __tablename__ = 'donations'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    donor_name = Column(String(255), nullable=True)
+    donor_email = Column(String(255), nullable=True)
+    amount = Column(Float, nullable=False)
+    message = Column(Text, nullable=True)
+    is_anonymous = Column(Boolean, default=False)
+    payment_transaction_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+
+# Gamification - Volunteer Points and Badges
+class VolunteerStats(Base):
+    __tablename__ = 'volunteer_stats'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    total_points = Column(Integer, default=0)
+    requests_completed = Column(Integer, default=0)
+    requests_accepted = Column(Integer, default=0)
+    current_streak = Column(Integer, default=0)  # Days in a row helping
+    longest_streak = Column(Integer, default=0)
+    level = Column(Integer, default=1)
+    badges = Column(Text, nullable=True)  # JSON array of badge IDs
+    last_activity = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+
+# Point values for gamification
+POINT_VALUES = {
+    'offer_accepted': 10,
+    'request_completed': 25,
+    'first_help': 50,
+    'verified_volunteer': 100,
+    'streak_7_days': 75,
+    'streak_30_days': 200,
+    'helped_10': 150,
+    'helped_50': 500,
+    'helped_100': 1000,
+}
+
+# Badge definitions
+BADGES = {
+    'first_helper': {'name': 'First Helper', 'description': 'Completed your first help request', 'icon': 'fa-hand-holding-heart', 'points_required': 0},
+    'verified': {'name': 'Verified Volunteer', 'description': 'Completed volunteer training', 'icon': 'fa-certificate', 'points_required': 0},
+    'helper_10': {'name': 'Helping Hand', 'description': 'Helped 10 people', 'icon': 'fa-hands-helping', 'points_required': 0},
+    'helper_50': {'name': 'Community Champion', 'description': 'Helped 50 people', 'icon': 'fa-trophy', 'points_required': 0},
+    'helper_100': {'name': 'Jamaica Hero', 'description': 'Helped 100 people', 'icon': 'fa-star', 'points_required': 0},
+    'streak_7': {'name': 'Weekly Warrior', 'description': '7-day helping streak', 'icon': 'fa-fire', 'points_required': 0},
+    'streak_30': {'name': 'Monthly Marvel', 'description': '30-day helping streak', 'icon': 'fa-medal', 'points_required': 0},
+    'parish_hero': {'name': 'Parish Hero', 'description': 'Top volunteer in your parish', 'icon': 'fa-map-marker-alt', 'points_required': 0},
+    'level_5': {'name': 'Rising Star', 'description': 'Reached Level 5', 'icon': 'fa-arrow-up', 'points_required': 500},
+    'level_10': {'name': 'Superstar', 'description': 'Reached Level 10', 'icon': 'fa-gem', 'points_required': 1500},
+}
+
+# Level thresholds
+LEVEL_THRESHOLDS = [0, 100, 250, 500, 800, 1200, 1700, 2300, 3000, 4000, 5000]

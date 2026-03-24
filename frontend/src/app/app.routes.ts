@@ -1,0 +1,187 @@
+import { Routes } from '@angular/router';
+
+import { roleGuard } from './core/guards/role.guard';
+import { authGuard } from './core/guards/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./features/home/home').then((m) => m.HomeComponent),
+  },
+  {
+    path: 'home',
+    loadComponent: () => import('./features/home/home').then((m) => m.HomeComponent),
+  },
+
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password').then(
+        (m) => m.ForgotPasswordComponent,
+      ),
+  },
+
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/register/register').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'social-callback',
+    loadComponent: () =>
+      import('./features/auth/social-callback/social-callback').then(
+        (m) => m.SocialCallbackComponent,
+      ),
+  },
+
+  {
+    path: 'requests',
+    loadComponent: () => import('./features/request/request').then((m) => m.RequestsComponent),
+    canActivate: [roleGuard(['user', 'volunteer', 'admin'])],
+  },
+
+  {
+    path: 'request-details/:id',
+    loadComponent: () =>
+      import('./features/request-details/request-details').then((m) => m.RequestDetails),
+    canActivate: [roleGuard(['user', 'volunteer', 'admin'])],
+  },
+
+  {
+    path: 'offers',
+    loadComponent: () => import('./features/offers/offers').then((m) => m.OffersComponent),
+    canActivate: [roleGuard(['user', 'volunteer', 'admin'])],
+  },
+  {
+    path: 'volunteer-offers',
+    loadComponent: () =>
+      import('./features/volunteer/volunteer-offers/volunteer-offers').then(
+        (m) => m.VolunteerOffersComponent,
+      ),
+    canActivate: [roleGuard(['volunteer', 'admin'])],
+  },
+  {
+    path: 'profile',
+    loadComponent: () => import('./pages/profile/profile').then((m) => m.ProfileComponent),
+    canActivate: [authGuard],
+  },
+
+  {
+    path: 'contact',
+    loadComponent: () => import('./features/contact/contact').then((m) => m.ContactComponent),
+  },
+  {
+    path: 'community',
+    loadComponent: () =>
+      import('./features/community/community').then((m) => m.CommunityComponent),
+  },
+
+  {
+    path: 'privacy',
+    loadComponent: () => import('./pages/legal/privacy').then((m) => m.PrivacyComponent),
+  },
+
+  {
+    path: 'terms',
+    loadComponent: () => import('./pages/legal/terms').then((m) => m.TermsComponent),
+  },
+
+  {
+    path: 'dashboard',
+    redirectTo: 'user-dashboard',
+    pathMatch: 'full',
+  },
+
+  {
+    path: 'admin',
+    redirectTo: 'admin-dashboard',
+    pathMatch: 'full',
+  },
+
+  {
+    path: 'user-dashboard',
+    loadComponent: () =>
+      import('./features/user/user-dashboard/user-dashboard').then((m) => m.UserDashboardComponent),
+    canActivate: [roleGuard(['user', 'admin'])],
+  },
+
+  {
+    path: 'volunteer-dashboard',
+    loadComponent: () =>
+      import('./features/volunteer/volunteer-dashboard/volunteer-dashboard').then(
+        (m) => m.VolunteerDashboardComponent,
+      ),
+    canActivate: [roleGuard(['volunteer', 'admin'])],
+  },
+
+  {
+    path: 'admin-dashboard',
+    loadComponent: () =>
+      import('./features/admin/admin-dashboard/admin-dashboard').then(
+        (m) => m.AdminDashboardComponent,
+      ),
+    canActivate: [roleGuard(['admin'])],
+  },
+  {
+    path: 'map',
+    redirectTo: 'user-dashboard',
+    pathMatch: 'full',
+  },
+  {
+    path: 'location',
+    redirectTo: 'user-dashboard',
+    pathMatch: 'full',
+  },
+  {
+    path: 'pricing',
+    loadComponent: () => import('./pages/pricing/pricing').then((m) => m.PricingComponent),
+  },
+  {
+    path: 'donate',
+    loadComponent: () => import('./pages/donate/donate').then((m) => m.DonateComponent),
+  },
+  {
+    path: 'payment/success',
+    loadComponent: () => import('./pages/payment-success/payment-success').then((m) => m.PaymentSuccessComponent),
+  },
+  {
+    path: 'payment/cancel',
+    redirectTo: 'pricing',
+    pathMatch: 'full',
+  },
+  {
+    path: 'donation/success',
+    loadComponent: () => import('./pages/payment-success/payment-success').then((m) => m.PaymentSuccessComponent),
+  },
+  {
+    path: 'admin/analytics',
+    loadComponent: () => import('./pages/admin-analytics/admin-analytics').then((m) => m.AdminAnalyticsComponent),
+    canActivate: [roleGuard(['admin'])],
+  },
+  {
+    path: 'about',
+    loadComponent: () => import('./features/about/about').then((m) => m.AboutComponent),
+  },
+  {
+    path: 'live-map',
+    loadComponent: () => import('./features/live-map/live-map').then((m) => m.LiveMapComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'volunteer-training',
+    loadComponent: () => import('./features/volunteer-training/volunteer-training').then((m) => m.VolunteerTrainingComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'leaderboard',
+    loadComponent: () => import('./features/leaderboard/leaderboard').then((m) => m.LeaderboardComponent),
+  },
+  {
+    path: 'disclaimer',
+    loadComponent: () => import('./pages/legal/disclaimer').then((m) => m.DisclaimerComponent),
+  },
+];

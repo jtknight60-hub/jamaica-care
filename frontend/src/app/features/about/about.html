@@ -1,0 +1,152 @@
+<div class="about-page" data-testid="about-page">
+  <!-- Hero Section -->
+  <section class="about-hero">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          <span class="badge bg-warning text-dark mb-3 px-3 py-2">
+            <i class="fas fa-heart me-1"></i> Our Story
+          </span>
+          <h1 class="display-4 fw-bold text-white mb-4">Empowering Jamaica, One Person at a Time</h1>
+          <p class="lead text-white-50">
+            Jamaica Care connects people with disabilities to verified volunteers across all 14 parishes. 
+            We believe everyone deserves access to support, regardless of where they live on our beautiful island.
+          </p>
+        </div>
+        <div class="col-lg-6 text-center">
+          <img src="https://images.unsplash.com/photo-1626096181598-9d31320fa9bf?w=500" 
+               alt="Jamaica Community" class="hero-image rounded-4 shadow-lg" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Section -->
+  <section class="py-5 bg-white">
+    <div class="container">
+      <div class="row g-4 text-center">
+        <div class="col-6 col-md-3" *ngFor="let stat of stats">
+          <div class="stat-item">
+            <div class="stat-value gradient-text">{{ stat.value }}</div>
+            <div class="stat-label">{{ stat.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission Section -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-6">
+          <div class="mission-card">
+            <div class="icon-box bg-primary">
+              <i class="fas fa-bullseye"></i>
+            </div>
+            <h3>Our Mission</h3>
+            <p>To create an inclusive Jamaica where people with disabilities have equal access to community support, 
+            opportunities, and the helping hands they need to thrive.</p>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="mission-card">
+            <div class="icon-box bg-success">
+              <i class="fas fa-eye"></i>
+            </div>
+            <h3>Our Vision</h3>
+            <p>A connected island where every Jamaican can request help and receive it from verified, 
+            trained volunteers in their parish - from Kingston to Negril, Montego Bay to Portland.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="py-5 bg-light">
+    <div class="container">
+      <h2 class="text-center fw-bold mb-5">How Jamaica Care Works</h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="step-card">
+            <div class="step-number">1</div>
+            <h4>Create a Request</h4>
+            <p>Describe what help you need and select your parish. Your request will be visible to nearby volunteers.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="step-card">
+            <div class="step-number">2</div>
+            <h4>Get Matched</h4>
+            <p>Verified volunteers in your area will see your request and offer to help. You can view their profile and verification status.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="step-card">
+            <div class="step-number">3</div>
+            <h4>Receive Help</h4>
+            <p>Accept an offer, coordinate with your volunteer, and get the support you need. Rate your experience to help others.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Volunteer Verification -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          <span class="badge bg-success mb-3 px-3 py-2">
+            <i class="fas fa-shield-alt me-1"></i> Trust & Safety
+          </span>
+          <h2 class="fw-bold mb-4">Verified Volunteers You Can Trust</h2>
+          <p class="lead text-muted mb-4">
+            Every volunteer on Jamaica Care must complete our verification process before they can offer help.
+          </p>
+          <ul class="verification-list">
+            <li><i class="fas fa-check-circle text-success me-2"></i>Complete a short training course</li>
+            <li><i class="fas fa-check-circle text-success me-2"></i>Pass a background verification</li>
+            <li><i class="fas fa-check-circle text-success me-2"></i>Receive their Verified badge</li>
+            <li><i class="fas fa-check-circle text-success me-2"></i>Maintain good ratings to stay verified</li>
+          </ul>
+          <a routerLink="/register" class="btn btn-success btn-lg mt-3">
+            <i class="fas fa-hands-helping me-2"></i>Become a Verified Volunteer
+          </a>
+        </div>
+        <div class="col-lg-6">
+          <div class="verification-badge-display">
+            <div class="badge-icon">
+              <i class="fas fa-certificate"></i>
+            </div>
+            <div class="badge-text">Verified Volunteer</div>
+            <div class="badge-stars">
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="py-5 jamaica-cta">
+    <div class="container text-center">
+      <h2 class="fw-bold text-white mb-4">Ready to Join the Jamaica Care Community?</h2>
+      <p class="lead text-white-50 mb-4">Whether you need help or want to help others, we're here for you.</p>
+      <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a routerLink="/register" class="btn btn-warning btn-lg fw-bold">
+          <i class="fas fa-user-plus me-2"></i>Sign Up Now
+        </a>
+        <a routerLink="/donate" class="btn btn-outline-light btn-lg fw-bold">
+          <i class="fas fa-heart me-2"></i>Support Our Mission
+        </a>
+      </div>
+    </div>
+  </section>
+</div>

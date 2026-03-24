@@ -1,0 +1,148 @@
+<div class="donate-page" data-testid="donate-page">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <!-- Header -->
+        <div class="text-center mb-5">
+          <div class="heart-icon mb-3">
+            <i class="fas fa-heart"></i>
+          </div>
+          <h1 class="display-4 fw-bold gradient-text" data-testid="donate-title">Support Jamaica Care</h1>
+          <p class="lead text-muted">Your donation helps us connect those in need with caring volunteers across Jamaica</p>
+        </div>
+
+        <!-- Donation Card -->
+        <div class="donation-card" data-testid="donation-form">
+          <!-- Amount Selection -->
+          <div class="section mb-4">
+            <h4 class="section-title">Choose Amount</h4>
+            <div class="amount-grid">
+              <button 
+                *ngFor="let amount of donationAmounts"
+                class="amount-btn"
+                [class.selected]="selectedAmount === amount"
+                (click)="selectAmount(amount)"
+                [attr.data-testid]="'amount-' + amount">
+                ${{ amount }}
+              </button>
+            </div>
+            <div class="custom-amount mt-3">
+              <label class="form-label">Or enter custom amount</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input 
+                  type="number" 
+                  class="form-control form-control-lg"
+                  [(ngModel)]="customAmount"
+                  (focus)="useCustomAmount()"
+                  placeholder="Enter amount"
+                  min="1"
+                  data-testid="custom-amount-input">
+              </div>
+            </div>
+          </div>
+
+          <!-- Donor Info -->
+          <div class="section mb-4">
+            <h4 class="section-title">Your Information (Optional)</h4>
+            
+            <div class="form-check mb-3">
+              <input 
+                type="checkbox" 
+                class="form-check-input" 
+                id="anonymous"
+                [(ngModel)]="isAnonymous"
+                data-testid="anonymous-checkbox">
+              <label class="form-check-label" for="anonymous">
+                Make this donation anonymous
+              </label>
+            </div>
+
+            <div class="row g-3" *ngIf="!isAnonymous">
+              <div class="col-md-6">
+                <label class="form-label">Name</label>
+                <input 
+                  type="text" 
+                  class="form-control"
+                  [(ngModel)]="donorName"
+                  placeholder="Your name"
+                  data-testid="donor-name-input">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input 
+                  type="email" 
+                  class="form-control"
+                  [(ngModel)]="donorEmail"
+                  placeholder="your@email.com"
+                  data-testid="donor-email-input">
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label class="form-label">Message (Optional)</label>
+              <textarea 
+                class="form-control" 
+                rows="3"
+                [(ngModel)]="message"
+                placeholder="Leave a message of support..."
+                data-testid="donor-message-input"></textarea>
+            </div>
+          </div>
+
+          <!-- Payment Buttons -->
+          <div class="section">
+            <h4 class="section-title">Payment Method</h4>
+            <div class="payment-buttons">
+              <button 
+                class="btn btn-stripe btn-lg"
+                [disabled]="loading || !getFinalAmount()"
+                (click)="donate('stripe')"
+                data-testid="donate-stripe-btn">
+                <i class="fab fa-stripe me-2"></i>
+                Pay with Stripe
+              </button>
+              <button 
+                class="btn btn-paypal btn-lg"
+                [disabled]="loading || !getFinalAmount()"
+                (click)="donate('paypal')"
+                data-testid="donate-paypal-btn">
+                <i class="fab fa-paypal me-2"></i>
+                Pay with PayPal
+              </button>
+            </div>
+            <p class="text-center text-muted mt-3 mb-0">
+              <i class="fas fa-lock me-1"></i>
+              Secure payment processing
+            </p>
+          </div>
+        </div>
+
+        <!-- Impact Stats -->
+        <div class="row mt-5 g-4 text-center">
+          <div class="col-md-4">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-users"></i></div>
+              <div class="stat-number">500+</div>
+              <div class="stat-label">People Helped</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-hand-holding-heart"></i></div>
+              <div class="stat-number">200+</div>
+              <div class="stat-label">Volunteers</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-map-marker-alt"></i></div>
+              <div class="stat-number">14</div>
+              <div class="stat-label">Parishes Covered</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

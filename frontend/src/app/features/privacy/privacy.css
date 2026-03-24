@@ -1,0 +1,13 @@
+.panel {
+  line-height: 1.7;
+}
+
+h4 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+}
+
+p,
+li {
+  margin-bottom: 0.75rem;
+}

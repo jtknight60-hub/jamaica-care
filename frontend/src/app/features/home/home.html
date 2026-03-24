@@ -1,0 +1,154 @@
+<section class="hero-section text-white d-flex align-items-center" data-testid="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-12 col-lg-6 text-center text-lg-start">
+        <div class="jamaica-badge mb-3">
+          <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold">
+            <i class="fas fa-map-marker-alt me-1"></i> Made in Jamaica
+          </span>
+        </div>
+        <h1 class="display-4 fw-bold mb-3 animate-fade" data-testid="hero-title">
+          Empowering Abilities,<br />Creating Possibilities
+        </h1>
+        <p class="lead mb-4">
+          Connecting people with disabilities to the support and opportunities they deserve across all 14 parishes of Jamaica.
+        </p>
+        <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
+          <a routerLink="/register" class="btn btn-warning btn-lg shadow-sm fw-bold text-dark" data-testid="join-btn">
+            <i class="fas fa-user-plus me-2"></i>Join Now
+          </a>
+          <a routerLink="/login" class="btn btn-light btn-lg text-primary shadow-sm fw-bold" data-testid="login-btn">
+            <i class="fas fa-sign-in-alt me-2"></i>Login
+          </a>
+        </div>
+        <div class="mt-4 d-flex gap-4 justify-content-center justify-content-lg-start text-white-50">
+          <div><i class="fas fa-users me-1"></i> 500+ Helped</div>
+          <div><i class="fas fa-hand-holding-heart me-1"></i> 200+ Volunteers</div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-6">
+        <div class="hero-image-card">
+          <img src="/assets/hero-care.svg" alt="Supportive community" fetchpriority="high" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 bg-light text-center" data-testid="services-section">
+  <div class="container">
+    <h2 class="fw-bold mb-2 gradient-text">Our Core Services</h2>
+    <p class="text-muted mb-5">Supporting Jamaicans with care, compassion, and community</p>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+          <div class="card-body p-4">
+            <div class="icon-circle bg-primary bg-gradient text-white mb-3 mx-auto">
+              <i class="fas fa-hands-helping fs-3"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Request Assistance</h5>
+            <p class="text-muted">
+              Get the support you need with ease. Submit help requests and get connected with
+              verified volunteers.
+            </p>
+            <a routerLink="/requests" class="btn btn-primary mt-2" data-testid="request-help-btn">Request Help</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+          <div class="card-body p-4">
+            <div class="icon-circle bg-success bg-gradient text-white mb-3 mx-auto">
+              <i class="fas fa-user-friends fs-3"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Volunteer</h5>
+            <p class="text-muted">
+              Make a difference by offering your time and skills to assist those in your community.
+            </p>
+            <a routerLink="/register" class="btn btn-success mt-2" data-testid="become-volunteer-btn">Become a Volunteer</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+          <div class="card-body p-4">
+            <div class="icon-circle bg-info bg-gradient text-white mb-3 mx-auto">
+              <i class="fas fa-gift fs-3"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Offers & Opportunities</h5>
+            <p class="text-muted">
+              Discover various offers, resources, and programs tailored to your specific needs.
+            </p>
+            <a routerLink="/offers" class="btn btn-info mt-2 text-white" data-testid="view-offers-btn">View Offers</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5" data-testid="features-section">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-12 col-lg-6">
+        <img 
+          src="https://images.unsplash.com/photo-1626096181598-9d31320fa9bf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTF8MHwxfHNlYXJjaHwyfHxKYW1haWNhJTIwYmVhY2glMjBwYWxtJTIwdHJlZXMlMjBjYXJpYmJlYW4lMjBvY2VhbnxlbnwwfHx8fDE3NzM3MDI5OTZ8MA&ixlib=rb-4.1.0&q=85" 
+          alt="Jamaica community" 
+          class="feature-photo" 
+          loading="lazy" 
+        />
+      </div>
+      <div class="col-12 col-lg-6">
+        <span class="badge bg-success text-white mb-3 px-3 py-2 rounded-pill">
+          <i class="fas fa-leaf me-1"></i> Island-Wide Coverage
+        </span>
+        <h2 class="fw-bold mb-3">Support that feels personal</h2>
+        <p class="text-muted lead">
+          Jamaica Care brings neighbors together with real-time location matching, guided requests,
+          and clear communication between users and volunteers - from Kingston to Montego Bay.
+        </p>
+        <ul class="list-unstyled feature-list">
+          <li>Verified volunteer profiles and fast responses</li>
+          <li>Location-aware requests for timely help</li>
+          <li>Clear status tracking for each request</li>
+          <li>Coverage across all 14 parishes</li>
+        </ul>
+        <a routerLink="/requests" class="btn btn-primary mt-2">Explore Requests</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Donation CTA -->
+<section class="py-5 bg-light" data-testid="donate-cta">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <h3 class="fw-bold mb-2"><i class="fas fa-heart text-danger me-2"></i>Support Our Mission</h3>
+        <p class="text-muted mb-0">Your donation helps us reach more Jamaicans in need. Every contribution makes a difference.</p>
+      </div>
+      <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+        <a routerLink="/donate" class="btn btn-danger btn-lg fw-bold" data-testid="donate-cta-btn">
+          <i class="fas fa-hand-holding-heart me-2"></i>Donate Now
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 text-center text-white gradient-section" data-testid="community-section">
+  <div class="container">
+    <h2 class="fw-bold mb-3">Join the Jamaica Care community today</h2>
+    <p class="lead mb-4">Together, we can build a more inclusive and supportive Jamaica.</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a routerLink="/community" class="btn btn-light btn-lg shadow-sm fw-bold">
+        <i class="fas fa-users me-2"></i>Join the Community
+      </a>
+      <a routerLink="/pricing" class="btn btn-warning btn-lg shadow-sm fw-bold text-dark">
+        <i class="fas fa-crown me-2"></i>Go Premium
+      </a>
+    </div>
+  </div>
+</section>

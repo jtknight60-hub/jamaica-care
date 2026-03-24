@@ -1,0 +1,60 @@
+<section class="page-shell">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="section-title mb-0">User Dashboard</h2>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" routerLink="/requests">View Requests</button>
+        <button class="btn btn-primary" routerLink="/requests">New Request</button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="panel">
+          <h4 class="mb-3">My Location</h4>
+          <div *ngIf="geoError" class="alert alert-warning mb-3">
+            {{ geoError }}
+          </div>
+          <google-map
+            height="420px"
+            width="100%"
+            [center]="center"
+            [zoom]="zoom"
+            (mapReady)="onMapReady($any($event))"
+          >
+            <map-marker [position]="center" title="You"></map-marker>
+            <map-marker
+              *ngIf="volunteerLiveLocation"
+              [position]="volunteerLiveLocation"
+              title="Volunteer"
+              [icon]="{ url: 'https://maps.gstatic.com/mapfiles/ms2/micons/blue.png' }"
+            ></map-marker>
+
+            <!-- Plot all static nearby volunteers -->
+            <map-marker
+              *ngFor="let v of nearbyVolunteers"
+              [position]="{ lat: v.latitude!, lng: v.longitude! }"
+              [title]="v.name"
+              [icon]="{ url: 'https://maps.gstatic.com/mapfiles/ms2/micons/yellow.png' }"
+            ></map-marker>
+          </google-map>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="panel">
+          <h4 class="mb-3">Nearby Volunteers</h4>
+          <div *ngIf="nearbyVolunteers.length === 0" class="muted">
+            No volunteers found within range.
+          </div>
+          <ul *ngIf="nearbyVolunteers.length > 0" class="list-unstyled">
+            <li *ngFor="let v of nearbyVolunteers" class="d-flex justify-content-between">
+              <span>{{ v.name }}</span>
+              <span class="muted">{{ v.distance | number: '1.1-2' }} km</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

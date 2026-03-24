@@ -1,0 +1,95 @@
+<div class="ai-chat-wrapper">
+  <!-- Floating Action Button -->
+  <button class="chat-fab shadow-lg" [class.chat-fab-open]="isOpen" (click)="toggle()" aria-label="Toggle AI Support Chat">
+    <i class="bi bi-chat-heart-fill" *ngIf="!isOpen"></i>
+    <i class="bi bi-x-lg" *ngIf="isOpen" style="font-size: 1.2rem;"></i>
+  </button>
+
+  <!-- Chat Window -->
+  <div class="chat-window shadow-lg" [class.chat-window-open]="isOpen">
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="assistant-avatar">
+          <i class="bi bi-robot"></i>
+        </div>
+        <div>
+          <h6 class="mb-0 fw-bold text-white lh-1">JamaicaCare Help</h6>
+          <small class="text-white-50" style="font-size: 0.75rem;">Always here to help 💛</small>
+        </div>
+      </div>
+      <button class="btn btn-sm text-white border-0 opacity-75 custom-hover-close" (click)="close()"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <!-- Scrollable Messages Area -->
+    <div class="chat-body" #scrollMe>
+      
+      <!-- Welcome / Suggestion Area -->
+      <div class="chat-welcome mt-2 mb-3 text-center" *ngIf="messages.length === 1">
+        <div class="mb-2">
+          <i class="bi bi-stars text-primary fs-3"></i>
+        </div>
+        <p class="text-muted small px-3">Hi there! Ask me anything about Jamaica Care, volunteering, or requesting help.</p>
+        
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 px-2">
+          <button class="btn btn-sm btn-outline-primary rounded-pill quick-prompt" 
+                  *ngFor="let prompt of suggestedPrompts" 
+                  (click)="usePrompt(prompt)" 
+                  [disabled]="isLoading">
+            {{ prompt }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages Loop -->
+      <div class="message-wrapper" *ngFor="let msg of messages; let i = index" [ngClass]="msg.role">
+        <!-- Hide the very first default system message since we have a custom welcome area above -->
+        <ng-container *ngIf="i > 0">
+          <div class="chat-bubble shadow-sm" [ngClass]="msg.role">
+            <span [innerHTML]="msg.content"></span>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Typing Indicator -->
+      <div class="message-wrapper assistant mt-2" *ngIf="isLoading">
+        <div class="chat-bubble typing-bubble shadow-sm">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+      
+      <!-- Rate Limit Warning Block -->
+      <div class="rate-limit-alert mx-3 mt-3 mb-1 shadow-sm" *ngIf="rateLimitUntil">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+          <span class="small fw-bold text-dark">We hit an API limit.</span>
+        </div>
+        <div class="small text-muted mb-3 lh-sm">The chatbot is receiving too many requests. Wait a moment and try again.</div>
+        <button class="btn btn-sm btn-dark rounded-pill px-3 w-100 fw-semibold" (click)="retry()" [disabled]="isRetryDisabled">
+          Retry Failed Message
+        </button>
+      </div>
+      
+      <!-- Add a spacer block to ensure scroll works visually -->
+      <div style="height: 10px;"></div>
+    </div>
+
+    <!-- Input Footer -->
+    <div class="chat-footer">
+      <form class="d-flex gap-2" (ngSubmit)="send()">
+        <input 
+          type="text" 
+          class="form-control chat-input" 
+          placeholder="Type your message..." 
+          [(ngModel)]="input" 
+          name="chatInput"
+          [disabled]="isLoading"
+          autocomplete="off"
+        />
+        <button class="btn btn-primary send-btn shadow-sm" type="submit" [disabled]="isLoading || !input.trim()">
+          <i class="bi bi-send-fill" style="margin-left: -2px;"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<section class="page-shell">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="section-title mb-0">Help Requests</h2>
+    </div>
+
+    <div *ngIf="isUser" class="panel mb-4">
+      <h4 class="mb-3">Create a Help Request</h4>
+      <div class="mb-2">
+        <input
+          class="form-control"
+          placeholder="Title"
+          [(ngModel)]="form.title"
+          name="title"
+        />
+      </div>
+      <div class="mb-3">
+        <textarea
+          class="form-control"
+          rows="3"
+          placeholder="Describe what you need"
+          [(ngModel)]="form.description"
+          name="description"
+        ></textarea>
+      </div>
+      <button class="btn btn-primary" (click)="createRequest()">Submit Request</button>
+    </div>
+
+    <div *ngIf="isLoading" class="alert alert-info">Loading requests...</div>
+
+    <div class="panel" *ngIf="requests.length > 0 && !isLoading; else noRequests">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th *ngIf="isVolunteer || isAdmin">Requester</th>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th *ngIf="isUser">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let req of requests">
+              <td *ngIf="isVolunteer || isAdmin">{{ req.User?.name || 'Unknown' }}</td>
+              <td>{{ req.title }}</td>
+              <td>{{ req.description }}</td>
+              <td>{{ req.status }}</td>
+              <td *ngIf="isUser">
+                <button class="btn btn-sm btn-outline-danger" (click)="deleteRequest(req)">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ng-template #noRequests>
+      <p *ngIf="!isLoading" class="alert alert-info">No requests found.</p>
+    </ng-template>
+  </div>
+</section>

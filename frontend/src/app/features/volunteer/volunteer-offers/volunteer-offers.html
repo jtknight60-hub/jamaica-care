@@ -1,0 +1,49 @@
+<section class="page-shell">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="section-title mb-0">Volunteer Offers</h2>
+      <button class="btn btn-outline-primary" (click)="loadRequests()">Refresh</button>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+    <div *ngIf="isLoading" class="alert alert-info">Loading requests...</div>
+
+    <div class="panel" *ngIf="requests.length > 0 && !isLoading; else noRequests">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Message</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let req of requests">
+              <td>{{ req.title }}</td>
+              <td>{{ req.description }}</td>
+              <td style="min-width: 220px">
+                <input
+                  class="form-control form-control-sm"
+                  placeholder="Offer message (optional)"
+                  [(ngModel)]="offerMessages[req.id]"
+                  name="offerMessage-{{ req.id }}"
+                />
+              </td>
+              <td>
+                <button class="btn btn-sm btn-success" (click)="createOffer(req)">
+                  Create Offer
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ng-template #noRequests>
+      <p *ngIf="!isLoading" class="alert alert-info">No pending requests right now.</p>
+    </ng-template>
+  </div>
+</section>

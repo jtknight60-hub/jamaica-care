@@ -1,0 +1,71 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { PaymentService } from '../../services/payment.service';
+import { ToastrService } from 'ngx-toastr';
+
+@Component({
+  selector: 'app-donate',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './donate.html',
+  styleUrl: './donate.css'
+})
+export class DonateComponent {
+  private paymentService = inject(PaymentService);
+  private toastr = inject(ToastrService);
+
+  donationAmounts = [5, 25, 50, 100];
+  selectedAmount: number | null = null;
+  customAmount: number | null = null;
+  donorName = '';
+  donorEmail = '';
+  message = '';
+  isAnonymous = false;
+  loading = false;
+
+  selectAmount(amount: number) {
+    this.selectedAmount = amount;
+    this.customAmount = null;
+  }
+
+  useCustomAmount() {
+    this.selectedAmount = null;
+  }
+
+  getFinalAmount(): number {
+    return this.customAmount || this.selectedAmount || 0;
+  }
+
+  donate(provider: 'stripe' | 'paypal') {
+    const amount = this.getFinalAmount();
+    
+    if (!amount || amount < 1) {
+      this.toastr.warning('Please select or enter a donation amount');
+      return;
+    }
+
+    this.loading = true;
+
+    this.paymentService.createDonation({
+      amount,
+      donor_name: this.isAnonymous ? 'Anonymous' : this.donorName,
+      donor_email: this.donorEmail,
+      message: this.message,
+      is_anonymous: this.isAnonymous,
+      provider
+    }).subscribe({
+      next: (response: any) => {
+        if (provider === 'stripe' && response.url) {
+          window.location.href = response.url;
+        } else if (provider === 'paypal' && response.approval_url) {
+          window.location.href = response.approval_url;
+        }
+      },
+      error: (err) => {
+        this.toastr.error('Failed to process donation');
+        this.loading = false;
+      }
+    });
+  }
+}

@@ -1,0 +1,233 @@
+<div class="profile-page" data-testid="profile-page">
+  <!-- Image Cropper Modal -->
+  <app-image-cropper-modal
+    [isOpen]="showCropper"
+    [imageFile]="selectedImageFile"
+    [roundCropper]="true"
+    [loading]="cropperLoading"
+    (cancelled)="onCropperCancelled()"
+    (cropped)="onImageCropped($event)">
+  </app-image-cropper-modal>
+
+  <div class="container py-5">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && profile" class="row g-4">
+      <!-- Profile Card -->
+      <div class="col-lg-4">
+        <div class="profile-card">
+          <!-- Avatar Section -->
+          <div class="avatar-section text-center">
+            <div class="avatar-wrapper position-relative mx-auto">
+              <div class="avatar-large" [class.has-image]="profile.avatar_url">
+                <img *ngIf="profile.avatar_url" [src]="profile.avatar_url" alt="Profile">
+                <span *ngIf="!profile.avatar_url">{{ getInitials() }}</span>
+              </div>
+              
+              <!-- Verified Badge -->
+              <div class="verified-badge" *ngIf="profile.is_verified" title="Verified Volunteer">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              
+              <!-- Upload Overlay -->
+              <label class="avatar-upload-overlay" for="avatar-input" [class.uploading]="uploadingAvatar">
+                <i class="fas" [ngClass]="uploadingAvatar ? 'fa-spinner fa-spin' : 'fa-camera'"></i>
+              </label>
+              <input 
+                type="file" 
+                id="avatar-input" 
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                (change)="onAvatarSelected($event)"
+                hidden
+                data-testid="avatar-upload-input">
+            </div>
+
+            <div class="mt-3">
+              <h3 class="mb-1">{{ profile.name }}</h3>
+              <span class="badge" [ngClass]="getRoleBadgeClass()">{{ profile.role | titlecase }}</span>
+              <span class="badge bg-warning ms-2" *ngIf="profile.is_premium">
+                <i class="fas fa-crown me-1"></i>Premium
+              </span>
+            </div>
+
+            <button 
+              class="btn btn-link btn-sm text-danger mt-2" 
+              *ngIf="profile.avatar_url"
+              (click)="removeAvatar()"
+              data-testid="remove-avatar-btn">
+              <i class="fas fa-trash me-1"></i>Remove Picture
+            </button>
+          </div>
+
+          <!-- Quick Stats -->
+          <div class="quick-stats mt-4" *ngIf="profile.role === 'volunteer' && volunteerStats">
+            <div class="stat-item">
+              <div class="stat-value">{{ volunteerStats.total_points }}</div>
+              <div class="stat-label">Points</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value" [style.color]="getLevelColor(volunteerStats.level)">{{ volunteerStats.level }}</div>
+              <div class="stat-label">Level</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ volunteerStats.requests_completed }}</div>
+              <div class="stat-label">Helped</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ volunteerStats.badge_ids?.length || 0 }}</div>
+              <div class="stat-label">Badges</div>
+            </div>
+          </div>
+
+          <!-- Verification Status -->
+          <div class="verification-section mt-4" *ngIf="profile.role === 'volunteer'">
+            <div class="verification-card" [class.verified]="profile.is_verified">
+              <div class="d-flex align-items-center gap-3">
+                <div class="verification-icon">
+                  <i class="fas" [ngClass]="profile.is_verified ? 'fa-shield-check' : 'fa-shield'"></i>
+                </div>
+                <div>
+                  <h6 class="mb-0">{{ profile.is_verified ? 'Verified Volunteer' : 'Not Verified' }}</h6>
+                  <small class="text-muted">{{ profile.is_verified ? 'Completed training course' : 'Complete training to get verified' }}</small>
+                </div>
+              </div>
+              <a *ngIf="!profile.is_verified" routerLink="/volunteer-training" class="btn btn-success btn-sm mt-3 w-100">
+                <i class="fas fa-graduation-cap me-2"></i>Get Verified
+              </a>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="profile-actions mt-4">
+            <a routerLink="/leaderboard" class="btn btn-outline-primary w-100 mb-2" *ngIf="profile.role === 'volunteer'">
+              <i class="fas fa-trophy me-2"></i>View Leaderboard
+            </a>
+            <a routerLink="/pricing" class="btn btn-outline-warning w-100" *ngIf="!profile.is_premium">
+              <i class="fas fa-crown me-2"></i>Upgrade to Premium
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Details -->
+      <div class="col-lg-8">
+        <div class="details-card">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="mb-0"><i class="fas fa-user-edit me-2"></i>Profile Details</h4>
+            <button 
+              class="btn" 
+              [ngClass]="editMode ? 'btn-outline-secondary' : 'btn-primary'"
+              (click)="toggleEditMode()"
+              data-testid="edit-profile-btn">
+              <i class="fas" [ngClass]="editMode ? 'fa-times' : 'fa-edit'"></i>
+              {{ editMode ? 'Cancel' : 'Edit Profile' }}
+            </button>
+          </div>
+
+          <!-- View Mode -->
+          <div *ngIf="!editMode" class="profile-details">
+            <div class="detail-row">
+              <div class="detail-label"><i class="fas fa-user me-2"></i>Full Name</div>
+              <div class="detail-value">{{ profile.name }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label"><i class="fas fa-envelope me-2"></i>Email</div>
+              <div class="detail-value">{{ profile.email }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label"><i class="fas fa-phone me-2"></i>Phone</div>
+              <div class="detail-value">{{ profile.phone || 'Not provided' }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label"><i class="fas fa-map-marker-alt me-2"></i>Parish</div>
+              <div class="detail-value">{{ profile.parish ? (profile.parish | titlecase) : 'Not set' }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label"><i class="fas fa-id-badge me-2"></i>Role</div>
+              <div class="detail-value">{{ profile.role | titlecase }}</div>
+            </div>
+          </div>
+
+          <!-- Edit Mode -->
+          <form *ngIf="editMode" (ngSubmit)="saveProfile()" class="edit-form">
+            <div class="mb-3">
+              <label class="form-label">Full Name</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                [(ngModel)]="editForm.name" 
+                name="name"
+                required
+                data-testid="edit-name-input">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Phone Number</label>
+              <input 
+                type="tel" 
+                class="form-control" 
+                [(ngModel)]="editForm.phone" 
+                name="phone"
+                placeholder="+1 (876) 000-0000"
+                data-testid="edit-phone-input">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Parish</label>
+              <select class="form-select" [(ngModel)]="editForm.parish" name="parish" data-testid="edit-parish-select">
+                <option value="">Select your parish</option>
+                <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
+              </select>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success" [disabled]="saving" data-testid="save-profile-btn">
+                <i class="fas" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                {{ saving ? 'Saving...' : 'Save Changes' }}
+              </button>
+              <button type="button" class="btn btn-outline-secondary" (click)="toggleEditMode()">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Badges Section for Volunteers -->
+        <div class="badges-card mt-4" *ngIf="profile.role === 'volunteer' && volunteerStats?.badges?.length > 0">
+          <h4 class="mb-4"><i class="fas fa-medal me-2"></i>Earned Badges</h4>
+          <div class="badges-grid">
+            <div class="badge-item" *ngFor="let badge of volunteerStats.badges">
+              <div class="badge-icon">
+                <i class="fas" [ngClass]="badge.icon"></i>
+              </div>
+              <div class="badge-name">{{ badge.name }}</div>
+              <div class="badge-desc">{{ badge.description }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Settings -->
+        <div class="settings-card mt-4">
+          <h4 class="mb-4"><i class="fas fa-cog me-2"></i>Account Settings</h4>
+          <div class="settings-list">
+            <a routerLink="/change-password" class="setting-item">
+              <i class="fas fa-lock"></i>
+              <span>Change Password</span>
+              <i class="fas fa-chevron-right"></i>
+            </a>
+            <a routerLink="/notifications" class="setting-item">
+              <i class="fas fa-bell"></i>
+              <span>Notification Preferences</span>
+              <i class="fas fa-chevron-right"></i>
+            </a>
+            <a routerLink="/privacy" class="setting-item">
+              <i class="fas fa-shield-alt"></i>
+              <span>Privacy Settings</span>
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

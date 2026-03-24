@@ -1,0 +1,62 @@
+<section class="page-shell">
+  <div class="container">
+    <h2 class="section-title">Volunteer Offers</h2>
+
+    <div class="panel" *ngIf="offers.length > 0; else noOffers">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th *ngIf="isUser">Volunteer</th>
+              <th *ngIf="isVolunteer">Requester</th>
+              <th *ngIf="isUser || isVolunteer">Distance</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th *ngIf="isUser">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let offer of offers">
+              <td>{{ offer.Request?.title || offer.requestId }}</td>
+              <td *ngIf="isUser">{{ offer.User?.name || 'Volunteer' }}</td>
+              <td *ngIf="isVolunteer">{{ offer.Request?.User?.name || 'Requester' }}</td>
+              <td *ngIf="isUser || isVolunteer">
+                <span class="muted" *ngIf="offer.distanceKm == null">N/A</span>
+                <span *ngIf="offer.distanceKm != null">
+                  {{ offer.distanceKm | number: '1.1-2' }} km
+                </span>
+              </td>
+              <td>{{ offer.message }}</td>
+              <td>
+                <span class="badge bg-light text-dark text-uppercase">{{ offer.status }}</span>
+              </td>
+              <td *ngIf="isUser">
+                <div class="d-flex gap-2 flex-wrap">
+                  <button
+                    class="btn btn-success btn-sm"
+                    (click)="acceptOffer(offer)"
+                    [disabled]="offer.status !== 'pending'"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    class="btn btn-outline-danger btn-sm"
+                    (click)="declineOffer(offer)"
+                    [disabled]="offer.status !== 'pending'"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ng-template #noOffers>
+      <p class="alert alert-info">No offers found.</p>
+    </ng-template>
+  </div>
+</section>

@@ -1,0 +1,231 @@
+<div class="live-map-page" data-testid="live-map-page">
+  <div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+      <div class="col-lg-8">
+        <h1 class="h3 fw-bold mb-1">
+          <i class="fas fa-map-marked-alt text-primary me-2"></i>Live Jamaica Map
+        </h1>
+        <p class="text-muted mb-0">Real-time view of help requests and volunteers across Jamaica</p>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <small class="text-muted">
+          <i class="fas fa-sync-alt me-1"></i>Last updated: {{ lastUpdated | date:'shortTime' }}
+        </small>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-mini bg-primary">
+          <i class="fas fa-hands-helping"></i>
+          <span class="stat-value">{{ getVolunteerCount() }}</span>
+          <span class="stat-label">Volunteers Online</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-mini bg-warning">
+          <i class="fas fa-clipboard-list"></i>
+          <span class="stat-value">{{ getActiveRequestCount() }}</span>
+          <span class="stat-label">Active Requests</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-mini bg-success">
+          <i class="fas fa-users"></i>
+          <span class="stat-value">{{ users.length }}</span>
+          <span class="stat-label">Users on Map</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-mini bg-info">
+          <i class="fas fa-map-marker-alt"></i>
+          <span class="stat-value">14</span>
+          <span class="stat-label">Parishes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Map Area -->
+      <div class="col-lg-8">
+        <div class="map-container">
+          <!-- Jamaica Map SVG Background -->
+          <div class="jamaica-map">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/0/0a/Jamaica_location_map.svg" 
+                 alt="Jamaica Map" class="map-background" />
+            
+            <!-- Parish Markers -->
+            <div class="map-markers">
+              <div *ngFor="let parish of parishes" 
+                   class="parish-marker"
+                   [style.left.%]="getParishPosition(parish.id).x"
+                   [style.top.%]="getParishPosition(parish.id).y"
+                   [class.active]="filterParish === parish.id"
+                   (click)="filterParish = filterParish === parish.id ? '' : parish.id">
+                <span class="parish-dot"></span>
+                <span class="parish-name">{{ parish.name }}</span>
+              </div>
+            </div>
+
+            <!-- User Markers -->
+            <div class="user-markers" *ngIf="!showRequestsOnly">
+              <div *ngFor="let user of getFilteredUsers()" 
+                   class="user-marker"
+                   [class.volunteer]="user.role === 'volunteer'"
+                   [class.verified]="user.is_verified"
+                   [style.left.%]="getParishPosition(user.parish).x + (Math.random() * 5 - 2.5)"
+                   [style.top.%]="getParishPosition(user.parish).y + (Math.random() * 5 - 2.5)"
+                   (click)="selectItem(user, 'user')">
+                <i class="fas" [ngClass]="user.role === 'volunteer' ? 'fa-hands-helping' : 'fa-user'"></i>
+                <span class="verified-badge" *ngIf="user.is_verified">
+                  <i class="fas fa-check-circle"></i>
+                </span>
+              </div>
+            </div>
+
+            <!-- Request Markers -->
+            <div class="request-markers" *ngIf="!showVolunteersOnly">
+              <div *ngFor="let request of getFilteredRequests()" 
+                   class="request-marker"
+                   [class.featured]="request.is_featured"
+                   [class.pending]="request.status === 'pending'"
+                   [class.accepted]="request.status === 'accepted'"
+                   [style.left.%]="getParishPosition(request.parish).x + (Math.random() * 3 - 1.5)"
+                   [style.top.%]="getParishPosition(request.parish).y + (Math.random() * 3 - 1.5)"
+                   (click)="selectItem(request, 'request')">
+                <i class="fas fa-exclamation-circle"></i>
+                <span class="featured-star" *ngIf="request.is_featured">
+                  <i class="fas fa-star"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Map Legend -->
+          <div class="map-legend">
+            <div class="legend-item">
+              <span class="legend-dot volunteer"></span>
+              <span>Volunteer</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot user"></span>
+              <span>User</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot request"></span>
+              <span>Help Request</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot verified"></span>
+              <span>Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <!-- Filters -->
+        <div class="card mb-3">
+          <div class="card-header">
+            <i class="fas fa-filter me-2"></i>Filters
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">Parish</label>
+              <select class="form-select" [(ngModel)]="filterParish">
+                <option value="">All Parishes</option>
+                <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
+              </select>
+            </div>
+            <div class="form-check mb-2">
+              <input type="checkbox" class="form-check-input" id="showVolunteers" [(ngModel)]="showVolunteersOnly">
+              <label class="form-check-label" for="showVolunteers">Show Volunteers Only</label>
+            </div>
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input" id="showRequests" [(ngModel)]="showRequestsOnly">
+              <label class="form-check-label" for="showRequests">Show Requests Only</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Item Detail -->
+        <div class="card detail-card" *ngIf="selectedItem">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span>
+              <i class="fas" [ngClass]="selectedItem.type === 'user' ? 'fa-user' : 'fa-clipboard-list'" class="me-2"></i>
+              {{ selectedItem.type === 'user' ? 'User Details' : 'Request Details' }}
+            </span>
+            <button class="btn btn-sm btn-outline-secondary" (click)="closeDetail()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="card-body">
+            <div *ngIf="selectedItem.type === 'user'">
+              <div class="d-flex align-items-center mb-3">
+                <div class="avatar-circle me-3" [class.volunteer]="selectedItem.role === 'volunteer'">
+                  {{ selectedItem.name?.charAt(0) || '?' }}
+                </div>
+                <div>
+                  <h5 class="mb-0">{{ selectedItem.name }}</h5>
+                  <span class="badge" [ngClass]="selectedItem.role === 'volunteer' ? 'bg-success' : 'bg-primary'">
+                    {{ selectedItem.role | titlecase }}
+                  </span>
+                  <span class="badge bg-warning ms-1" *ngIf="selectedItem.is_verified">
+                    <i class="fas fa-check-circle me-1"></i>Verified
+                  </span>
+                </div>
+              </div>
+              <p class="mb-2"><i class="fas fa-map-marker-alt text-muted me-2"></i>{{ selectedItem.parish | titlecase }}</p>
+            </div>
+            
+            <div *ngIf="selectedItem.type === 'request'">
+              <h5 class="mb-2">{{ selectedItem.title }}</h5>
+              <span class="badge mb-2" [ngClass]="{
+                'bg-warning': selectedItem.status === 'pending',
+                'bg-info': selectedItem.status === 'accepted',
+                'bg-success': selectedItem.status === 'completed'
+              }">{{ selectedItem.status | titlecase }}</span>
+              <span class="badge bg-warning ms-1" *ngIf="selectedItem.is_featured">
+                <i class="fas fa-star me-1"></i>Featured
+              </span>
+              <p class="mb-2 mt-2"><i class="fas fa-map-marker-alt text-muted me-2"></i>{{ selectedItem.parish | titlecase }}</p>
+              <p class="mb-2"><i class="fas fa-user text-muted me-2"></i>{{ selectedItem.user_name }}</p>
+              <a [routerLink]="['/request-details', selectedItem.id]" class="btn btn-primary btn-sm w-100 mt-2">
+                View Request
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-clock me-2"></i>Recent Requests
+          </div>
+          <div class="card-body p-0">
+            <div class="list-group list-group-flush">
+              <div *ngFor="let request of requests.slice(0, 5)" 
+                   class="list-group-item list-group-item-action"
+                   (click)="selectItem(request, 'request')">
+                <div class="d-flex justify-content-between">
+                  <strong>{{ request.title | slice:0:25 }}{{ request.title.length > 25 ? '...' : '' }}</strong>
+                  <span class="badge" [ngClass]="{
+                    'bg-warning': request.status === 'pending',
+                    'bg-info': request.status === 'accepted'
+                  }">{{ request.status }}</span>
+                </div>
+                <small class="text-muted">{{ request.parish | titlecase }}</small>
+              </div>
+              <div *ngIf="requests.length === 0" class="list-group-item text-muted text-center">
+                No active requests
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

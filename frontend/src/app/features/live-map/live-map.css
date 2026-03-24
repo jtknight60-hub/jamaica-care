@@ -1,0 +1,248 @@
+.live-map-page {
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+.stat-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 12px;
+  color: white;
+}
+
+.stat-mini i {
+  font-size: 1.5rem;
+  opacity: 0.9;
+}
+
+.stat-mini .stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.stat-mini .stat-label {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.map-container {
+  background: white;
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+  position: relative;
+}
+
+.jamaica-map {
+  position: relative;
+  width: 100%;
+  padding-bottom: 50%;
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.map-background {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  opacity: 0.3;
+}
+
+.map-markers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.parish-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 10;
+}
+
+.parish-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: #64748b;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.parish-marker.active .parish-dot {
+  background: #3b82f6;
+  width: 16px;
+  height: 16px;
+}
+
+.parish-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #1e293b;
+  text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+}
+
+.user-marker, .request-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 20;
+  transition: transform 0.2s ease;
+}
+
+.user-marker:hover, .request-marker:hover {
+  transform: translate(-50%, -50%) scale(1.2);
+  z-index: 30;
+}
+
+.user-marker {
+  width: 32px;
+  height: 32px;
+  background: #3b82f6;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.875rem;
+  border: 3px solid white;
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.4);
+}
+
+.user-marker.volunteer {
+  background: #10b981;
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.4);
+}
+
+.user-marker .verified-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  color: #fbbf24;
+  font-size: 0.75rem;
+}
+
+.request-marker {
+  width: 28px;
+  height: 28px;
+  background: #f59e0b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.75rem;
+  border: 2px solid white;
+  box-shadow: 0 4px 8px rgba(245, 158, 11, 0.4);
+}
+
+.request-marker.pending {
+  animation: pulse 2s infinite;
+}
+
+.request-marker.featured {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+.request-marker .featured-star {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  color: #fbbf24;
+  font-size: 0.625rem;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+
+.map-legend {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-dot.volunteer { background: #10b981; }
+.legend-dot.user { background: #3b82f6; }
+.legend-dot.request { background: #f59e0b; }
+.legend-dot.verified { background: #fbbf24; }
+
+.card {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+}
+
+.card-header {
+  background: white;
+  border-bottom: 1px solid #f1f5f9;
+  font-weight: 600;
+}
+
+.avatar-circle {
+  width: 50px;
+  height: 50px;
+  background: #3b82f6;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.avatar-circle.volunteer {
+  background: #10b981;
+}
+
+.detail-card {
+  border-left: 4px solid #3b82f6;
+}
+
+@media (max-width: 768px) {
+  .jamaica-map {
+    padding-bottom: 70%;
+  }
+  
+  .parish-name {
+    display: none;
+  }
+  
+  .map-legend {
+    justify-content: center;
+  }
+}

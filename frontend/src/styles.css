@@ -1,0 +1,194 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-blue: #3b82f6;
+  --brand-cyan: #06b6d4;
+  --brand-green: #10b981;
+  --brand-ink: #0f172a;
+  --brand-muted: #64748b;
+  --brand-bg: #f8fafc;
+  --brand-surface: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  width: 100%;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.display-4,
+.display-5 {
+  font-family: 'Playfair Display', serif;
+  letter-spacing: 0.2px;
+}
+
+app-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+app-header,
+app-footer {
+  display: block;
+}
+
+app-header nav {
+  display: block;
+}
+
+/* Fallback navbar styling in case component styles fail to load */
+.site-header {
+  background: linear-gradient(90deg, var(--brand-blue), var(--brand-cyan));
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+/* CRITICAL: Fix Bootstrap navbar-collapse with Tailwind */
+/* On desktop (lg+), always show the navbar */
+@media (min-width: 992px) {
+  #navbarNav.collapse,
+  .navbar-collapse.collapse {
+    display: flex !important;
+    flex-basis: auto !important;
+    visibility: visible !important;
+  }
+}
+
+/* On mobile, respect Bootstrap collapse behavior */
+@media (max-width: 991.98px) {
+  .navbar-collapse.collapse:not(.show) {
+    display: none !important;
+  }
+  
+  .navbar-collapse.collapse.show {
+    display: block !important;
+  }
+}
+
+.site-header .navbar-brand,
+.site-header .nav-link {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+main.main {
+  flex: 1;
+}
+
+.gradient-bg {
+  background: linear-gradient(90deg, var(--brand-blue), var(--brand-cyan), var(--brand-green));
+}
+
+.gradient-section {
+  background: linear-gradient(135deg, var(--brand-cyan), var(--brand-blue));
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--brand-blue), var(--brand-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nav-link {
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #e2f7f3;
+}
+
+.icon-circle {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-hover {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+}
+
+.btn-primary {
+  background-color: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+
+.btn-success {
+  background-color: var(--brand-green);
+  border-color: var(--brand-green);
+}
+
+.btn-info {
+  background-color: var(--brand-cyan);
+  border-color: var(--brand-cyan);
+}
+
+.btn-outline-light {
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade {
+  animation: fadeIn 1s ease-in-out;
+}
+
+@media (max-width: 768px) {
+  .nav-link {
+    display: block;
+    padding: 0.5rem;
+  }
+}
+
+.page-shell {
+  padding: 2.5rem 0;
+}
+
+.panel {
+  background: var(--brand-surface);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+  padding: 2rem;
+}
+
+.section-title {
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.muted {
+  color: var(--brand-muted);
+}

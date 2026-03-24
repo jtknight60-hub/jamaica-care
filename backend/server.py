@@ -1,89 +1,2768 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
 import uuid
-from datetime import datetime, timezone
+import math
+import json
+import asyncio
+import base64
+import shutil
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Optional, List, Dict
+from collections import defaultdict
 
+import bcrypt
+import jwt
+import httpx
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Depends, Header, Request, WebSocket, WebSocketDisconnect, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, EmailStr
+from sqlalchemy import select, update, delete, func
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(Path(__file__).parent / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+from database import get_db, engine
+from models import (
+    Base, User, Request as HelpRequest, Offer, ChatMessage,
+    Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
+    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS
+)
 
-# Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Jamaica Care API")
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+JWT_SECRET = os.environ.get('JWT_SECRET', 'jamaicacare_secret')
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
+PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
 
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+# ============== WebSocket Connection Manager ==============
+class ConnectionManager:
+    """Manages WebSocket connections for real-time notifications"""
+    def __init__(self):
+        self.active_connections: Dict[str, List[WebSocket]] = defaultdict(list)
+
+    async def connect(self, websocket: WebSocket, user_id: str):
+        await websocket.accept()
+        self.active_connections[user_id].append(websocket)
+
+    def disconnect(self, websocket: WebSocket, user_id: str):
+        if user_id in self.active_connections:
+            if websocket in self.active_connections[user_id]:
+                self.active_connections[user_id].remove(websocket)
+            if not self.active_connections[user_id]:
+                del self.active_connections[user_id]
+
+    async def send_to_user(self, user_id: str, message: dict):
+        """Send notification to a specific user"""
+        if user_id in self.active_connections:
+            disconnected = []
+            for connection in self.active_connections[user_id]:
+                try:
+                    await connection.send_json(message)
+                except Exception:
+                    disconnected.append(connection)
+            for conn in disconnected:
+                self.disconnect(conn, user_id)
+
+    async def send_to_parish(self, parish: str, message: dict, db: AsyncSession):
+        """Send notification to all users in a parish"""
+        result = await db.execute(select(User.id).where(User.parish == parish, User.is_active == True))
+        user_ids = [row[0] for row in result.fetchall()]
+        for user_id in user_ids:
+            await self.send_to_user(user_id, message)
+
+    async def broadcast(self, message: dict):
+        """Broadcast to all connected users"""
+        for user_id, connections in self.active_connections.items():
+            for connection in connections:
+                try:
+                    await connection.send_json(message)
+                except Exception:
+                    pass
+
+manager = ConnectionManager()
+
+# Pydantic Models
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+    role: Optional[str] = 'user'
+    phone: Optional[str] = None
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str
+    is_active: bool
+    is_premium: Optional[bool] = False
+    is_verified: Optional[bool] = False
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    parish: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class TokenResponse(BaseModel):
+    token: str
+    user: UserResponse
+
+class RequestCreate(BaseModel):
+    title: str
+    description: str
+    budget: Optional[float] = None
+    parish: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class RequestUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    budget: Optional[float] = None
+    parish: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class OfferCreate(BaseModel):
+    request_id: str
+    message: Optional[str] = None
+
+class OfferUpdate(BaseModel):
+    status: Optional[str] = None
+    message: Optional[str] = None
+
+class ChatRequest(BaseModel):
+    message: str
+    messages: Optional[List[dict]] = None
+    session_id: Optional[str] = None
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    parish: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+    phone: str
+
+class ResetPasswordRequest(BaseModel):
+    password: str
+
+# Payment Models
+class PaymentInitRequest(BaseModel):
+    plan_id: str
+    provider: str  # stripe, paypal
+    origin_url: str
+
+class DonationRequest(BaseModel):
+    amount: Optional[float] = None
+    plan_id: Optional[str] = None
+    donor_name: Optional[str] = None
+    donor_email: Optional[str] = None
+    message: Optional[str] = None
+    is_anonymous: Optional[bool] = False
+    provider: str
+    origin_url: str
+
+class FeatureRequestPayment(BaseModel):
+    request_id: str
+    provider: str
+    origin_url: str
+
+# Helper functions
+def create_token(user_id: str, role: str) -> str:
+    payload = {
+        'id': user_id,
+        'role': role,
+        'exp': datetime.utcnow() + timedelta(days=1)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm='HS256')
+
+def verify_token(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+async def get_current_user(authorization: Optional[str] = Header(None), db: AsyncSession = Depends(get_db)) -> User:
+    if not authorization or not authorization.startswith('Bearer '):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    token = authorization.split(' ')[1]
+    payload = verify_token(token)
+    
+    result = await db.execute(select(User).where(User.id == payload['id']))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is deactivated")
+    
+    return user
+
+async def get_optional_user(authorization: Optional[str] = Header(None), db: AsyncSession = Depends(get_db)) -> Optional[User]:
+    if not authorization or not authorization.startswith('Bearer '):
+        return None
+    try:
+        token = authorization.split(' ')[1]
+        payload = verify_token(token)
+        result = await db.execute(select(User).where(User.id == payload['id']))
+        return result.scalar_one_or_none()
+    except:
+        return None
+
+async def check_user_premium(user_id: str, db: AsyncSession) -> bool:
+    result = await db.execute(
+        select(Subscription).where(
+            Subscription.user_id == user_id,
+            Subscription.status == 'active'
+        )
+    )
+    sub = result.scalar_one_or_none()
+    return sub is not None
+
+def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    R = 6371
+    d_lat = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    a = math.sin(d_lat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(d_lon / 2) ** 2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return R * c
+
+# Startup event
+@app.on_event("startup")
+async def startup():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    # Create uploads directory if it doesn't exist
+    uploads_dir = Path(__file__).parent / "uploads" / "avatars"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+# Mount static files for uploads
+UPLOADS_DIR = Path(__file__).parent / "uploads"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
+# Health check
+@app.get("/api/health")
+async def health_check():
+    return {"status": "ok"}
+
+# ============== AUTH ENDPOINTS ==============
+
+@app.post("/api/auth/register", response_model=TokenResponse)
+async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == data.email))
+    existing = result.scalar_one_or_none()
+    
+    if existing:
+        raise HTTPException(status_code=409, detail="Email already in use")
+    
+    hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
+    
+    user = User(
+        name=data.name,
+        email=data.email,
+        password=hashed,
+        role=data.role if data.role in ['user', 'volunteer', 'admin'] else 'user',
+        phone=data.phone,
+        verification_token=str(uuid.uuid4())
+    )
+    
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    
+    token = create_token(user.id, user.role)
+    
+    return TokenResponse(
+        token=token,
+        user=UserResponse(
+            id=user.id,
+            name=user.name,
+            email=user.email,
+            role=user.role,
+            is_active=user.is_active,
+            phone=user.phone
+        )
+    )
+
+@app.post("/api/auth/login", response_model=TokenResponse)
+async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == data.email))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is deactivated")
+    
+    if not user.password or not bcrypt.checkpw(data.password.encode(), user.password.encode()):
+        raise HTTPException(status_code=401, detail="Invalid password")
+    
+    is_premium = await check_user_premium(user.id, db)
+    token = create_token(user.id, user.role)
+    
+    return TokenResponse(
+        token=token,
+        user=UserResponse(
+            id=user.id,
+            name=user.name,
+            email=user.email,
+            role=user.role,
+            is_active=user.is_active,
+            is_premium=is_premium,
+            phone=user.phone,
+            avatar_url=user.avatar_url,
+            latitude=user.latitude,
+            longitude=user.longitude
+        )
+    )
+
+@app.get("/api/auth/verify")
+async def verify_auth(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    is_premium = await check_user_premium(current_user.id, db)
+    return {
+        "status": "ok",
+        "user": UserResponse(
+            id=current_user.id,
+            name=current_user.name,
+            email=current_user.email,
+            role=current_user.role,
+            is_active=current_user.is_active,
+            is_premium=is_premium,
+            phone=current_user.phone,
+            avatar_url=current_user.avatar_url,
+            latitude=current_user.latitude,
+            longitude=current_user.longitude
+        )
+    }
+
+@app.post("/api/auth/forgotpassword")
+async def forgot_password(data: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == data.email))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with this email address")
+    
+    token = str(uuid.uuid4())
+    user.reset_token = token
+    await db.commit()
+    
+    # In production, this would send an email. For now, return the token for testing
+    # The reset link would be: {frontend_url}/reset-password/{token}
+    return {
+        "success": True,
+        "message": "Password reset instructions have been sent to your email. Please check your inbox.",
+        "reset_token": token  # Remove this in production - only for testing
+    }
+
+@app.post("/api/auth/resetpassword/{token}")
+async def reset_password(token: str, data: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.reset_token == token))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid token")
+    
+    hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
+    user.password = hashed
+    user.reset_token = None
+    await db.commit()
+    
+    return {"message": "Password updated successfully"}
+
+# Google OAuth Callback (Emergent Auth)
+class GoogleCallbackRequest(BaseModel):
+    session_id: str
+
+@app.post("/api/auth/google/callback")
+async def google_callback(data: GoogleCallbackRequest, db: AsyncSession = Depends(get_db)):
+    """Handle Google OAuth callback from Emergent Auth"""
+    try:
+        # Exchange session_id for user info with Emergent Auth
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"https://auth.emergentagent.com/verify?session_id={data.session_id}",
+                timeout=10.0
+            )
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            google_data = response.json()
+            
+            if not google_data.get('email'):
+                raise HTTPException(status_code=400, detail="Could not get email from Google")
+            
+            email = google_data['email']
+            name = google_data.get('name', email.split('@')[0])
+            avatar_url = google_data.get('picture')
+            provider_id = google_data.get('sub', google_data.get('id'))
+            
+            # Check if user exists
+            result = await db.execute(select(User).where(User.email == email))
+            user = result.scalar_one_or_none()
+            
+            if user:
+                # Update existing user with Google info
+                if avatar_url and not user.avatar_url:
+                    user.avatar_url = avatar_url
+                if not user.provider:
+                    user.provider = 'google'
+                    user.provider_id = provider_id
+                user.is_verified = True
+                await db.commit()
+                await db.refresh(user)
+            else:
+                # Create new user
+                user = User(
+                    name=name,
+                    email=email,
+                    provider='google',
+                    provider_id=provider_id,
+                    avatar_url=avatar_url,
+                    is_verified=True,
+                    role='user'
+                )
+                db.add(user)
+                await db.commit()
+                await db.refresh(user)
+            
+            # Generate JWT token
+            token = create_token(user.id, user.role)
+            is_premium = await check_user_premium(user.id, db)
+            
+            return {
+                "token": token,
+                "user": {
+                    "id": user.id,
+                    "name": user.name,
+                    "email": user.email,
+                    "role": user.role,
+                    "is_active": user.is_active,
+                    "is_premium": is_premium,
+                    "avatar_url": user.avatar_url
+                }
+            }
+            
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Authentication server timeout")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Authentication failed: {str(e)}")
+
+# ============== USER PROFILE ==============
+
+@app.get("/api/users/profile")
+async def get_profile(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    is_premium = await check_user_premium(current_user.id, db)
+    return UserResponse(
+        id=current_user.id,
+        name=current_user.name,
+        email=current_user.email,
+        role=current_user.role,
+        is_active=current_user.is_active,
+        is_premium=is_premium,
+        is_verified=current_user.is_verified,
+        phone=current_user.phone,
+        avatar_url=current_user.avatar_url,
+        parish=current_user.parish,
+        latitude=current_user.latitude,
+        longitude=current_user.longitude
+    )
+
+@app.put("/api/users/profile")
+async def update_profile(data: ProfileUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if data.name:
+        current_user.name = data.name
+    if data.phone is not None:
+        current_user.phone = data.phone
+    if data.parish is not None:
+        current_user.parish = data.parish
+    if data.latitude is not None:
+        current_user.latitude = data.latitude
+    if data.longitude is not None:
+        current_user.longitude = data.longitude
+    
+    await db.commit()
+    await db.refresh(current_user)
+    
+    is_premium = await check_user_premium(current_user.id, db)
+    return UserResponse(
+        id=current_user.id,
+        name=current_user.name,
+        email=current_user.email,
+        role=current_user.role,
+        is_active=current_user.is_active,
+        is_premium=is_premium,
+        is_verified=current_user.is_verified,
+        phone=current_user.phone,
+        avatar_url=current_user.avatar_url,
+        parish=current_user.parish,
+        latitude=current_user.latitude,
+        longitude=current_user.longitude
+    )
+
+@app.put("/api/users/location")
+async def update_location(latitude: float, longitude: float, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    current_user.latitude = latitude
+    current_user.longitude = longitude
+    await db.commit()
+    return {"message": "Location updated"}
+
+# ============== PROFILE PICTURE UPLOAD ==============
+
+ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+@app.post("/api/users/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Upload profile picture for current user"""
+    # Validate file type
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: JPEG, PNG, WebP, GIF")
+    
+    # Read file and check size
+    contents = await file.read()
+    if len(contents) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size: 5MB")
+    
+    # Generate unique filename
+    file_ext = file.filename.split('.')[-1] if '.' in file.filename else 'jpg'
+    filename = f"{current_user.id}_{uuid.uuid4().hex[:8]}.{file_ext}"
+    
+    # Save file
+    file_path = UPLOADS_DIR / "avatars" / filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Update user avatar_url
+    avatar_url = f"/api/uploads/avatars/{filename}"
+    current_user.avatar_url = avatar_url
+    await db.commit()
+    
+    return {"avatar_url": avatar_url, "message": "Profile picture uploaded successfully"}
+
+@app.delete("/api/users/avatar")
+async def delete_avatar(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Delete current user's profile picture"""
+    if current_user.avatar_url:
+        # Try to delete the file
+        try:
+            filename = current_user.avatar_url.split('/')[-1]
+            file_path = UPLOADS_DIR / "avatars" / filename
+            if file_path.exists():
+                file_path.unlink()
+        except Exception:
+            pass  # File might not exist, that's ok
+        
+        current_user.avatar_url = None
+        await db.commit()
+    
+    return {"message": "Profile picture removed"}
+
+# ============== VOLUNTEER MATCHING ALGORITHM ==============
+
+@app.get("/api/volunteers/match")
+async def get_matched_volunteers(
+    parish: Optional[str] = None,
+    request_id: Optional[str] = None,
+    limit: int = 10,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteers matched by parish and verification status, sorted by rating/activity"""
+    
+    # Build base query for active, verified volunteers
+    query = select(User, VolunteerStats).outerjoin(
+        VolunteerStats, User.id == VolunteerStats.user_id
+    ).where(
+        User.role == 'volunteer',
+        User.is_active == True
+    )
+    
+    # Filter by parish if specified
+    target_parish = parish
+    if request_id and not parish:
+        # Get parish from the request
+        req_result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+        request = req_result.scalar_one_or_none()
+        if request:
+            target_parish = request.parish
+    
+    if target_parish:
+        # First priority: same parish
+        # Second priority: same region
+        parish_info = next((p for p in JAMAICA_PARISHES if p['id'] == target_parish), None)
+        if parish_info:
+            region = parish_info['region']
+            same_region_parishes = [p['id'] for p in JAMAICA_PARISHES if p['region'] == region]
+            
+            # Order by: verified first, then same parish, then same region, then by points
+            query = query.order_by(
+                User.is_verified.desc(),
+                (User.parish == target_parish).desc(),
+                User.parish.in_(same_region_parishes).desc(),
+                func.coalesce(VolunteerStats.total_points, 0).desc()
+            )
+    else:
+        # Just order by verified and points
+        query = query.order_by(
+            User.is_verified.desc(),
+            func.coalesce(VolunteerStats.total_points, 0).desc()
+        )
+    
+    query = query.limit(limit)
+    result = await db.execute(query)
+    rows = result.fetchall()
+    
+    volunteers = []
+    for row in rows:
+        user = row[0]
+        stats = row[1]
+        
+        volunteers.append({
+            "id": user.id,
+            "name": user.name,
+            "avatar_url": user.avatar_url,
+            "parish": user.parish,
+            "is_verified": user.is_verified,
+            "match_score": calculate_match_score(user, stats, target_parish),
+            "stats": {
+                "total_points": stats.total_points if stats else 0,
+                "level": stats.level if stats else 1,
+                "requests_completed": stats.requests_completed if stats else 0,
+                "badges": json.loads(stats.badges) if stats and stats.badges else []
+            } if stats else None
+        })
+    
+    return {"volunteers": volunteers, "parish_filter": target_parish}
+
+def calculate_match_score(user: User, stats, target_parish: Optional[str]) -> int:
+    """Calculate a match score for volunteer-request matching"""
+    score = 0
+    
+    # Verification bonus
+    if user.is_verified:
+        score += 50
+    
+    # Parish matching
+    if target_parish:
+        if user.parish == target_parish:
+            score += 30  # Same parish
+        else:
+            # Check if same region
+            user_parish_info = next((p for p in JAMAICA_PARISHES if p['id'] == user.parish), None)
+            target_parish_info = next((p for p in JAMAICA_PARISHES if p['id'] == target_parish), None)
+            if user_parish_info and target_parish_info and user_parish_info['region'] == target_parish_info['region']:
+                score += 15  # Same region
+    
+    # Activity bonus based on stats
+    if stats:
+        if stats.total_points >= 1000:
+            score += 20
+        elif stats.total_points >= 500:
+            score += 15
+        elif stats.total_points >= 100:
+            score += 10
+        
+        if stats.requests_completed >= 10:
+            score += 10
+    
+    return score
+
+@app.get("/api/volunteers/nearby")
+async def get_nearby_volunteers(
+    latitude: float,
+    longitude: float,
+    radius_km: float = 50,
+    limit: int = 20,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteers within a certain radius, sorted by distance"""
+    
+    result = await db.execute(
+        select(User, VolunteerStats).outerjoin(
+            VolunteerStats, User.id == VolunteerStats.user_id
+        ).where(
+            User.role == 'volunteer',
+            User.is_active == True,
+            User.latitude.isnot(None),
+            User.longitude.isnot(None)
+        )
+    )
+    rows = result.fetchall()
+    
+    volunteers_with_distance = []
+    for row in rows:
+        user = row[0]
+        stats = row[1]
+        
+        distance = calculate_distance(latitude, longitude, user.latitude, user.longitude)
+        
+        if distance <= radius_km:
+            volunteers_with_distance.append({
+                "id": user.id,
+                "name": user.name,
+                "avatar_url": user.avatar_url,
+                "parish": user.parish,
+                "is_verified": user.is_verified,
+                "distance_km": round(distance, 2),
+                "stats": {
+                    "total_points": stats.total_points if stats else 0,
+                    "level": stats.level if stats else 1,
+                    "requests_completed": stats.requests_completed if stats else 0
+                } if stats else None
+            })
+    
+    # Sort by distance
+    volunteers_with_distance.sort(key=lambda x: x['distance_km'])
+    
+    return {"volunteers": volunteers_with_distance[:limit], "radius_km": radius_km}
+
+# ============== REQUESTS ENDPOINTS ==============
+
+@app.post("/api/requests")
+async def create_request(data: RequestCreate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    request = HelpRequest(
+        title=data.title,
+        description=data.description,
+        budget=data.budget,
+        parish=data.parish,
+        latitude=data.latitude,
+        longitude=data.longitude,
+        user_id=current_user.id
+    )
+    
+    db.add(request)
+    await db.commit()
+    await db.refresh(request)
+    
+    return {
+        "id": request.id,
+        "title": request.title,
+        "description": request.description,
+        "status": request.status,
+        "budget": request.budget,
+        "is_featured": request.is_featured,
+        "parish": request.parish,
+        "latitude": request.latitude,
+        "longitude": request.longitude,
+        "user_id": request.user_id,
+        "created_at": request.created_at.isoformat() if request.created_at else None
+    }
+
+@app.get("/api/requests")
+async def get_requests(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .order_by(HelpRequest.is_featured.desc(), HelpRequest.created_at.desc())
+    )
+    requests = result.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "status": r.status,
+            "budget": r.budget,
+            "is_featured": r.is_featured,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
+            "user_id": r.user_id,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "User": {
+                "id": r.user.id,
+                "name": r.user.name,
+                "email": r.user.email
+            } if r.user else None
+        }
+        for r in requests
+    ]
+
+@app.get("/api/requests/user/{user_id}")
+async def get_requests_by_user(user_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .where(HelpRequest.user_id == user_id)
+        .order_by(HelpRequest.created_at.desc())
+    )
+    requests = result.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "status": r.status,
+            "budget": r.budget,
+            "is_featured": r.is_featured,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
+            "user_id": r.user_id,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "User": {
+                "id": r.user.id,
+                "name": r.user.name,
+                "email": r.user.email
+            } if r.user else None
+        }
+        for r in requests
+    ]
+
+@app.get("/api/requests/{request_id}")
+async def get_request(request_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user), selectinload(HelpRequest.offers))
+        .where(HelpRequest.id == request_id)
+    )
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    return {
+        "id": request.id,
+        "title": request.title,
+        "description": request.description,
+        "status": request.status,
+        "budget": request.budget,
+        "is_featured": request.is_featured,
+        "parish": request.parish,
+        "latitude": request.latitude,
+        "longitude": request.longitude,
+        "user_id": request.user_id,
+        "created_at": request.created_at.isoformat() if request.created_at else None,
+        "User": {
+            "id": request.user.id,
+            "name": request.user.name,
+            "email": request.user.email
+        } if request.user else None
+    }
+
+@app.put("/api/requests/{request_id}")
+async def update_request(request_id: str, data: RequestUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if current_user.role != 'admin' and request.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if data.title:
+        request.title = data.title
+    if data.description:
+        request.description = data.description
+    if data.budget is not None:
+        request.budget = data.budget
+    if data.status:
+        if data.status not in ['pending', 'accepted', 'completed', 'cancelled']:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        request.status = data.status
+    if data.latitude is not None:
+        request.latitude = data.latitude
+    if data.longitude is not None:
+        request.longitude = data.longitude
+    
+    await db.commit()
+    await db.refresh(request)
+    
+    return {
+        "id": request.id,
+        "title": request.title,
+        "description": request.description,
+        "status": request.status,
+        "budget": request.budget,
+        "is_featured": request.is_featured,
+        "latitude": request.latitude,
+        "longitude": request.longitude,
+        "user_id": request.user_id
+    }
+
+@app.delete("/api/requests/{request_id}")
+async def delete_request(request_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if current_user.role != 'admin' and request.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.delete(request)
+    await db.commit()
+    
+    return {"message": "Request deleted"}
+
+# ============== OFFERS ENDPOINTS ==============
+
+@app.post("/api/offers")
+async def create_offer(data: OfferCreate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == data.request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    offer = Offer(
+        request_id=data.request_id,
+        message=data.message,
+        user_id=current_user.id
+    )
+    
+    db.add(offer)
+    await db.commit()
+    await db.refresh(offer)
+    
+    return {
+        "id": offer.id,
+        "message": offer.message,
+        "status": offer.status,
+        "user_id": offer.user_id,
+        "request_id": offer.request_id,
+        "created_at": offer.created_at.isoformat() if offer.created_at else None
+    }
+
+@app.get("/api/offers")
+async def get_offers(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role == 'user':
+        user_requests = await db.execute(
+            select(HelpRequest.id).where(HelpRequest.user_id == current_user.id)
+        )
+        request_ids = [r[0] for r in user_requests.fetchall()]
+        
+        if not request_ids:
+            return []
+        
+        result = await db.execute(
+            select(Offer)
+            .options(selectinload(Offer.user), selectinload(Offer.request).selectinload(HelpRequest.user))
+            .where(Offer.request_id.in_(request_ids))
+            .order_by(Offer.created_at.desc())
+        )
+    elif current_user.role == 'volunteer':
+        result = await db.execute(
+            select(Offer)
+            .options(selectinload(Offer.user), selectinload(Offer.request).selectinload(HelpRequest.user))
+            .where(Offer.user_id == current_user.id)
+            .order_by(Offer.created_at.desc())
+        )
+    else:
+        result = await db.execute(
+            select(Offer)
+            .options(selectinload(Offer.user), selectinload(Offer.request).selectinload(HelpRequest.user))
+            .order_by(Offer.created_at.desc())
+        )
+    
+    offers = result.scalars().all()
+    
+    response = []
+    for o in offers:
+        offer_data = {
+            "id": o.id,
+            "message": o.message,
+            "status": o.status,
+            "user_id": o.user_id,
+            "request_id": o.request_id,
+            "created_at": o.created_at.isoformat() if o.created_at else None,
+            "User": {
+                "id": o.user.id,
+                "name": o.user.name,
+                "latitude": o.user.latitude,
+                "longitude": o.user.longitude
+            } if o.user else None,
+            "Request": {
+                "id": o.request.id,
+                "title": o.request.title,
+                "status": o.request.status,
+                "budget": o.request.budget,
+                "user_id": o.request.user_id,
+                "User": {
+                    "id": o.request.user.id,
+                    "name": o.request.user.name,
+                    "latitude": o.request.user.latitude,
+                    "longitude": o.request.user.longitude
+                } if o.request.user else None
+            } if o.request else None
+        }
+        
+        if current_user.latitude and current_user.longitude:
+            if current_user.role == 'user' and o.user and o.user.latitude and o.user.longitude:
+                offer_data['distanceKm'] = calculate_distance(
+                    current_user.latitude, current_user.longitude,
+                    o.user.latitude, o.user.longitude
+                )
+            elif current_user.role == 'volunteer' and o.request and o.request.user:
+                if o.request.user.latitude and o.request.user.longitude:
+                    offer_data['distanceKm'] = calculate_distance(
+                        current_user.latitude, current_user.longitude,
+                        o.request.user.latitude, o.request.user.longitude
+                    )
+        
+        response.append(offer_data)
+    
+    return response
+
+@app.get("/api/offers/request/{request_id}")
+async def get_offers_by_request(request_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.user))
+        .where(Offer.request_id == request_id)
+        .order_by(Offer.created_at.desc())
+    )
+    offers = result.scalars().all()
+    
+    return [
+        {
+            "id": o.id,
+            "message": o.message,
+            "status": o.status,
+            "user_id": o.user_id,
+            "request_id": o.request_id,
+            "created_at": o.created_at.isoformat() if o.created_at else None,
+            "User": {
+                "id": o.user.id,
+                "name": o.user.name
+            } if o.user else None
+        }
+        for o in offers
+    ]
+
+@app.put("/api/offers/{offer_id}")
+async def update_offer(offer_id: str, data: OfferUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.request))
+        .where(Offer.id == offer_id)
+    )
+    offer = result.scalar_one_or_none()
+    
+    if not offer:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    if data.status:
+        if data.status not in ['pending', 'accepted', 'rejected', 'completed']:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        
+        if data.status in ['accepted', 'rejected']:
+            if current_user.role != 'admin' and offer.request.user_id != current_user.id:
+                raise HTTPException(status_code=403, detail="Not authorized")
+        
+        offer.status = data.status
+        
+        if data.status == 'accepted':
+            offer.request.status = 'accepted'
+        elif data.status == 'rejected' and offer.request.status == 'accepted':
+            offer.request.status = 'pending'
+    
+    if data.message is not None:
+        offer.message = data.message
+    
+    await db.commit()
+    await db.refresh(offer)
+    
+    return {
+        "id": offer.id,
+        "message": offer.message,
+        "status": offer.status,
+        "user_id": offer.user_id,
+        "request_id": offer.request_id
+    }
+
+# ============== PAYMENT ENDPOINTS ==============
+
+@app.get("/api/payments/plans")
+async def get_payment_plans():
+    """Get all available payment plans"""
+    return {
+        "plans": PAYMENT_PLANS,
+        "transaction_fee_percent": TRANSACTION_FEE_PERCENT,
+        "providers": ["stripe", "paypal"]
+    }
+
+# Stripe Integration
+@app.post("/api/payments/stripe/checkout")
+async def stripe_create_checkout(data: PaymentInitRequest, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Create Stripe checkout session"""
+    if data.plan_id not in PAYMENT_PLANS:
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    
+    plan = PAYMENT_PLANS[data.plan_id]
+    
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+    
+    success_url = f"{data.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{data.origin_url}/payment/cancel"
+    
+    stripe_checkout = StripeCheckout(
+        api_key=STRIPE_API_KEY,
+        webhook_url=f"{data.origin_url}/api/webhook/stripe"
+    )
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=float(plan['amount']),
+        currency=plan['currency'],
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "user_id": current_user.id,
+            "plan_id": data.plan_id,
+            "payment_type": "subscription" if 'monthly' in data.plan_id or 'yearly' in data.plan_id else "one_time"
+        }
+    )
+    
+    session = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Create transaction record
+    transaction = PaymentTransaction(
+        user_id=current_user.id,
+        amount=plan['amount'],
+        currency=plan['currency'],
+        payment_type=data.plan_id,
+        payment_provider='stripe',
+        session_id=session.session_id,
+        status='initiated',
+        extra_data=json.dumps({"plan_id": data.plan_id})
+    )
+    db.add(transaction)
+    await db.commit()
+    
+    return {"url": session.url, "session_id": session.session_id}
+
+@app.get("/api/payments/stripe/status/{session_id}")
+async def stripe_check_status(session_id: str, db: AsyncSession = Depends(get_db)):
+    """Check Stripe payment status"""
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    status = await stripe_checkout.get_checkout_status(session_id)
+    
+    # Update transaction
+    result = await db.execute(
+        select(PaymentTransaction).where(PaymentTransaction.session_id == session_id)
+    )
+    transaction = result.scalar_one_or_none()
+    
+    if transaction and transaction.status != 'completed':
+        if status.payment_status == 'paid':
+            transaction.status = 'completed'
+            
+            # Activate subscription if applicable
+            metadata = json.loads(transaction.extra_data) if transaction.extra_data else {}
+            plan_id = metadata.get('plan_id', '')
+            
+            if 'premium' in plan_id:
+                subscription = Subscription(
+                    user_id=transaction.user_id,
+                    plan_id=plan_id,
+                    status='active',
+                    payment_provider='stripe',
+                    provider_subscription_id=session_id,
+                    current_period_start=datetime.utcnow(),
+                    current_period_end=datetime.utcnow() + timedelta(days=30 if 'monthly' in plan_id else 365)
+                )
+                db.add(subscription)
+            
+            await db.commit()
+        elif status.status == 'expired':
+            transaction.status = 'failed'
+            await db.commit()
+    
+    return {
+        "status": status.status,
+        "payment_status": status.payment_status,
+        "amount": status.amount_total / 100,
+        "currency": status.currency
+    }
+
+@app.post("/api/webhook/stripe")
+async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
+    """Handle Stripe webhooks"""
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout
+    
+    body = await request.body()
+    signature = request.headers.get("Stripe-Signature", "")
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    
+    try:
+        event = await stripe_checkout.handle_webhook(body, signature)
+        
+        if event.payment_status == 'paid':
+            result = await db.execute(
+                select(PaymentTransaction).where(PaymentTransaction.session_id == event.session_id)
+            )
+            transaction = result.scalar_one_or_none()
+            
+            if transaction and transaction.status != 'completed':
+                transaction.status = 'completed'
+                await db.commit()
+        
+        return {"status": "processed"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# PayPal Integration
+@app.post("/api/payments/paypal/create-order")
+async def paypal_create_order(data: PaymentInitRequest, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Create PayPal order"""
+    if data.plan_id not in PAYMENT_PLANS:
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    
+    plan = PAYMENT_PLANS[data.plan_id]
+    
+    async with httpx.AsyncClient() as client:
+        # Get access token
+        auth_response = await client.post(
+            "https://api-m.sandbox.paypal.com/v1/oauth2/token",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            data={"grant_type": "client_credentials"},
+            auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+        )
+        
+        if auth_response.status_code != 200:
+            raise HTTPException(status_code=500, detail="PayPal authentication failed")
+        
+        access_token = auth_response.json()["access_token"]
+        
+        # Create order
+        order_response = await client.post(
+            "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {access_token}"
+            },
+            json={
+                "intent": "CAPTURE",
+                "purchase_units": [{
+                    "reference_id": f"{current_user.id}_{data.plan_id}",
+                    "amount": {
+                        "currency_code": plan['currency'].upper(),
+                        "value": f"{plan['amount']:.2f}"
+                    },
+                    "description": plan['name']
+                }],
+                "application_context": {
+                    "return_url": f"{data.origin_url}/payment/success?provider=paypal",
+                    "cancel_url": f"{data.origin_url}/payment/cancel"
+                }
+            }
+        )
+        
+        if order_response.status_code not in [200, 201]:
+            raise HTTPException(status_code=500, detail="Failed to create PayPal order")
+        
+        order_data = order_response.json()
+        
+        # Create transaction record
+        transaction = PaymentTransaction(
+            user_id=current_user.id,
+            amount=plan['amount'],
+            currency=plan['currency'],
+            payment_type=data.plan_id,
+            payment_provider='paypal',
+            session_id=order_data['id'],
+            status='initiated',
+            extra_data=json.dumps({"plan_id": data.plan_id})
+        )
+        db.add(transaction)
+        await db.commit()
+        
+        # Get approval URL
+        approval_url = next(
+            (link['href'] for link in order_data['links'] if link['rel'] == 'approve'),
+            None
+        )
+        
+        return {"order_id": order_data['id'], "approval_url": approval_url}
+
+@app.post("/api/payments/paypal/capture/{order_id}")
+async def paypal_capture_order(order_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Capture PayPal payment"""
+    async with httpx.AsyncClient() as client:
+        # Get access token
+        auth_response = await client.post(
+            "https://api-m.sandbox.paypal.com/v1/oauth2/token",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            data={"grant_type": "client_credentials"},
+            auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+        )
+        
+        access_token = auth_response.json()["access_token"]
+        
+        # Capture order
+        capture_response = await client.post(
+            f"https://api-m.sandbox.paypal.com/v2/checkout/orders/{order_id}/capture",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {access_token}"
+            }
+        )
+        
+        if capture_response.status_code not in [200, 201]:
+            raise HTTPException(status_code=500, detail="Failed to capture PayPal payment")
+        
+        capture_data = capture_response.json()
+        
+        # Update transaction
+        result = await db.execute(
+            select(PaymentTransaction).where(PaymentTransaction.session_id == order_id)
+        )
+        transaction = result.scalar_one_or_none()
+        
+        if transaction and capture_data['status'] == 'COMPLETED':
+            transaction.status = 'completed'
+            transaction.payment_id = capture_data['purchase_units'][0]['payments']['captures'][0]['id']
+            
+            # Activate subscription if applicable
+            metadata = json.loads(transaction.extra_data) if transaction.extra_data else {}
+            plan_id = metadata.get('plan_id', '')
+            
+            if 'premium' in plan_id:
+                subscription = Subscription(
+                    user_id=transaction.user_id,
+                    plan_id=plan_id,
+                    status='active',
+                    payment_provider='paypal',
+                    provider_subscription_id=order_id,
+                    current_period_start=datetime.utcnow(),
+                    current_period_end=datetime.utcnow() + timedelta(days=30 if 'monthly' in plan_id else 365)
+                )
+                db.add(subscription)
+            
+            await db.commit()
+        
+        return {
+            "status": capture_data['status'],
+            "order_id": order_id
+        }
+
+# Donations
+@app.post("/api/payments/donate")
+async def create_donation(data: DonationRequest, user: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    """Create donation payment"""
+    amount = data.amount
+    if data.plan_id and data.plan_id in PAYMENT_PLANS:
+        amount = PAYMENT_PLANS[data.plan_id]['amount']
+    
+    if not amount or amount <= 0:
+        raise HTTPException(status_code=400, detail="Invalid donation amount")
+    
+    if data.provider == 'stripe':
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+        
+        success_url = f"{data.origin_url}/donation/success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{data.origin_url}/donation"
+        
+        stripe_checkout = StripeCheckout(
+            api_key=STRIPE_API_KEY,
+            webhook_url=f"{data.origin_url}/api/webhook/stripe"
+        )
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=float(amount),
+            currency='usd',
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "user_id": user.id if user else "anonymous",
+                "payment_type": "donation",
+                "donor_name": data.donor_name or "Anonymous",
+                "message": data.message or ""
+            }
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create transaction record
+        transaction = PaymentTransaction(
+            user_id=user.id if user else None,
+            amount=amount,
+            currency='usd',
+            payment_type='donation',
+            payment_provider='stripe',
+            session_id=session.session_id,
+            status='initiated',
+            extra_data=json.dumps({
+                "donor_name": data.donor_name,
+                "donor_email": data.donor_email,
+                "message": data.message,
+                "is_anonymous": data.is_anonymous
+            })
+        )
+        db.add(transaction)
+        await db.commit()
+        
+        return {"url": session.url, "session_id": session.session_id}
+    
+    elif data.provider == 'paypal':
+        async with httpx.AsyncClient() as client:
+            auth_response = await client.post(
+                "https://api-m.sandbox.paypal.com/v1/oauth2/token",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                data={"grant_type": "client_credentials"},
+                auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+            )
+            
+            access_token = auth_response.json()["access_token"]
+            
+            order_response = await client.post(
+                "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {access_token}"
+                },
+                json={
+                    "intent": "CAPTURE",
+                    "purchase_units": [{
+                        "reference_id": f"donation_{uuid.uuid4().hex[:8]}",
+                        "amount": {
+                            "currency_code": "USD",
+                            "value": f"{amount:.2f}"
+                        },
+                        "description": "Donation to Jamaica Care"
+                    }],
+                    "application_context": {
+                        "return_url": f"{data.origin_url}/donation/success?provider=paypal",
+                        "cancel_url": f"{data.origin_url}/donation"
+                    }
+                }
+            )
+            
+            order_data = order_response.json()
+            
+            # Create transaction record
+            transaction = PaymentTransaction(
+                user_id=user.id if user else None,
+                amount=amount,
+                currency='usd',
+                payment_type='donation',
+                payment_provider='paypal',
+                session_id=order_data['id'],
+                status='initiated',
+                extra_data=json.dumps({
+                    "donor_name": data.donor_name,
+                    "donor_email": data.donor_email,
+                    "message": data.message,
+                    "is_anonymous": data.is_anonymous
+                })
+            )
+            db.add(transaction)
+            await db.commit()
+            
+            approval_url = next(
+                (link['href'] for link in order_data['links'] if link['rel'] == 'approve'),
+                None
+            )
+            
+            return {"order_id": order_data['id'], "approval_url": approval_url}
+    
+    raise HTTPException(status_code=400, detail="Invalid payment provider")
+
+# Feature Request Payment
+@app.post("/api/payments/feature-request")
+async def feature_request_payment(data: FeatureRequestPayment, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Pay to feature a help request"""
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == data.request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if request.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if request.is_featured:
+        raise HTTPException(status_code=400, detail="Request is already featured")
+    
+    plan = PAYMENT_PLANS['featured_request']
+    
+    if data.provider == 'stripe':
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+        
+        success_url = f"{data.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&request_id={data.request_id}"
+        cancel_url = f"{data.origin_url}/requests/{data.request_id}"
+        
+        stripe_checkout = StripeCheckout(
+            api_key=STRIPE_API_KEY,
+            webhook_url=f"{data.origin_url}/api/webhook/stripe"
+        )
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=float(plan['amount']),
+            currency=plan['currency'],
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "user_id": current_user.id,
+                "payment_type": "featured_request",
+                "request_id": data.request_id
+            }
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create transaction record
+        transaction = PaymentTransaction(
+            user_id=current_user.id,
+            amount=plan['amount'],
+            currency=plan['currency'],
+            payment_type='featured_request',
+            payment_provider='stripe',
+            session_id=session.session_id,
+            request_id=data.request_id,
+            status='initiated',
+            extra_data=json.dumps({"request_id": data.request_id})
+        )
+        db.add(transaction)
+        await db.commit()
+        
+        return {"url": session.url, "session_id": session.session_id}
+    
+    raise HTTPException(status_code=400, detail="Invalid payment provider")
+
+# Transaction fee on completed requests
+@app.post("/api/payments/complete-request/{request_id}")
+async def complete_request_with_fee(request_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Mark request as completed and calculate platform fee"""
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.offers))
+        .where(HelpRequest.id == request_id)
+    )
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if request.user_id != current_user.id and current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    request.status = 'completed'
+    
+    # Calculate and record platform fee if budget exists
+    if request.budget and request.budget > 0:
+        fee_amount = request.budget * (TRANSACTION_FEE_PERCENT / 100)
+        
+        transaction = PaymentTransaction(
+            user_id=current_user.id,
+            amount=fee_amount,
+            currency='usd',
+            payment_type='transaction_fee',
+            payment_provider='platform',
+            request_id=request_id,
+            status='completed',
+            extra_data=json.dumps({
+                "request_id": request_id,
+                "budget": request.budget,
+                "fee_percent": TRANSACTION_FEE_PERCENT
+            })
+        )
+        db.add(transaction)
+    
+    await db.commit()
+    
+    return {
+        "message": "Request completed",
+        "request_id": request_id,
+        "platform_fee": request.budget * (TRANSACTION_FEE_PERCENT / 100) if request.budget else 0
+    }
+
+# Subscription Management
+@app.get("/api/subscriptions/my")
+async def get_my_subscriptions(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get current user's subscriptions"""
+    result = await db.execute(
+        select(Subscription)
+        .where(Subscription.user_id == current_user.id)
+        .order_by(Subscription.created_at.desc())
+    )
+    subscriptions = result.scalars().all()
+    
+    return [
+        {
+            "id": s.id,
+            "plan_id": s.plan_id,
+            "status": s.status,
+            "payment_provider": s.payment_provider,
+            "current_period_start": s.current_period_start.isoformat() if s.current_period_start else None,
+            "current_period_end": s.current_period_end.isoformat() if s.current_period_end else None,
+            "created_at": s.created_at.isoformat() if s.created_at else None
+        }
+        for s in subscriptions
+    ]
+
+@app.get("/api/payments/transactions")
+async def get_my_transactions(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get current user's payment transactions"""
+    result = await db.execute(
+        select(PaymentTransaction)
+        .where(PaymentTransaction.user_id == current_user.id)
+        .order_by(PaymentTransaction.created_at.desc())
+    )
+    transactions = result.scalars().all()
+    
+    return [
+        {
+            "id": t.id,
+            "amount": t.amount,
+            "currency": t.currency,
+            "payment_type": t.payment_type,
+            "payment_provider": t.payment_provider,
+            "status": t.status,
+            "created_at": t.created_at.isoformat() if t.created_at else None
+        }
+        for t in transactions
+    ]
+
+# ============== ADMIN ENDPOINTS ==============
+
+@app.get("/api/admin/users")
+async def admin_get_users(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    users = result.scalars().all()
+    
+    return [
+        {
+            "id": u.id,
+            "name": u.name,
+            "email": u.email,
+            "role": u.role,
+            "is_active": u.is_active,
+            "phone": u.phone,
+            "created_at": u.created_at.isoformat() if u.created_at else None
+        }
+        for u in users
+    ]
+
+@app.get("/api/admin/requests")
+async def admin_get_requests(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .order_by(HelpRequest.created_at.desc())
+    )
+    requests = result.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "status": r.status,
+            "budget": r.budget,
+            "is_featured": r.is_featured,
+            "user_id": r.user_id,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "User": {
+                "id": r.user.id,
+                "name": r.user.name,
+                "email": r.user.email,
+                "role": r.user.role
+            } if r.user else None
+        }
+        for r in requests
+    ]
+
+@app.get("/api/admin/offers")
+async def admin_get_offers(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.user), selectinload(Offer.request).selectinload(HelpRequest.user))
+        .order_by(Offer.created_at.desc())
+    )
+    offers = result.scalars().all()
+    
+    return [
+        {
+            "id": o.id,
+            "message": o.message,
+            "status": o.status,
+            "created_at": o.created_at.isoformat() if o.created_at else None,
+            "User": {
+                "id": o.user.id,
+                "name": o.user.name,
+                "email": o.user.email
+            } if o.user else None,
+            "Request": {
+                "id": o.request.id,
+                "title": o.request.title,
+                "status": o.request.status,
+                "user_id": o.request.user_id,
+                "User": {
+                    "id": o.request.user.id,
+                    "name": o.request.user.name,
+                    "email": o.request.user.email
+                } if o.request.user else None
+            } if o.request else None
+        }
+        for o in offers
+    ]
+
+@app.get("/api/admin/transactions")
+async def admin_get_transactions(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(PaymentTransaction)
+        .order_by(PaymentTransaction.created_at.desc())
+    )
+    transactions = result.scalars().all()
+    
+    total_revenue = sum(t.amount for t in transactions if t.status == 'completed')
+    
+    return {
+        "total_revenue": total_revenue,
+        "transactions": [
+            {
+                "id": t.id,
+                "user_id": t.user_id,
+                "amount": t.amount,
+                "currency": t.currency,
+                "payment_type": t.payment_type,
+                "payment_provider": t.payment_provider,
+                "status": t.status,
+                "created_at": t.created_at.isoformat() if t.created_at else None
+            }
+            for t in transactions
+        ]
+    }
+
+@app.delete("/api/admin/users/{user_id}")
+async def admin_delete_user(user_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    await db.delete(user)
+    await db.commit()
+    
+    return {"message": "User deleted"}
+
+@app.put("/api/admin/users/{user_id}/toggle")
+async def admin_toggle_user(user_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    if current_user.id == user_id:
+        raise HTTPException(status_code=400, detail="Cannot deactivate your own account")
+    
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user.is_active = not user.is_active
+    await db.commit()
+    
+    return {
+        "message": "User activated" if user.is_active else "User deactivated",
+        "is_active": user.is_active
+    }
+
+@app.put("/api/admin/requests/{request_id}")
+async def admin_update_request(request_id: str, data: RequestUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    if data.status:
+        if data.status not in ['pending', 'accepted', 'completed', 'cancelled']:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        request.status = data.status
+    
+    await db.commit()
+    await db.refresh(request)
+    
+    return {"id": request.id, "status": request.status}
+
+@app.put("/api/admin/offers/{offer_id}")
+async def admin_update_offer(offer_id: str, data: OfferUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.request))
+        .where(Offer.id == offer_id)
+    )
+    offer = result.scalar_one_or_none()
+    
+    if not offer:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    if data.status:
+        if data.status not in ['pending', 'accepted', 'rejected', 'completed']:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        offer.status = data.status
+        
+        if data.status == 'accepted':
+            offer.request.status = 'accepted'
+        elif data.status == 'rejected':
+            offer.request.status = 'pending'
+    
+    await db.commit()
+    
+    return {"id": offer.id, "status": offer.status}
+
+# ============== ADMIN ANALYTICS DASHBOARD ==============
+
+@app.get("/api/admin/analytics")
+async def admin_get_analytics(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Comprehensive admin analytics dashboard"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    from sqlalchemy import func
+    from datetime import timedelta
+    
+    now = datetime.utcnow()
+    thirty_days_ago = now - timedelta(days=30)
+    seven_days_ago = now - timedelta(days=7)
+    
+    # User statistics
+    total_users = await db.execute(select(func.count(User.id)))
+    total_users = total_users.scalar() or 0
+    
+    new_users_30d = await db.execute(
+        select(func.count(User.id)).where(User.created_at >= thirty_days_ago)
+    )
+    new_users_30d = new_users_30d.scalar() or 0
+    
+    users_by_role = await db.execute(
+        select(User.role, func.count(User.id)).group_by(User.role)
+    )
+    users_by_role = {row[0]: row[1] for row in users_by_role.fetchall()}
+    
+    # Request statistics
+    total_requests = await db.execute(select(func.count(HelpRequest.id)))
+    total_requests = total_requests.scalar() or 0
+    
+    requests_by_status = await db.execute(
+        select(HelpRequest.status, func.count(HelpRequest.id)).group_by(HelpRequest.status)
+    )
+    requests_by_status = {row[0]: row[1] for row in requests_by_status.fetchall()}
+    
+    requests_by_parish = await db.execute(
+        select(HelpRequest.parish, func.count(HelpRequest.id))
+        .where(HelpRequest.parish.isnot(None))
+        .group_by(HelpRequest.parish)
+    )
+    requests_by_parish = {row[0]: row[1] for row in requests_by_parish.fetchall()}
+    
+    # Offer statistics
+    total_offers = await db.execute(select(func.count(Offer.id)))
+    total_offers = total_offers.scalar() or 0
+    
+    offers_by_status = await db.execute(
+        select(Offer.status, func.count(Offer.id)).group_by(Offer.status)
+    )
+    offers_by_status = {row[0]: row[1] for row in offers_by_status.fetchall()}
+    
+    # Revenue statistics
+    total_revenue = await db.execute(
+        select(func.sum(PaymentTransaction.amount))
+        .where(PaymentTransaction.status == 'completed')
+    )
+    total_revenue = total_revenue.scalar() or 0
+    
+    revenue_30d = await db.execute(
+        select(func.sum(PaymentTransaction.amount))
+        .where(
+            PaymentTransaction.status == 'completed',
+            PaymentTransaction.created_at >= thirty_days_ago
+        )
+    )
+    revenue_30d = revenue_30d.scalar() or 0
+    
+    revenue_by_type = await db.execute(
+        select(PaymentTransaction.payment_type, func.sum(PaymentTransaction.amount))
+        .where(PaymentTransaction.status == 'completed')
+        .group_by(PaymentTransaction.payment_type)
+    )
+    revenue_by_type = {row[0]: float(row[1]) if row[1] else 0 for row in revenue_by_type.fetchall()}
+    
+    # Subscription statistics
+    active_subscriptions = await db.execute(
+        select(func.count(Subscription.id)).where(Subscription.status == 'active')
+    )
+    active_subscriptions = active_subscriptions.scalar() or 0
+    
+    # Recent transactions
+    recent_transactions = await db.execute(
+        select(PaymentTransaction)
+        .order_by(PaymentTransaction.created_at.desc())
+        .limit(10)
+    )
+    recent_transactions = recent_transactions.scalars().all()
+    
+    return {
+        "users": {
+            "total": total_users,
+            "new_last_30_days": new_users_30d,
+            "by_role": users_by_role
+        },
+        "requests": {
+            "total": total_requests,
+            "by_status": requests_by_status,
+            "by_parish": requests_by_parish
+        },
+        "offers": {
+            "total": total_offers,
+            "by_status": offers_by_status
+        },
+        "revenue": {
+            "total": float(total_revenue),
+            "last_30_days": float(revenue_30d),
+            "by_type": revenue_by_type,
+            "active_subscriptions": active_subscriptions
+        },
+        "recent_transactions": [
+            {
+                "id": t.id,
+                "amount": t.amount,
+                "payment_type": t.payment_type,
+                "status": t.status,
+                "created_at": t.created_at.isoformat() if t.created_at else None
+            }
+            for t in recent_transactions
+        ]
+    }
+
+# ============== JAMAICA PARISHES ==============
+
+@app.get("/api/parishes")
+async def get_parishes():
+    """Get all Jamaica parishes"""
+    return {"parishes": JAMAICA_PARISHES}
+
+@app.get("/api/parishes/{parish_id}")
+async def get_parish(parish_id: str):
+    """Get a specific parish by ID"""
+    parish = next((p for p in JAMAICA_PARISHES if p['id'] == parish_id), None)
+    if not parish:
+        raise HTTPException(status_code=404, detail="Parish not found")
+    return parish
+
+@app.get("/api/requests/parish/{parish_id}")
+async def get_requests_by_parish(parish_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get all requests in a specific parish"""
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .where(HelpRequest.parish == parish_id)
+        .order_by(HelpRequest.is_featured.desc(), HelpRequest.created_at.desc())
+    )
+    requests = result.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "status": r.status,
+            "budget": r.budget,
+            "is_featured": r.is_featured,
+            "parish": r.parish,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
+            "user_id": r.user_id,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "User": {
+                "id": r.user.id,
+                "name": r.user.name
+            } if r.user else None
+        }
+        for r in requests
+    ]
+
+# ============== NOTIFICATIONS ==============
+
+@app.get("/api/notifications")
+async def get_notifications(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get user notifications based on their role and activity"""
+    notifications = []
+    
+    if current_user.role == 'user':
+        # Get offers on user's requests
+        result = await db.execute(
+            select(Offer)
+            .options(selectinload(Offer.request), selectinload(Offer.user))
+            .join(HelpRequest)
+            .where(HelpRequest.user_id == current_user.id)
+            .order_by(Offer.created_at.desc())
+            .limit(20)
+        )
+        offers = result.scalars().all()
+        
+        for offer in offers:
+            notifications.append({
+                "id": f"offer_{offer.id}",
+                "type": "offer_received",
+                "title": f"New offer on '{offer.request.title}'" if offer.request else "New offer received",
+                "message": f"{offer.user.name if offer.user else 'Someone'} offered to help",
+                "status": offer.status,
+                "created_at": offer.created_at.isoformat() if offer.created_at else None,
+                "link": f"/requests/{offer.request_id}"
+            })
+    
+    elif current_user.role == 'volunteer':
+        # Get updates on volunteer's offers
+        result = await db.execute(
+            select(Offer)
+            .options(selectinload(Offer.request))
+            .where(Offer.user_id == current_user.id)
+            .order_by(Offer.updated_at.desc())
+            .limit(20)
+        )
+        offers = result.scalars().all()
+        
+        for offer in offers:
+            if offer.status in ['accepted', 'rejected']:
+                notifications.append({
+                    "id": f"offer_{offer.id}",
+                    "type": f"offer_{offer.status}",
+                    "title": f"Offer {offer.status}",
+                    "message": f"Your offer for '{offer.request.title}' was {offer.status}" if offer.request else f"Your offer was {offer.status}",
+                    "status": offer.status,
+                    "created_at": offer.updated_at.isoformat() if offer.updated_at else None,
+                    "link": f"/offers"
+                })
+    
+    elif current_user.role == 'admin':
+        # Admin sees recent activity
+        result = await db.execute(
+            select(HelpRequest)
+            .order_by(HelpRequest.created_at.desc())
+            .limit(10)
+        )
+        requests = result.scalars().all()
+        
+        for req in requests:
+            notifications.append({
+                "id": f"request_{req.id}",
+                "type": "new_request",
+                "title": "New help request",
+                "message": req.title,
+                "status": req.status,
+                "created_at": req.created_at.isoformat() if req.created_at else None,
+                "link": f"/admin-dashboard"
+            })
+    
+    return {"notifications": notifications, "unread_count": len(notifications)}
+
+# ============== LIVE MAP DATA ==============
+
+@app.get("/api/map/data")
+async def get_map_data(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get real-time map data for users and requests"""
+    
+    # Get users with location data
+    users_result = await db.execute(
+        select(User).where(
+            User.is_active == True,
+            User.parish.isnot(None)
+        )
+    )
+    users = users_result.scalars().all()
+    
+    # Get active requests
+    requests_result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .where(
+            HelpRequest.status.in_(['pending', 'accepted']),
+            HelpRequest.parish.isnot(None)
+        )
+        .order_by(HelpRequest.created_at.desc())
+    )
+    requests = requests_result.scalars().all()
+    
+    return {
+        "users": [
+            {
+                "id": u.id,
+                "name": u.name,
+                "role": u.role,
+                "parish": u.parish,
+                "latitude": u.latitude,
+                "longitude": u.longitude,
+                "is_verified": u.is_verified,
+                "avatar_url": u.avatar_url
+            }
+            for u in users
+        ],
+        "requests": [
+            {
+                "id": r.id,
+                "title": r.title,
+                "status": r.status,
+                "parish": r.parish,
+                "latitude": r.latitude,
+                "longitude": r.longitude,
+                "user_name": r.user.name if r.user else "Unknown",
+                "is_featured": r.is_featured
+            }
+            for r in requests
+        ]
+    }
+
+# ============== VOLUNTEER TRAINING ==============
+
+@app.get("/api/volunteer/training-status")
+async def get_training_status(current_user: User = Depends(get_current_user)):
+    """Get volunteer training/verification status"""
+    if current_user.is_verified:
+        return {"status": "verified"}
+    elif current_user.role == 'volunteer':
+        return {"status": "in_progress"}
+    return {"status": "not_started"}
+
+@app.post("/api/volunteer/complete-training")
+async def complete_training(data: dict, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Complete volunteer training and get verified"""
+    score = data.get('score', 0)
+    
+    if score < 80:
+        raise HTTPException(status_code=400, detail="Score must be 80% or higher to pass")
+    
+    # Update user to verified volunteer
+    current_user.is_verified = True
+    if current_user.role == 'user':
+        current_user.role = 'volunteer'
+    
+    await db.commit()
+    
+    return {
+        "success": True,
+        "message": "Congratulations! You are now a verified volunteer!",
+        "is_verified": True
+    }
+
+# ============== CHAT ENDPOINT ==============
+
+@app.post("/api/chat")
+async def chat(data: ChatRequest, db: AsyncSession = Depends(get_db)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="LLM key not configured")
+    
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
+    
+    session_id = data.session_id or str(uuid.uuid4())
+    
+    chat_instance = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=session_id,
+        system_message="You are Jamaica Care's friendly AI assistant. Help users with questions about the platform - creating help requests, volunteering, finding assistance, and general navigation. Be concise, supportive, and provide clear next steps. Keep responses under 3 sentences unless more detail is needed."
+    ).with_model("openai", "gpt-4o-mini")
+    
+    try:
+        user_message = UserMessage(text=data.message)
+        response = await chat_instance.send_message(user_message)
+        
+        chat_msg = ChatMessage(
+            session_id=session_id,
+            role='user',
+            content=data.message
+        )
+        db.add(chat_msg)
+        
+        assistant_msg = ChatMessage(
+            session_id=session_id,
+            role='assistant',
+            content=response
+        )
+        db.add(assistant_msg)
+        await db.commit()
+        
+        return {"reply": response, "session_id": session_id}
+    except Exception as e:
+        return {"reply": f"I'm having trouble responding right now. Please try again or contact support.", "session_id": session_id}
+
+# ============== LEADERBOARD & GAMIFICATION ==============
+
+async def get_or_create_volunteer_stats(user_id: str, db: AsyncSession) -> VolunteerStats:
+    """Get or create volunteer stats for a user"""
+    result = await db.execute(select(VolunteerStats).where(VolunteerStats.user_id == user_id))
+    stats = result.scalar_one_or_none()
+    
+    if not stats:
+        stats = VolunteerStats(user_id=user_id)
+        db.add(stats)
+        await db.commit()
+        await db.refresh(stats)
+    
+    return stats
+
+def calculate_level(points: int) -> int:
+    """Calculate level based on points"""
+    for i, threshold in enumerate(LEVEL_THRESHOLDS):
+        if points < threshold:
+            return max(1, i)
+    return len(LEVEL_THRESHOLDS)
+
+async def award_points(user_id: str, action: str, db: AsyncSession) -> dict:
+    """Award points to a volunteer for an action"""
+    if action not in POINT_VALUES:
+        return {"points_awarded": 0}
+    
+    points = POINT_VALUES[action]
+    stats = await get_or_create_volunteer_stats(user_id, db)
+    
+    stats.total_points += points
+    old_level = stats.level
+    stats.level = calculate_level(stats.total_points)
+    stats.last_activity = datetime.utcnow()
+    
+    # Check for badge unlocks
+    badges = json.loads(stats.badges) if stats.badges else []
+    new_badges = []
+    
+    if action == 'request_completed':
+        stats.requests_completed += 1
+        if stats.requests_completed == 1 and 'first_helper' not in badges:
+            badges.append('first_helper')
+            new_badges.append(BADGES['first_helper'])
+        if stats.requests_completed >= 10 and 'helper_10' not in badges:
+            badges.append('helper_10')
+            new_badges.append(BADGES['helper_10'])
+        if stats.requests_completed >= 50 and 'helper_50' not in badges:
+            badges.append('helper_50')
+            new_badges.append(BADGES['helper_50'])
+        if stats.requests_completed >= 100 and 'helper_100' not in badges:
+            badges.append('helper_100')
+            new_badges.append(BADGES['helper_100'])
+    
+    if action == 'offer_accepted':
+        stats.requests_accepted += 1
+    
+    if action == 'verified_volunteer' and 'verified' not in badges:
+        badges.append('verified')
+        new_badges.append(BADGES['verified'])
+    
+    # Level badges
+    if stats.level >= 5 and 'level_5' not in badges:
+        badges.append('level_5')
+        new_badges.append(BADGES['level_5'])
+    if stats.level >= 10 and 'level_10' not in badges:
+        badges.append('level_10')
+        new_badges.append(BADGES['level_10'])
+    
+    stats.badges = json.dumps(badges)
+    await db.commit()
+    
+    return {
+        "points_awarded": points,
+        "total_points": stats.total_points,
+        "level": stats.level,
+        "level_up": stats.level > old_level,
+        "new_badges": new_badges
+    }
+
+@app.get("/api/leaderboard")
+async def get_leaderboard(
+    parish: Optional[str] = None,
+    limit: int = 20,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteer leaderboard, optionally filtered by parish"""
+    from sqlalchemy import func
+    
+    query = select(
+        VolunteerStats,
+        User.name,
+        User.avatar_url,
+        User.parish,
+        User.is_verified
+    ).join(User, VolunteerStats.user_id == User.id).where(User.is_active == True)
+    
+    if parish:
+        query = query.where(User.parish == parish)
+    
+    query = query.order_by(VolunteerStats.total_points.desc()).limit(limit)
+    
+    result = await db.execute(query)
+    rows = result.fetchall()
+    
+    leaderboard = []
+    for i, row in enumerate(rows, 1):
+        stats, name, avatar_url, user_parish, is_verified = row
+        badges = json.loads(stats.badges) if stats.badges else []
+        
+        leaderboard.append({
+            "rank": i,
+            "user_id": stats.user_id,
+            "name": name,
+            "avatar_url": avatar_url,
+            "parish": user_parish,
+            "is_verified": is_verified,
+            "total_points": stats.total_points,
+            "level": stats.level,
+            "requests_completed": stats.requests_completed,
+            "badges": badges,
+            "badge_count": len(badges)
+        })
+    
+    return {"leaderboard": leaderboard, "parish_filter": parish}
+
+@app.get("/api/leaderboard/parish-stats")
+async def get_parish_leaderboard(db: AsyncSession = Depends(get_db)):
+    """Get aggregated stats by parish"""
+    from sqlalchemy import func
+    
+    result = await db.execute(
+        select(
+            User.parish,
+            func.count(VolunteerStats.id).label('volunteer_count'),
+            func.sum(VolunteerStats.total_points).label('total_points'),
+            func.sum(VolunteerStats.requests_completed).label('requests_completed')
+        )
+        .join(VolunteerStats, User.id == VolunteerStats.user_id)
+        .where(User.parish.isnot(None), User.is_active == True)
+        .group_by(User.parish)
+        .order_by(func.sum(VolunteerStats.total_points).desc())
+    )
+    
+    parishes = []
+    for row in result.fetchall():
+        parish_info = next((p for p in JAMAICA_PARISHES if p['id'] == row[0]), None)
+        parishes.append({
+            "parish_id": row[0],
+            "parish_name": parish_info['name'] if parish_info else row[0],
+            "region": parish_info['region'] if parish_info else 'Unknown',
+            "volunteer_count": row[1] or 0,
+            "total_points": int(row[2] or 0),
+            "requests_completed": int(row[3] or 0)
+        })
+    
+    return {"parishes": parishes}
+
+@app.get("/api/volunteers/{user_id}/stats")
+async def get_volunteer_stats(user_id: str, db: AsyncSession = Depends(get_db)):
+    """Get detailed stats for a specific volunteer"""
+    stats = await get_or_create_volunteer_stats(user_id, db)
+    
+    # Get user info
+    user_result = await db.execute(select(User).where(User.id == user_id))
+    user = user_result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    badges = json.loads(stats.badges) if stats.badges else []
+    badge_details = [BADGES.get(b, {}) for b in badges]
+    
+    # Calculate progress to next level
+    current_level_points = LEVEL_THRESHOLDS[min(stats.level - 1, len(LEVEL_THRESHOLDS) - 1)]
+    next_level_points = LEVEL_THRESHOLDS[min(stats.level, len(LEVEL_THRESHOLDS) - 1)]
+    progress_percent = ((stats.total_points - current_level_points) / (next_level_points - current_level_points)) * 100 if next_level_points > current_level_points else 100
+    
+    # Get rank
+    rank_result = await db.execute(
+        select(func.count(VolunteerStats.id))
+        .where(VolunteerStats.total_points > stats.total_points)
+    )
+    rank = (rank_result.scalar() or 0) + 1
+    
+    return {
+        "user_id": user_id,
+        "name": user.name,
+        "avatar_url": user.avatar_url,
+        "parish": user.parish,
+        "is_verified": user.is_verified,
+        "total_points": stats.total_points,
+        "level": stats.level,
+        "requests_completed": stats.requests_completed,
+        "requests_accepted": stats.requests_accepted,
+        "current_streak": stats.current_streak,
+        "longest_streak": stats.longest_streak,
+        "badges": badge_details,
+        "badge_ids": badges,
+        "rank": rank,
+        "level_progress": min(100, max(0, progress_percent)),
+        "points_to_next_level": max(0, next_level_points - stats.total_points)
+    }
+
+@app.get("/api/badges")
+async def get_all_badges():
+    """Get all available badges"""
+    return {"badges": BADGES}
+
+# ============== ENHANCED WEBHOOK HANDLERS ==============
+
+@app.post("/api/webhooks/stripe")
+async def enhanced_stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
+    """Enhanced Stripe webhook handler for subscriptions"""
+    import stripe
+    
+    body = await request.body()
+    sig_header = request.headers.get("stripe-signature", "")
+    
+    # For testing without signature verification
+    try:
+        payload = json.loads(body)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    
+    event_type = payload.get("type", "")
+    data = payload.get("data", {}).get("object", {})
+    
+    # Handle different event types
+    if event_type == "checkout.session.completed":
+        session_id = data.get("id")
+        payment_status = data.get("payment_status")
+        
+        if payment_status == "paid":
+            result = await db.execute(
+                select(PaymentTransaction).where(PaymentTransaction.session_id == session_id)
+            )
+            transaction = result.scalar_one_or_none()
+            
+            if transaction and transaction.status != "completed":
+                transaction.status = "completed"
+                
+                # Activate subscription if applicable
+                metadata = json.loads(transaction.extra_data) if transaction.extra_data else {}
+                plan_id = metadata.get("plan_id", "")
+                
+                if "premium" in plan_id:
+                    # Check for existing active subscription
+                    existing = await db.execute(
+                        select(Subscription).where(
+                            Subscription.user_id == transaction.user_id,
+                            Subscription.status == "active"
+                        )
+                    )
+                    existing_sub = existing.scalar_one_or_none()
+                    
+                    if existing_sub:
+                        # Extend existing subscription
+                        days = 30 if "monthly" in plan_id else 365
+                        existing_sub.current_period_end = existing_sub.current_period_end + timedelta(days=days)
+                    else:
+                        # Create new subscription
+                        subscription = Subscription(
+                            user_id=transaction.user_id,
+                            plan_id=plan_id,
+                            status="active",
+                            payment_provider="stripe",
+                            provider_subscription_id=session_id,
+                            current_period_start=datetime.utcnow(),
+                            current_period_end=datetime.utcnow() + timedelta(days=30 if "monthly" in plan_id else 365)
+                        )
+                        db.add(subscription)
+                
+                await db.commit()
+    
+    elif event_type == "customer.subscription.updated":
+        sub_id = data.get("id")
+        status = data.get("status")
+        
+        result = await db.execute(
+            select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+        )
+        subscription = result.scalar_one_or_none()
+        
+        if subscription:
+            if status == "active":
+                subscription.status = "active"
+            elif status in ["canceled", "unpaid"]:
+                subscription.status = "cancelled"
+            elif status == "past_due":
+                subscription.status = "expired"
+            
+            await db.commit()
+    
+    elif event_type == "customer.subscription.deleted":
+        sub_id = data.get("id")
+        
+        result = await db.execute(
+            select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+        )
+        subscription = result.scalar_one_or_none()
+        
+        if subscription:
+            subscription.status = "cancelled"
+            await db.commit()
+    
+    elif event_type == "invoice.payment_succeeded":
+        # Handle recurring payment success
+        sub_id = data.get("subscription")
+        
+        if sub_id:
+            result = await db.execute(
+                select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+            )
+            subscription = result.scalar_one_or_none()
+            
+            if subscription:
+                # Extend subscription period
+                days = 30 if "monthly" in subscription.plan_id else 365
+                subscription.current_period_end = datetime.utcnow() + timedelta(days=days)
+                subscription.status = "active"
+                await db.commit()
+    
+    elif event_type == "invoice.payment_failed":
+        # Handle failed payment
+        sub_id = data.get("subscription")
+        
+        if sub_id:
+            result = await db.execute(
+                select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+            )
+            subscription = result.scalar_one_or_none()
+            
+            if subscription:
+                subscription.status = "expired"
+                await db.commit()
+    
+    return {"received": True, "type": event_type}
+
+@app.post("/api/webhooks/paypal")
+async def enhanced_paypal_webhook(request: Request, db: AsyncSession = Depends(get_db)):
+    """Enhanced PayPal webhook handler"""
+    try:
+        body = await request.body()
+        payload = json.loads(body)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    
+    event_type = payload.get("event_type", "")
+    resource = payload.get("resource", {})
+    
+    if event_type == "PAYMENT.CAPTURE.COMPLETED":
+        # Payment completed
+        order_id = resource.get("supplementary_data", {}).get("related_ids", {}).get("order_id")
+        
+        if order_id:
+            result = await db.execute(
+                select(PaymentTransaction).where(PaymentTransaction.session_id == order_id)
+            )
+            transaction = result.scalar_one_or_none()
+            
+            if transaction and transaction.status != "completed":
+                transaction.status = "completed"
+                await db.commit()
+    
+    elif event_type == "BILLING.SUBSCRIPTION.ACTIVATED":
+        # Subscription activated
+        sub_id = resource.get("id")
+        
+        result = await db.execute(
+            select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+        )
+        subscription = result.scalar_one_or_none()
+        
+        if subscription:
+            subscription.status = "active"
+            await db.commit()
+    
+    elif event_type == "BILLING.SUBSCRIPTION.CANCELLED":
+        sub_id = resource.get("id")
+        
+        result = await db.execute(
+            select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+        )
+        subscription = result.scalar_one_or_none()
+        
+        if subscription:
+            subscription.status = "cancelled"
+            await db.commit()
+    
+    elif event_type == "BILLING.SUBSCRIPTION.SUSPENDED":
+        sub_id = resource.get("id")
+        
+        result = await db.execute(
+            select(Subscription).where(Subscription.provider_subscription_id == sub_id)
+        )
+        subscription = result.scalar_one_or_none()
+        
+        if subscription:
+            subscription.status = "expired"
+            await db.commit()
+    
+    return {"received": True, "type": event_type}
+
+# Contact endpoint
+class ContactRequest(BaseModel):
+    name: str
+    email: EmailStr
+    subject: Optional[str] = None
+    message: str
+
+@app.post("/api/contact")
+async def contact(data: ContactRequest, db: AsyncSession = Depends(get_db)):
+    # Store contact message (could be used for admin to review later)
+    # For now, just acknowledge receipt
+    return {
+        "success": True,
+        "message": "Thank you for your message! We'll get back to you within 24-48 hours."
+    }
+
+# ============== WebSocket Endpoints ==============
+
+@app.websocket("/api/ws/notifications/{user_id}")
+async def websocket_notifications(websocket: WebSocket, user_id: str):
+    """WebSocket endpoint for real-time notifications"""
+    await manager.connect(websocket, user_id)
+    try:
+        while True:
+            # Keep connection alive, listen for any client messages
+            data = await websocket.receive_text()
+            # Echo back acknowledgment
+            await websocket.send_json({"type": "ack", "message": "received"})
+    except WebSocketDisconnect:
+        manager.disconnect(websocket, user_id)
+    except Exception as e:
+        manager.disconnect(websocket, user_id)
+
+@app.post("/api/notifications/send")
+async def send_notification(
+    user_id: str,
+    notification_type: str,
+    title: str,
+    message: str,
+    link: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Send a notification to a user (admin only)"""
+    if current_user.get('role') != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    notification = {
+        "id": str(uuid.uuid4()),
+        "type": notification_type,
+        "title": title,
+        "message": message,
+        "link": link,
+        "read": False,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    await manager.send_to_user(user_id, notification)
+    return {"success": True, "notification": notification}
+
+@app.post("/api/notifications/broadcast")
+async def broadcast_notification(
+    notification_type: str,
+    title: str,
+    message: str,
+    parish: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Broadcast notification to all users or a specific parish (admin only)"""
+    if current_user.get('role') != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    notification = {
+        "id": str(uuid.uuid4()),
+        "type": notification_type,
+        "title": title,
+        "message": message,
+        "read": False,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    if parish:
+        await manager.send_to_parish(parish, notification, db)
+    else:
+        await manager.broadcast(notification)
+    
+    return {"success": True, "notification": notification}
+
+# Helper function to notify on new request
+async def notify_new_request(request_data: dict, parish: str, db: AsyncSession):
+    """Notify volunteers in the parish about a new help request"""
+    notification = {
+        "id": str(uuid.uuid4()),
+        "type": "request",
+        "title": "New Help Request",
+        "message": f"Someone in {parish} needs help: {request_data.get('title', 'Help needed')}",
+        "link": f"/request-details/{request_data.get('id')}",
+        "data": {"request_id": request_data.get('id')},
+        "read": False,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    await manager.send_to_parish(parish, notification, db)
+
+# Helper function to notify on offer accepted
+async def notify_offer_accepted(user_id: str, request_title: str, volunteer_name: str):
+    """Notify user that a volunteer has offered to help"""
+    notification = {
+        "id": str(uuid.uuid4()),
+        "type": "offer",
+        "title": "Volunteer Offer Received!",
+        "message": f"{volunteer_name} has offered to help with: {request_title}",
+        "link": "/offers",
+        "read": False,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    await manager.send_to_user(user_id, notification)
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)

@@ -1,0 +1,229 @@
+<div class="leaderboard-page" data-testid="leaderboard-page">
+  <div class="container py-5">
+    <!-- Header -->
+    <div class="text-center mb-5">
+      <span class="badge bg-warning text-dark px-3 py-2 mb-3">
+        <i class="fas fa-trophy me-2"></i>Community Champions
+      </span>
+      <h1 class="display-5 fw-bold">Jamaica Care Leaderboard</h1>
+      <p class="lead text-muted">Celebrating our amazing volunteers making a difference across Jamaica</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-container mb-4">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'volunteers'"
+        (click)="setTab('volunteers')"
+        data-testid="volunteers-tab">
+        <i class="fas fa-users me-2"></i>Top Volunteers
+      </button>
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'parishes'"
+        (click)="setTab('parishes')"
+        data-testid="parishes-tab">
+        <i class="fas fa-map-marked-alt me-2"></i>Parish Rankings
+      </button>
+    </div>
+
+    <!-- Volunteers Tab -->
+    <div *ngIf="activeTab === 'volunteers'" class="volunteers-section">
+      <!-- Filter -->
+      <div class="filter-bar mb-4">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <h4 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter by Parish</h4>
+          </div>
+          <div class="col-md-6">
+            <select class="form-select" [(ngModel)]="selectedParish" (change)="onParishChange()">
+              <option value="">All Parishes</option>
+              <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div class="podium-section mb-5" *ngIf="leaderboard.length >= 3 && !selectedParish">
+        <div class="row justify-content-center">
+          <!-- 2nd Place -->
+          <div class="col-md-3">
+            <div class="podium-card silver">
+              <div class="rank-badge silver">2</div>
+              <div class="avatar-large">
+                <img *ngIf="leaderboard[1]?.avatar_url" [src]="leaderboard[1].avatar_url" alt="">
+                <span *ngIf="!leaderboard[1]?.avatar_url">{{ getInitials(leaderboard[1]?.name || '') }}</span>
+              </div>
+              <h5 class="mt-3 mb-1">{{ leaderboard[1]?.name }}</h5>
+              <span class="badge bg-light text-dark mb-2">{{ leaderboard[1]?.parish | titlecase }}</span>
+              <div class="points-display">
+                <i class="fas fa-star text-warning me-1"></i>
+                {{ formatPoints(leaderboard[1]?.total_points || 0) }} pts
+              </div>
+              <div class="level-badge" [style.background]="getLevelColor(leaderboard[1]?.level || 1)">
+                Level {{ leaderboard[1]?.level }}
+              </div>
+            </div>
+          </div>
+          
+          <!-- 1st Place -->
+          <div class="col-md-3">
+            <div class="podium-card gold">
+              <div class="crown"><i class="fas fa-crown"></i></div>
+              <div class="rank-badge gold">1</div>
+              <div class="avatar-large winner">
+                <img *ngIf="leaderboard[0]?.avatar_url" [src]="leaderboard[0].avatar_url" alt="">
+                <span *ngIf="!leaderboard[0]?.avatar_url">{{ getInitials(leaderboard[0]?.name || '') }}</span>
+              </div>
+              <h5 class="mt-3 mb-1">{{ leaderboard[0]?.name }}</h5>
+              <span class="badge bg-light text-dark mb-2">{{ leaderboard[0]?.parish | titlecase }}</span>
+              <div class="points-display">
+                <i class="fas fa-star text-warning me-1"></i>
+                {{ formatPoints(leaderboard[0]?.total_points || 0) }} pts
+              </div>
+              <div class="level-badge" [style.background]="getLevelColor(leaderboard[0]?.level || 1)">
+                Level {{ leaderboard[0]?.level }}
+              </div>
+              <div class="verified-badge" *ngIf="leaderboard[0]?.is_verified">
+                <i class="fas fa-check-circle"></i> Verified
+              </div>
+            </div>
+          </div>
+          
+          <!-- 3rd Place -->
+          <div class="col-md-3">
+            <div class="podium-card bronze">
+              <div class="rank-badge bronze">3</div>
+              <div class="avatar-large">
+                <img *ngIf="leaderboard[2]?.avatar_url" [src]="leaderboard[2].avatar_url" alt="">
+                <span *ngIf="!leaderboard[2]?.avatar_url">{{ getInitials(leaderboard[2]?.name || '') }}</span>
+              </div>
+              <h5 class="mt-3 mb-1">{{ leaderboard[2]?.name }}</h5>
+              <span class="badge bg-light text-dark mb-2">{{ leaderboard[2]?.parish | titlecase }}</span>
+              <div class="points-display">
+                <i class="fas fa-star text-warning me-1"></i>
+                {{ formatPoints(leaderboard[2]?.total_points || 0) }} pts
+              </div>
+              <div class="level-badge" [style.background]="getLevelColor(leaderboard[2]?.level || 1)">
+                Level {{ leaderboard[2]?.level }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Leaderboard Table -->
+      <div class="leaderboard-table">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Volunteer</th>
+                <th>Parish</th>
+                <th>Level</th>
+                <th>Points</th>
+                <th>Helped</th>
+                <th>Badges</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let entry of leaderboard; let i = index" [class]="getRankClass(entry.rank)">
+                <td>
+                  <span class="rank-number" [class]="getRankClass(entry.rank)">
+                    <i *ngIf="entry.rank <= 3" class="fas" [ngClass]="getRankIcon(entry.rank)"></i>
+                    <span *ngIf="entry.rank > 3">{{ entry.rank }}</span>
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar-small">
+                      <img *ngIf="entry.avatar_url" [src]="entry.avatar_url" alt="">
+                      <span *ngIf="!entry.avatar_url">{{ getInitials(entry.name) }}</span>
+                    </div>
+                    <div>
+                      <strong>{{ entry.name }}</strong>
+                      <i *ngIf="entry.is_verified" class="fas fa-check-circle text-success ms-1" title="Verified"></i>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ entry.parish | titlecase }}</td>
+                <td>
+                  <span class="level-pill" [style.background]="getLevelColor(entry.level)">
+                    Lv.{{ entry.level }}
+                  </span>
+                </td>
+                <td><strong>{{ formatPoints(entry.total_points) }}</strong></td>
+                <td>{{ entry.requests_completed }}</td>
+                <td>
+                  <span class="badge bg-info">{{ entry.badge_count }} <i class="fas fa-medal"></i></span>
+                </td>
+              </tr>
+              <tr *ngIf="leaderboard.length === 0 && !loading">
+                <td colspan="7" class="text-center text-muted py-4">
+                  No volunteers yet. Be the first to help!
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Parishes Tab -->
+    <div *ngIf="activeTab === 'parishes'" class="parishes-section">
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4" *ngFor="let parish of parishStats; let i = index">
+          <div class="parish-card" [class.top-parish]="i === 0">
+            <div class="parish-rank">{{ i + 1 }}</div>
+            <div class="parish-header">
+              <h4>{{ parish.parish_name }}</h4>
+              <span class="region-badge">{{ parish.region }}</span>
+            </div>
+            <div class="parish-stats">
+              <div class="stat">
+                <i class="fas fa-users text-primary"></i>
+                <span class="stat-value">{{ parish.volunteer_count }}</span>
+                <span class="stat-label">Volunteers</span>
+              </div>
+              <div class="stat">
+                <i class="fas fa-star text-warning"></i>
+                <span class="stat-value">{{ formatPoints(parish.total_points) }}</span>
+                <span class="stat-label">Points</span>
+              </div>
+              <div class="stat">
+                <i class="fas fa-hands-helping text-success"></i>
+                <span class="stat-value">{{ parish.requests_completed }}</span>
+                <span class="stat-label">Helped</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12" *ngIf="parishStats.length === 0">
+          <div class="text-center text-muted py-5">
+            <i class="fas fa-map-marked-alt fa-3x mb-3"></i>
+            <p>No parish data available yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="cta-section mt-5">
+      <div class="cta-card">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h3 class="mb-2">Want to join the leaderboard?</h3>
+            <p class="mb-0 text-muted">Become a verified volunteer and start helping people across Jamaica!</p>
+          </div>
+          <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a routerLink="/volunteer-training" class="btn btn-success btn-lg">
+              <i class="fas fa-graduation-cap me-2"></i>Get Verified
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

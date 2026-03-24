@@ -1,0 +1,134 @@
+<nav class="navbar navbar-expand-lg site-header shadow-sm">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center" routerLink="/home">
+      <span class="brand-mark">
+        <img src="/assets/jamaica-heart.svg" alt="Jamaica Care" />
+      </span>
+      <span class="brand-text">Jamaica Care</span>
+    </a>
+
+    <button
+      class="navbar-toggler border-0 shadow-none"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#navbarNav"
+      aria-controls="navbarNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto align-items-lg-center gap-lg-2">
+        <li class="nav-item"><a class="nav-link" routerLink="/home">Home</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/about">About</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/contact">Contact</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/community">Community</a></li>
+        <li class="nav-item" *ngIf="user">
+          <a class="nav-link" routerLink="/live-map" data-testid="nav-live-map">
+            <i class="fas fa-map-marked-alt me-1"></i>Live Map
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/leaderboard" data-testid="nav-leaderboard">
+            <i class="fas fa-trophy me-1"></i>Leaderboard
+          </a>
+        </li>
+      </ul>
+
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+        <!-- Pricing Link -->
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" routerLink="/pricing" data-testid="nav-pricing">
+            <i class="fas fa-crown me-1"></i>Pricing
+          </a>
+        </li>
+        
+        <!-- Donate Link -->
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" routerLink="/donate" data-testid="nav-donate">
+            <i class="fas fa-heart me-1"></i>Donate
+          </a>
+        </li>
+
+        <li class="nav-item position-relative d-none d-lg-block">
+          <form class="d-flex" (ngSubmit)="onSearch()" autocomplete="off">
+            <input
+              class="form-control form-control-sm rounded-pill px-3 nav-search shadow-sm border-0"
+              style="background-color: #f8fafc;"
+              type="search"
+              placeholder="Search..."
+              [(ngModel)]="searchTerm"
+              (input)="onSearchInput()"
+              (blur)="clearSearchResults()"
+              name="search"
+            />
+          </form>
+          <div class="search-dropdown shadow mt-2 rounded-3" *ngIf="searchResults.length > 0">
+            <button
+              class="search-item"
+              *ngFor="let result of searchResults"
+              type="button"
+              (click)="selectSearchResult(result)"
+            >
+              {{ result.label }}
+            </button>
+          </div>
+        </li>
+
+        <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">
+          <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/login">Login</a>
+        </li>
+
+        <!-- Notification Bell -->
+        <li *ngIf="user" class="nav-item mt-2 mt-lg-0">
+          <app-notification-bell></app-notification-bell>
+        </li>
+
+        <li *ngIf="user" class="nav-item dropdown mt-2 mt-lg-0">
+          <a
+            class="nav-link dropdown-toggle d-flex align-items-center gap-2 fw-medium px-0 px-lg-2"
+            href="#"
+            id="userDropdown"
+            role="button"
+            data-bs-toggle="dropdown"
+          >
+            <div
+              class="rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm"
+              style="width: 36px; height: 36px; font-size: 15px; background: linear-gradient(135deg, #1e3a8a, #3b82f6);"
+            >
+              {{ user.name.charAt(0).toUpperCase() }}
+            </div>
+            <span class="d-lg-none d-xl-inline">{{ user.name.split(' ')[0] }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 py-2" style="border-radius: 12px; min-width: 240px;">
+            <li class="px-3 pb-2 pt-1">
+              <div class="fw-bold text-dark">{{ user.name }}</div>
+              <div class="small text-muted">{{ user.email }}</div>
+              <span class="badge bg-primary bg-opacity-10 text-primary mt-1 px-2 py-1 rounded-pill">{{ user.role | titlecase }}</span>
+            </li>
+            <li><hr class="dropdown-divider opacity-10 my-2"></li>
+            
+            <li *ngIf="isUser()"><a class="dropdown-item py-2" routerLink="/user-dashboard">User Dashboard</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-dashboard">Volunteer Dashboard</a></li>
+            
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/requests">Requests</a></li>
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/offers">Offers</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-offers">My Volunteer Offers</a></li>
+            
+            <li *ngIf="isAdmin()"><a class="dropdown-item py-2 fw-semibold text-primary" routerLink="/admin-dashboard">Admin Dashboard</a></li>
+            
+            <li><hr class="dropdown-divider opacity-10 my-2"></li>
+            <li><a class="dropdown-item py-2" routerLink="/profile">Profile Settings</a></li>
+            <li><button class="dropdown-item py-2 text-danger fw-medium" (click)="logout()">Sign Out</button></li>
+          </ul>
+        </li>
+
+        <li *ngIf="isUser() || isVolunteer()" class="nav-item ms-lg-2 mt-2 mt-lg-0 mb-2 mb-lg-0">
+          <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/map">Find Help</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,208 @@
+.analytics-page {
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.stat-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: white;
+}
+
+.stat-card.revenue .stat-icon { background: linear-gradient(135deg, #10b981, #059669); }
+.stat-card.monthly .stat-icon { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.stat-card.subscriptions .stat-icon { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.stat-card.users .stat-icon { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.stat-label {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.card {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+}
+
+.card-header {
+  background: white;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 1rem 1.5rem;
+  font-weight: 600;
+}
+
+.revenue-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.breakdown-item {
+  display: grid;
+  grid-template-columns: 150px 1fr 80px;
+  align-items: center;
+  gap: 1rem;
+}
+
+.breakdown-label {
+  font-weight: 500;
+  color: #475569;
+}
+
+.breakdown-bar {
+  height: 24px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  border-radius: 12px;
+  transition: width 0.5s ease;
+  background: #94a3b8;
+}
+
+.breakdown-fill.premium { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.breakdown-fill.donation { background: linear-gradient(90deg, #ec4899, #f472b6); }
+.breakdown-fill.featured { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.breakdown-fill.fee { background: linear-gradient(90deg, #10b981, #34d399); }
+
+.breakdown-value {
+  font-weight: 700;
+  color: #1e293b;
+  text-align: right;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  text-align: center;
+}
+
+.role-item {
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.role-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: white;
+  margin-bottom: 0.5rem;
+}
+
+.role-icon.user { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.role-icon.volunteer { background: linear-gradient(135deg, #10b981, #059669); }
+.role-icon.admin { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+.role-count {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.role-label {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.status-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-badge {
+  font-size: 1.25rem;
+  padding: 0.5rem 1rem;
+}
+
+.status-label {
+  color: #64748b;
+}
+
+.parish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.parish-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.parish-item:last-child {
+  border-bottom: none;
+}
+
+.parish-name {
+  font-weight: 500;
+}
+
+.table th {
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 768px) {
+  .breakdown-item {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  
+  .breakdown-value {
+    text-align: left;
+  }
+  
+  .role-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

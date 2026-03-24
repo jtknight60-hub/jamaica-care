@@ -1,0 +1,122 @@
+.about-page {
+  overflow-x: hidden;
+}
+
+.about-hero {
+  background: linear-gradient(135deg, rgba(0, 100, 0, 0.9) 0%, rgba(30, 58, 138, 0.9) 100%),
+              url('https://images.unsplash.com/photo-1745417795097-3de6d74a0111?w=1200');
+  background-size: cover;
+  background-position: center;
+  padding: 100px 0;
+}
+
+.hero-image {
+  max-width: 100%;
+  height: auto;
+}
+
+.stat-item {
+  padding: 1.5rem;
+}
+
+.stat-value {
+  font-size: 3rem;
+  font-weight: 800;
+}
+
+.stat-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mission-card {
+  background: white;
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
+  height: 100%;
+}
+
+.icon-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.step-card {
+  background: white;
+  border-radius: 20px;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
+  height: 100%;
+}
+
+.step-number {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.verification-list {
+  list-style: none;
+  padding: 0;
+}
+
+.verification-list li {
+  padding: 0.75rem 0;
+  font-size: 1.1rem;
+}
+
+.verification-badge-display {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-radius: 24px;
+  padding: 3rem;
+  text-align: center;
+  color: white;
+  box-shadow: 0 20px 60px rgba(16, 185, 129, 0.3);
+}
+
+.badge-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+}
+
+.badge-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.badge-stars {
+  color: #fbbf24;
+  font-size: 1.25rem;
+}
+
+.jamaica-cta {
+  background: linear-gradient(135deg, #009B3A 0%, #1e3a5f 50%, #000000 100%);
+}
+
+@media (max-width: 768px) {
+  .about-hero {
+    padding: 60px 0;
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+  }
+}

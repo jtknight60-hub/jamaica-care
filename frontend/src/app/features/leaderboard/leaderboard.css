@@ -1,0 +1,361 @@
+.leaderboard-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+  color: white;
+  padding-top: 80px;
+}
+
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  padding: 0.75rem 2rem;
+  border-radius: 50px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.tab-btn:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  border-color: transparent;
+}
+
+/* Filter Bar */
+.filter-bar {
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 1.5rem;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.filter-bar .form-select {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+}
+
+.filter-bar .form-select option {
+  background: #1a1a2e;
+  color: white;
+}
+
+/* Podium Section */
+.podium-section {
+  margin-top: 2rem;
+}
+
+.podium-card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 20px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  position: relative;
+  border: 1px solid rgba(255,255,255,0.1);
+  transition: transform 0.3s ease;
+}
+
+.podium-card:hover {
+  transform: translateY(-5px);
+}
+
+.podium-card.gold {
+  background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(255,165,0,0.1) 100%);
+  border-color: rgba(255,215,0,0.3);
+  transform: scale(1.05);
+}
+
+.podium-card.silver {
+  background: linear-gradient(135deg, rgba(192,192,192,0.1) 0%, rgba(169,169,169,0.1) 100%);
+  border-color: rgba(192,192,192,0.3);
+}
+
+.podium-card.bronze {
+  background: linear-gradient(135deg, rgba(205,127,50,0.1) 0%, rgba(184,115,51,0.1) 100%);
+  border-color: rgba(205,127,50,0.3);
+}
+
+.crown {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 2rem;
+  color: #ffd700;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-10px); }
+}
+
+.rank-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  position: absolute;
+  top: -15px;
+  right: -15px;
+}
+
+.rank-badge.gold { background: linear-gradient(135deg, #ffd700, #ffb347); color: #1a1a2e; }
+.rank-badge.silver { background: linear-gradient(135deg, #c0c0c0, #a9a9a9); color: #1a1a2e; }
+.rank-badge.bronze { background: linear-gradient(135deg, #cd7f32, #b8733d); color: white; }
+
+.avatar-large {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  font-size: 2rem;
+  font-weight: bold;
+  overflow: hidden;
+}
+
+.avatar-large.winner {
+  width: 120px;
+  height: 120px;
+  border: 4px solid #ffd700;
+  box-shadow: 0 0 30px rgba(255,215,0,0.5);
+}
+
+.avatar-large img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.points-display {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin: 0.5rem 0;
+}
+
+.level-badge {
+  display: inline-block;
+  padding: 0.25rem 1rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: white;
+}
+
+.verified-badge {
+  margin-top: 0.5rem;
+  color: #10b981;
+  font-size: 0.85rem;
+}
+
+/* Leaderboard Table */
+.leaderboard-table {
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.leaderboard-table table {
+  margin-bottom: 0;
+  color: white;
+}
+
+.leaderboard-table thead {
+  background: rgba(0,0,0,0.3);
+}
+
+.leaderboard-table th {
+  border: none;
+  padding: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  color: rgba(255,255,255,0.7);
+}
+
+.leaderboard-table td {
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  padding: 1rem;
+  vertical-align: middle;
+}
+
+.leaderboard-table tr:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.leaderboard-table tr.gold { background: rgba(255,215,0,0.1); }
+.leaderboard-table tr.silver { background: rgba(192,192,192,0.1); }
+.leaderboard-table tr.bronze { background: rgba(205,127,50,0.1); }
+
+.rank-number {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  background: rgba(255,255,255,0.1);
+}
+
+.rank-number.gold { background: linear-gradient(135deg, #ffd700, #ffb347); color: #1a1a2e; }
+.rank-number.silver { background: linear-gradient(135deg, #c0c0c0, #a9a9a9); color: #1a1a2e; }
+.rank-number.bronze { background: linear-gradient(135deg, #cd7f32, #b8733d); color: white; }
+
+.avatar-small {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: bold;
+  overflow: hidden;
+}
+
+.avatar-small img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.level-pill {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: white;
+}
+
+/* Parish Cards */
+.parish-card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+  padding: 1.5rem;
+  position: relative;
+  border: 1px solid rgba(255,255,255,0.1);
+  transition: all 0.3s ease;
+}
+
+.parish-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(0,176,155,0.5);
+}
+
+.parish-card.top-parish {
+  background: linear-gradient(135deg, rgba(0,176,155,0.2) 0%, rgba(150,201,61,0.2) 100%);
+  border-color: rgba(0,176,155,0.5);
+}
+
+.parish-rank {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.parish-header {
+  margin-bottom: 1rem;
+}
+
+.parish-header h4 {
+  margin-bottom: 0.25rem;
+}
+
+.region-badge {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.6);
+}
+
+.parish-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.parish-stats .stat {
+  text-align: center;
+  flex: 1;
+}
+
+.parish-stats .stat i {
+  font-size: 1.25rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.parish-stats .stat-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.parish-stats .stat-label {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.6);
+}
+
+/* CTA Section */
+.cta-section .cta-card {
+  background: linear-gradient(135deg, rgba(0,176,155,0.2) 0%, rgba(150,201,61,0.2) 100%);
+  border-radius: 16px;
+  padding: 2rem;
+  border: 1px solid rgba(0,176,155,0.3);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .podium-card.gold {
+    transform: none;
+    margin-bottom: 1rem;
+  }
+  
+  .tabs-container {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .tab-btn {
+    width: 100%;
+    max-width: 300px;
+  }
+  
+  .parish-stats {
+    flex-direction: column;
+    gap: 1rem;
+  }
+}

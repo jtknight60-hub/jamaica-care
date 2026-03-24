@@ -1,0 +1,171 @@
+<section class="request-details-page" data-testid="request-details-page">
+  <div class="container py-4">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="!loading && error" class="alert alert-danger">
+      <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+      <a routerLink="/requests" class="alert-link ms-2">Go back to requests</a>
+    </div>
+
+    <!-- Content -->
+    <div *ngIf="!loading && request" class="row g-4">
+      <!-- Main Content -->
+      <div class="col-lg-8">
+        <!-- Request Card -->
+        <div class="request-card" data-testid="request-card">
+          <div class="request-header">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <h2 class="request-title">{{ request.title }}</h2>
+                <div class="request-meta">
+                  <span class="badge" [ngClass]="getStatusBadgeClass(request.status)">
+                    {{ request.status | titlecase }}
+                  </span>
+                  <span *ngIf="request.is_featured" class="badge bg-warning ms-2">
+                    <i class="fas fa-star me-1"></i>Featured
+                  </span>
+                </div>
+              </div>
+              <a routerLink="/requests" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Back
+              </a>
+            </div>
+          </div>
+
+          <div class="request-body">
+            <div class="description-section">
+              <h6><i class="fas fa-align-left me-2"></i>Description</h6>
+              <p class="request-description">{{ request.description }}</p>
+            </div>
+
+            <div class="details-grid">
+              <div class="detail-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <div>
+                  <span class="label">Parish</span>
+                  <span class="value">{{ formatParish(request.parish || '') }}</span>
+                </div>
+              </div>
+              <div class="detail-item" *ngIf="request.budget">
+                <i class="fas fa-dollar-sign"></i>
+                <div>
+                  <span class="label">Budget</span>
+                  <span class="value">{{ request.budget | currency:'USD' }}</span>
+                </div>
+              </div>
+              <div class="detail-item">
+                <i class="fas fa-calendar"></i>
+                <div>
+                  <span class="label">Posted</span>
+                  <span class="value">{{ formatDate(request.created_at) }}</span>
+                </div>
+              </div>
+              <div class="detail-item" *ngIf="request.User">
+                <i class="fas fa-user"></i>
+                <div>
+                  <span class="label">Requested by</span>
+                  <span class="value">{{ request.User.name }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="request-footer" *ngIf="canManage && request.status !== 'completed'">
+            <button 
+              class="btn btn-success" 
+              (click)="markCompleted()"
+              *ngIf="request.status === 'accepted'"
+              data-testid="mark-completed-btn">
+              <i class="fas fa-check-circle me-2"></i>Mark as Completed
+            </button>
+          </div>
+        </div>
+
+        <!-- Offers Section -->
+        <div class="offers-section mt-4" data-testid="offers-section">
+          <div class="section-header">
+            <h5><i class="fas fa-hand-holding-heart me-2"></i>Volunteer Offers</h5>
+            <span class="badge bg-primary">{{ offers.length }}</span>
+          </div>
+
+          <!-- Loading Offers -->
+          <div *ngIf="loadingOffers" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+          </div>
+
+          <!-- No Offers -->
+          <div *ngIf="!loadingOffers && offers.length === 0" class="empty-offers">
+            <i class="fas fa-inbox"></i>
+            <p>No volunteer offers yet.</p>
+            <small>Matched volunteers will appear in the sidebar.</small>
+          </div>
+
+          <!-- Offer Cards -->
+          <div class="offers-list" *ngIf="!loadingOffers && offers.length > 0">
+            <div 
+              class="offer-card" 
+              *ngFor="let offer of offers; let i = index"
+              [class.accepted]="offer.status === 'accepted'"
+              [attr.data-testid]="'offer-card-' + i">
+              <div class="offer-header">
+                <div class="volunteer-info">
+                  <div class="volunteer-avatar">
+                    {{ offer.User?.name?.charAt(0) || '?' }}
+                  </div>
+                  <div>
+                    <strong>{{ offer.User?.name || 'Anonymous' }}</strong>
+                    <small class="text-muted d-block">{{ formatDate(offer.created_at) }}</small>
+                  </div>
+                </div>
+                <span class="badge" [ngClass]="getStatusBadgeClass(offer.status)">
+                  {{ offer.status | titlecase }}
+                </span>
+              </div>
+              
+              <p class="offer-message" *ngIf="offer.message">{{ offer.message }}</p>
+
+              <!-- Offer Actions -->
+              <div class="offer-actions" *ngIf="canManage && offer.status === 'pending'">
+                <button class="btn btn-success btn-sm" (click)="acceptOffer(offer)" data-testid="accept-offer-btn">
+                  <i class="fas fa-check me-1"></i>Accept
+                </button>
+                <button class="btn btn-outline-danger btn-sm" (click)="rejectOffer(offer)" data-testid="reject-offer-btn">
+                  <i class="fas fa-times me-1"></i>Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar - Matched Volunteers -->
+      <div class="col-lg-4">
+        <app-matched-volunteers
+          [requestId]="requestId || undefined"
+          [parish]="request.parish"
+          [latitude]="request.latitude"
+          [longitude]="request.longitude"
+          [limit]="8">
+        </app-matched-volunteers>
+
+        <!-- Quick Tips -->
+        <div class="tips-card mt-4" *ngIf="isOwner">
+          <h6><i class="fas fa-lightbulb me-2"></i>Tips</h6>
+          <ul class="tips-list">
+            <li>Review volunteer profiles before accepting</li>
+            <li>Verified volunteers have completed training</li>
+            <li>Higher match scores mean better compatibility</li>
+            <li>Contact accepted volunteers to coordinate</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

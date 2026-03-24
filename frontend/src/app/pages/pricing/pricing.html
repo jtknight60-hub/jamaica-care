@@ -1,0 +1,139 @@
+<div class="pricing-page" data-testid="pricing-page">
+  <div class="container py-5">
+    <!-- Header -->
+    <div class="text-center mb-5">
+      <h1 class="display-4 fw-bold gradient-text" data-testid="pricing-title">Choose Your Plan</h1>
+      <p class="lead text-muted">Support the Jamaica Care community and unlock premium features</p>
+    </div>
+
+    <!-- Pricing Cards -->
+    <div class="row justify-content-center g-4 mb-5">
+      <!-- Free Plan -->
+      <div class="col-md-6 col-lg-4">
+        <div class="card pricing-card h-100" data-testid="free-plan-card">
+          <div class="card-header text-center py-4">
+            <h3 class="plan-name">Free</h3>
+            <div class="price">
+              <span class="currency">$</span>
+              <span class="amount">0</span>
+              <span class="period">/month</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="feature-list">
+              <li><i class="fas fa-check text-success me-2"></i>Create help requests</li>
+              <li><i class="fas fa-check text-success me-2"></i>Volunteer for requests</li>
+              <li><i class="fas fa-check text-success me-2"></i>AI chat support</li>
+              <li><i class="fas fa-check text-success me-2"></i>Basic profile</li>
+              <li class="text-muted"><i class="fas fa-times me-2"></i>Featured listings</li>
+              <li class="text-muted"><i class="fas fa-times me-2"></i>Priority support</li>
+            </ul>
+          </div>
+          <div class="card-footer text-center py-3">
+            <button class="btn btn-outline-primary btn-lg w-100" disabled data-testid="free-plan-btn">
+              Current Plan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Premium Monthly -->
+      <div class="col-md-6 col-lg-4">
+        <div class="card pricing-card premium h-100" data-testid="premium-monthly-card">
+          <div class="popular-badge">Most Popular</div>
+          <div class="card-header text-center py-4">
+            <h3 class="plan-name">Premium</h3>
+            <div class="price">
+              <span class="currency">$</span>
+              <span class="amount">75</span>
+              <span class="period">/month</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="feature-list">
+              <li><i class="fas fa-check text-success me-2"></i>Everything in Free</li>
+              <li><i class="fas fa-check text-success me-2"></i>Featured listings</li>
+              <li><i class="fas fa-check text-success me-2"></i>Priority support</li>
+              <li><i class="fas fa-check text-success me-2"></i>Advanced analytics</li>
+              <li><i class="fas fa-check text-success me-2"></i>Verified badge</li>
+              <li><i class="fas fa-check text-success me-2"></i>No transaction fees</li>
+            </ul>
+          </div>
+          <div class="card-footer text-center py-3">
+            <button 
+              class="btn btn-warning btn-lg w-100" 
+              [disabled]="loading && selectedPlan === 'premium_monthly'"
+              (click)="subscribe('premium_monthly')"
+              data-testid="premium-paypal-btn">
+              <i class="fab fa-paypal me-2"></i>
+              {{ loading && selectedPlan === 'premium_monthly' ? 'Processing...' : 'Pay with PayPal' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Premium Yearly -->
+      <div class="col-md-6 col-lg-4">
+        <div class="card pricing-card h-100" data-testid="premium-yearly-card">
+          <div class="savings-badge">Save $150</div>
+          <div class="card-header text-center py-4">
+            <h3 class="plan-name">Premium Yearly</h3>
+            <div class="price">
+              <span class="currency">$</span>
+              <span class="amount">750</span>
+              <span class="period">/year</span>
+            </div>
+            <small class="text-muted">$62.50/month billed annually</small>
+          </div>
+          <div class="card-body">
+            <ul class="feature-list">
+              <li><i class="fas fa-check text-success me-2"></i>Everything in Premium</li>
+              <li><i class="fas fa-check text-success me-2"></i>2 months free</li>
+              <li><i class="fas fa-check text-success me-2"></i>Extended support</li>
+              <li><i class="fas fa-check text-success me-2"></i>Early access to features</li>
+              <li><i class="fas fa-check text-success me-2"></i>Custom profile URL</li>
+              <li><i class="fas fa-check text-success me-2"></i>API access</li>
+            </ul>
+          </div>
+          <div class="card-footer text-center py-3">
+            <button 
+              class="btn btn-warning btn-lg w-100" 
+              [disabled]="loading && selectedPlan === 'premium_yearly'"
+              (click)="subscribe('premium_yearly')"
+              data-testid="yearly-paypal-btn">
+              <i class="fab fa-paypal me-2"></i>
+              {{ loading && selectedPlan === 'premium_yearly' ? 'Processing...' : 'Pay with PayPal' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction Fee Info -->
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="fee-info-card" data-testid="fee-info">
+          <div class="row align-items-center">
+            <div class="col-md-8">
+              <h4><i class="fas fa-info-circle me-2"></i>Transaction Fee</h4>
+              <p class="mb-0">A {{ transactionFee }}% platform fee is charged on completed help requests to support Jamaica Care operations. Premium members enjoy fee-free transactions!</p>
+            </div>
+            <div class="col-md-4 text-center">
+              <div class="fee-badge">{{ transactionFee }}%</div>
+              <small class="text-muted">Per transaction</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not logged in notice -->
+    <div class="text-center mt-4" *ngIf="!isLoggedIn">
+      <p class="text-muted">
+        <i class="fas fa-lock me-2"></i>
+        <a routerLink="/login" class="text-primary">Login</a> or 
+        <a routerLink="/register" class="text-primary">Register</a> to subscribe
+      </p>
+    </div>
+  </div>
+</div>
