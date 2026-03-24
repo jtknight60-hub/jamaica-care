@@ -51,141 +51,41 @@
       <!-- Map Area -->
       <div class="col-lg-8">
         <div class="map-container">
-          <!-- Jamaica Map with parishes overlay -->
-          <div class="jamaica-map">
-            <!-- Detailed Jamaica SVG with proper shape -->
-            <svg class="map-svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet">
-              <!-- Caribbean Sea background -->
-              <defs>
-                <linearGradient id="seaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" style="stop-color:#1565c0;stop-opacity:1" />
-                  <stop offset="50%" style="stop-color:#1e88e5;stop-opacity:1" />
-                  <stop offset="100%" style="stop-color:#42a5f5;stop-opacity:1" />
-                </linearGradient>
-                <linearGradient id="landGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" style="stop-color:#2e7d32;stop-opacity:1" />
-                  <stop offset="50%" style="stop-color:#388e3c;stop-opacity:1" />
-                  <stop offset="100%" style="stop-color:#43a047;stop-opacity:1" />
-                </linearGradient>
-                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="3" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.3"/>
-                </filter>
-              </defs>
-              
-              <!-- Ocean -->
-              <rect width="100%" height="100%" fill="url(#seaGradient)"/>
-              
-              <!-- Wave patterns -->
-              <g opacity="0.1" fill="none" stroke="white" stroke-width="1">
-                <path d="M0,50 Q100,30 200,50 T400,50 T600,50 T800,50"/>
-                <path d="M0,150 Q100,130 200,150 T400,150 T600,150 T800,150"/>
-                <path d="M0,250 Q100,230 200,250 T400,250 T600,250 T800,250"/>
-                <path d="M0,350 Q100,330 200,350 T400,350 T600,350 T800,350"/>
-              </g>
-              
-              <!-- Jamaica Island - Accurate Shape -->
-              <path filter="url(#shadow)" fill="url(#landGradient)" stroke="#1b5e20" stroke-width="2" d="
-                M 80,200
-                C 85,185 100,170 130,160
-                C 160,150 200,145 240,142
-                C 280,139 320,138 360,140
-                C 400,142 440,145 480,148
-                C 520,151 560,155 600,162
-                C 640,169 670,180 690,195
-                C 710,210 720,230 715,250
-                C 710,270 690,285 660,295
-                C 630,305 590,312 550,315
-                C 510,318 470,318 430,315
-                C 390,312 350,307 310,300
-                C 270,293 230,283 195,270
-                C 160,257 130,242 105,225
-                C 85,212 78,208 80,200
-                Z
-              "/>
-              
-              <!-- Blue Mountains (Eastern Jamaica) -->
-              <ellipse cx="650" cy="210" rx="50" ry="35" fill="#1b5e20" opacity="0.6"/>
-              <ellipse cx="620" cy="220" rx="30" ry="20" fill="#1b5e20" opacity="0.4"/>
-              
-              <!-- Central Mountains -->
-              <ellipse cx="400" cy="200" rx="80" ry="30" fill="#2e7d32" opacity="0.4"/>
-              
-              <!-- Cockpit Country (Western) -->
-              <ellipse cx="250" cy="190" rx="60" ry="25" fill="#2e7d32" opacity="0.4"/>
-              
-              <!-- Beach/Coastal highlights -->
-              <path d="M 130,160 C 160,150 200,145 240,142" fill="none" stroke="#fff9c4" stroke-width="3" opacity="0.5"/>
-              <path d="M 600,295 C 630,290 660,280 690,260" fill="none" stroke="#fff9c4" stroke-width="3" opacity="0.5"/>
-              
-              <!-- Title -->
-              <text x="400" y="370" text-anchor="middle" fill="white" font-size="24" font-weight="bold" font-family="Georgia, serif" letter-spacing="6">JAMAICA</text>
-              <text x="400" y="390" text-anchor="middle" fill="#bbdefb" font-size="11" font-family="Arial, sans-serif">Caribbean Sea • Land of Wood and Water</text>
-            </svg>
+          <!-- Google Maps Container -->
+          <div class="google-map-wrapper">
+            <div #mapContainer class="google-map" data-testid="google-map"></div>
             
-            <!-- Parish Markers -->
-            <div class="map-markers">
-              <div *ngFor="let parish of parishes" 
-                   class="parish-marker"
-                   [style.left.%]="getParishPosition(parish.id).x"
-                   [style.top.%]="getParishPosition(parish.id).y"
-                   [class.active]="filterParish === parish.id"
-                   (click)="filterParish = filterParish === parish.id ? '' : parish.id">
-                <span class="parish-dot"></span>
-                <span class="parish-name">{{ parish.name }}</span>
+            <!-- Loading overlay -->
+            <div class="map-loading" *ngIf="!mapLoaded">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading map...</span>
               </div>
+              <p class="mt-2 mb-0">Loading Jamaica Map...</p>
             </div>
 
-            <!-- User Markers -->
-            <div class="user-markers" *ngIf="!showRequestsOnly">
-              <div *ngFor="let user of getFilteredUsers()" 
-                   class="user-marker"
-                   [class.volunteer]="user.role === 'volunteer'"
-                   [class.verified]="user.is_verified"
-                   [style.left.%]="getParishPosition(user.parish).x + (Math.random() * 5 - 2.5)"
-                   [style.top.%]="getParishPosition(user.parish).y + (Math.random() * 5 - 2.5)"
-                   (click)="selectItem(user, 'user')">
-                <i class="fas" [ngClass]="user.role === 'volunteer' ? 'fa-hands-helping' : 'fa-user'"></i>
-                <span class="verified-badge" *ngIf="user.is_verified">
-                  <i class="fas fa-check-circle"></i>
-                </span>
-              </div>
-            </div>
-
-            <!-- Request Markers -->
-            <div class="request-markers" *ngIf="!showVolunteersOnly">
-              <div *ngFor="let request of getFilteredRequests()" 
-                   class="request-marker"
-                   [class.featured]="request.is_featured"
-                   [class.pending]="request.status === 'pending'"
-                   [class.accepted]="request.status === 'accepted'"
-                   [style.left.%]="getParishPosition(request.parish).x + (Math.random() * 3 - 1.5)"
-                   [style.top.%]="getParishPosition(request.parish).y + (Math.random() * 3 - 1.5)"
-                   (click)="selectItem(request, 'request')">
-                <i class="fas fa-exclamation-circle"></i>
-                <span class="featured-star" *ngIf="request.is_featured">
-                  <i class="fas fa-star"></i>
-                </span>
-              </div>
-            </div>
+            <!-- Center on Jamaica button -->
+            <button class="btn btn-light center-btn" (click)="centerOnJamaica()" title="Center on Jamaica">
+              <i class="fas fa-crosshairs"></i>
+            </button>
           </div>
 
           <!-- Map Legend -->
           <div class="map-legend">
             <div class="legend-item">
-              <span class="legend-dot volunteer"></span>
+              <img src="https://maps.google.com/mapfiles/ms/icons/blue-dot.png" width="20" height="20">
               <span>Volunteer</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot user"></span>
+              <img src="https://maps.google.com/mapfiles/ms/icons/green-dot.png" width="20" height="20">
               <span>User</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot request"></span>
+              <img src="https://maps.google.com/mapfiles/ms/icons/red-dot.png" width="20" height="20">
               <span>Help Request</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot verified"></span>
-              <span>Verified</span>
+              <img src="https://maps.google.com/mapfiles/ms/icons/yellow-dot.png" width="20" height="20">
+              <span>Featured</span>
             </div>
           </div>
         </div>
@@ -201,17 +101,17 @@
           <div class="card-body">
             <div class="mb-3">
               <label class="form-label">Parish</label>
-              <select class="form-select" [(ngModel)]="filterParish">
+              <select class="form-select" [(ngModel)]="filterParish" (ngModelChange)="onFilterChange()">
                 <option value="">All Parishes</option>
                 <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
               </select>
             </div>
             <div class="form-check mb-2">
-              <input type="checkbox" class="form-check-input" id="showVolunteers" [(ngModel)]="showVolunteersOnly">
+              <input type="checkbox" class="form-check-input" id="showVolunteers" [(ngModel)]="showVolunteersOnly" (ngModelChange)="onFilterChange()">
               <label class="form-check-label" for="showVolunteers">Show Volunteers Only</label>
             </div>
             <div class="form-check">
-              <input type="checkbox" class="form-check-input" id="showRequests" [(ngModel)]="showRequestsOnly">
+              <input type="checkbox" class="form-check-input" id="showRequests" [(ngModel)]="showRequestsOnly" (ngModelChange)="onFilterChange()">
               <label class="form-check-label" for="showRequests">Show Requests Only</label>
             </div>
           </div>

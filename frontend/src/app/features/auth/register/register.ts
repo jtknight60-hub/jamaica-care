@@ -22,8 +22,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
   socialProviders = [
     { id: 'google', label: 'Continue with Google', icon: 'bi-google', enabled: true },
     { id: 'facebook', label: 'Continue with Facebook', icon: 'bi-facebook', enabled: true },
-    { id: 'apple', label: 'Continue with Apple', icon: 'bi-apple', enabled: false },
-    { id: 'twitter', label: 'Continue with X', icon: 'bi-twitter-x', enabled: false },
   ];
 
   constructor(
