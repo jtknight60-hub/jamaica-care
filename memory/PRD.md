@@ -14,7 +14,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ## User Personas
 1. **Users with disabilities** - Request help, manage their requests
-2. **Volunteers** - Offer help, earn badges/points
+2. **Volunteers** - Offer help, earn badges/points, share live location
 3. **Admins** - Manage platform, users, analytics
 
 ## Core Requirements (Static)
@@ -25,9 +25,11 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - Leaderboard & gamification
 - Payment processing (subscriptions + donations)
 - Live map showing activity across parishes
+- Real-time volunteer location tracking
 
 ## What's Been Implemented (March 2026)
-### Completed
+
+### Completed Features
 - [x] Profile pictures & avatar upload with image cropping
 - [x] Parish-based volunteer matching (14 Jamaica parishes)
 - [x] Volunteer verification badges
@@ -35,45 +37,53 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Real-time notifications (WebSocket)
 - [x] Leaderboard & gamification
 - [x] PWA (installable mobile app)
-- [x] Live map with Google Maps API (all parishes visible)
+- [x] Live map with Google Maps API
 - [x] Admin dashboard & analytics
 - [x] AI chatbot
 - [x] PayPal & Stripe payments/donations
 - [x] Google OAuth + Email auth
-- [x] Facebook social login option (UI ready)
+- [x] Facebook social login option
 - [x] Contact form
 - [x] SendGrid email integration (welcome, password reset, notifications)
-- [x] Social login improvements (retry logic, better error handling)
+- [x] **Real-time Volunteer Location Tracking (NEW)**
 
-### Session Updates (Current)
-- [x] Removed Apple & Twitter from social login (only Google & Facebook now)
-- [x] Replaced custom SVG map with real Google Maps API
-- [x] Google Maps shows Jamaica with all 14 parishes
-- [x] Fixed Angular ExpressionChangedAfterItHasBeenCheckedError
-- [x] Social login callback improvements
+### Real-time Volunteer Location Tracking Feature
+- Backend APIs:
+  - POST /api/volunteer/location - Update volunteer position
+  - POST /api/volunteer/location/toggle - Toggle sharing on/off
+  - GET /api/volunteer/location/status - Check sharing status
+  - GET /api/map/live-volunteers - Get all active volunteer locations
+  - GET /api/map/data - Enhanced with live_volunteers array
+- Frontend:
+  - LocationService for GPS tracking
+  - Location Sharing control panel on Live Map
+  - Live volunteer markers with pulsing animation
+  - "Live Tracking" stat in stats bar
+  - Toggle button for volunteers to start/stop sharing
+- WebSocket broadcasting for real-time updates
 
 ## Prioritized Backlog
 
-### P0 - Critical (User Reported)
-- [ ] Social login bug fix - Test in production with real Google account
-- [ ] Verify SendGrid emails are sending (need proper API key starting with SG.)
+### P0 - Critical (User Requested)
+- [ ] Social login bug - Test with real Google account
+- [ ] Verify SendGrid emails (need proper API key starting with SG.)
+- [ ] WiPay Caribbean payment gateway
 
-### P1 - Next Up
-- [ ] WiPay Caribbean payment gateway (Jamaican payment)
-- [ ] Facebook OAuth integration (backend)
+### P1 - Enhancements
+- [ ] Improve social login callback reliability
+- [ ] Add volunteer distance/proximity indicator
 
 ### P2 - Future
 - [ ] Native mobile app (React Native/Flutter)
 - [ ] Physical SOS button (IoT)
 - [ ] Enhanced email notifications
-- [ ] Profile photo cropping improvements
 
 ## API Keys Required
 - SendGrid: Proper API key (starts with SG.)
-- WiPay: Merchant ID + API Key
+- WiPay: Merchant ID + API Key (user working on getting these)
 
 ## Next Tasks
-1. Get proper SendGrid API key from user
-2. Get WiPay credentials and integrate
-3. Test social login with real Google account
-4. Consider session timeout improvements
+1. User to test social login with real Google account
+2. User to provide proper SendGrid API key
+3. User to provide WiPay credentials
+4. Test volunteer location tracking in real browser with GPS
