@@ -107,6 +107,9 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - Facebook OAuth callback handler `/api/auth/facebook/callback`
   - CSRF protection with state parameter
   - User requires adding domain to Facebook App settings
+- **Admin UX improvement**: Admins now see "Full Access" badge instead of "Upgrade to Premium"
+  - Removed premium upgrade prompt for admin users
+  - Added green "Full Access" badge with shield icon
 
 ## Facebook App Configuration Required
 To complete Facebook login setup, add these to your Facebook App:
