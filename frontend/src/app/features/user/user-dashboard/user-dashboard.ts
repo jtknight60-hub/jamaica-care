@@ -12,6 +12,13 @@ import { UserService } from '../../../services/user.service';
 import { HelpRequestService } from '../../../services/help-request.service';
 import { environment } from '../../../environments/environment';
 
+// Declare the global loadGoogleMaps function
+declare global {
+  interface Window {
+    loadGoogleMaps: () => Promise<void>;
+  }
+}
+
 @Component({
   standalone: true,
   imports: [CommonModule, RouterModule, GoogleMap, MapMarker, FormsModule],
@@ -24,6 +31,10 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
   geoError = '';
   private map: google.maps.Map | null = null;
   private infoWindow: google.maps.InfoWindow | null = null;
+
+  // Google Maps loading state
+  isMapReady = false;
+  mapLoadError = '';
 
   nearbyVolunteers: Array<{ id: string; name: string; distance: number; latitude?: number; longitude?: number }> = [];
   volunteerLiveLocation: LiveLocation | null = null;
@@ -58,6 +69,7 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
     }
 
     this.loadMyRequests();
+    this.initializeMap();
 
     this.locationService
       .getCurrentLocation()
@@ -81,6 +93,29 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
     this.socketService.onLiveLocation().subscribe((loc) => {
       this.volunteerLiveLocation = loc;
     });
+  }
+
+  getUserFirstName(): string {
+    const user = this.authService.user || JSON.parse(localStorage.getItem('user') || '{}');
+    if (user && user.name) {
+      return user.name.split(' ')[0];
+    }
+    return 'User';
+  }
+
+  async initializeMap(): Promise<void> {
+    try {
+      // Load Google Maps API on demand
+      if (window.loadGoogleMaps) {
+        await window.loadGoogleMaps();
+      }
+      this.isMapReady = true;
+      this.cdr.detectChanges();
+    } catch (error) {
+      console.error('Failed to load Google Maps:', error);
+      this.mapLoadError = 'Unable to load map. Please refresh the page.';
+      this.cdr.detectChanges();
+    }
   }
 
   ngOnDestroy(): void {

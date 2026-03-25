@@ -140,3 +140,14 @@
     margin-right: 0.5rem;
   }
 }
+
+/* User first name always visible in navbar */
+.user-first-name {
+  display: inline-block !important;
+  font-weight: 600;
+  color: #fff;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -76,16 +76,28 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] ~~Supabase Security Fixes~~ (COMPLETED)
 - [x] ~~Push Notifications~~ (COMPLETED)
 - [x] ~~Performance Optimization~~ (COMPLETED - 2.35s < 2.5s target)
+- [x] ~~User Dashboard blank fix~~ (COMPLETED - Google Maps loads on-demand)
+- [x] ~~First name in navbar~~ (COMPLETED - Shows user's first name)
 - [ ] Test social login with real Google account
 - [ ] SendGrid proper API key (starts with SG.)
 
 ### P1 - Enhancements
+- [ ] Facebook Social Login (UI exists, backend not wired)
 - [ ] WiPay Caribbean payment gateway (waiting for credentials)
 
 ### P2 - Future
 - [ ] Native mobile app (React Native/Flutter)
 - [ ] Physical SOS button (IoT)
+- [ ] Backend refactoring (server.py is ~3400 lines, needs split into routers)
 
 ## Test Credentials
 - **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
 - **Test User**: test_user_login@test.com / testpass123
+
+## Latest Changes (March 25, 2026)
+- Fixed User Dashboard showing blank (Google Maps API loaded on-demand)
+- Added welcome header with user's first name greeting
+- Added graceful map loading/error states
+- Fixed navbar to always show user's first name (not just on certain screen sizes)
+- Added pagination limits to database queries for performance
+- Fixed hardcoded socket URL for production deployment

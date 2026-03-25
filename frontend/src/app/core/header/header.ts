@@ -101,4 +101,10 @@ export class HeaderComponent implements OnInit {
       this.searchResults = [];
     }, 150);
   }
+
+  getFirstName(): string {
+    if (!this.user || !this.user.name) return '';
+    const nameParts = this.user.name.trim().split(' ');
+    return nameParts[0] || this.user.name;
+  }
 }

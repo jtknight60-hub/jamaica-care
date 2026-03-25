@@ -93,6 +93,7 @@
             id="userDropdown"
             role="button"
             data-bs-toggle="dropdown"
+            data-testid="user-menu-dropdown"
           >
             <div
               class="rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm"
@@ -100,7 +101,7 @@
             >
               {{ user.name.charAt(0).toUpperCase() }}
             </div>
-            <span class="d-lg-none d-xl-inline">{{ user.name.split(' ')[0] }}</span>
+            <span class="user-first-name" data-testid="user-first-name">{{ getFirstName() }}</span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 py-2" style="border-radius: 12px; min-width: 240px;">
             <li class="px-3 pb-2 pt-1">
