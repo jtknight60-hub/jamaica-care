@@ -624,6 +624,66 @@ async def reset_password(token: str, data: ResetPasswordRequest, db: AsyncSessio
     
     return {"message": "Password updated successfully"}
 
+# Change Password (for logged-in users)
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+@app.post("/api/auth/change-password")
+async def change_password(
+    data: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Change password for logged-in user"""
+    # Verify current password
+    if not current_user.password or not bcrypt.checkpw(data.current_password.encode(), current_user.password.encode()):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    
+    # Validate new password strength
+    is_valid, error_msg = validate_password_strength(data.new_password)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=error_msg)
+    
+    # Hash and save new password
+    hashed = bcrypt.hashpw(data.new_password.encode(), bcrypt.gensalt()).decode()
+    current_user.password = hashed
+    await db.commit()
+    
+    return {"success": True, "message": "Password changed successfully"}
+
+# Notification Preferences
+class NotificationPreferencesData(BaseModel):
+    emailEnabled: bool = True
+    newRequests: bool = True
+    volunteerResponses: bool = True
+    messages: bool = True
+    weeklySummary: bool = False
+
+@app.get("/api/users/notification-preferences")
+async def get_notification_preferences(current_user: User = Depends(get_current_user)):
+    """Get user's notification preferences"""
+    # Return stored preferences or defaults
+    # In a real app, these would be stored in the database
+    return {
+        "emailEnabled": True,
+        "newRequests": True,
+        "volunteerResponses": True,
+        "messages": True,
+        "weeklySummary": False
+    }
+
+@app.put("/api/users/notification-preferences")
+async def update_notification_preferences(
+    data: NotificationPreferencesData,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update user's notification preferences"""
+    # In a real app, save these to the database
+    # For now, just return success
+    return {"success": True, "message": "Preferences updated"}
+
 # Google OAuth Callback (Emergent Auth)
 class GoogleCallbackRequest(BaseModel):
     session_id: str

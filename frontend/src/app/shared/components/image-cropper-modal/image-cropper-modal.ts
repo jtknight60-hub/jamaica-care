@@ -52,7 +52,7 @@ import { ImageCroppedEvent, ImageCropperComponent, LoadedImage, OutputFormat } f
           <button 
             class="btn btn-primary" 
             (click)="onConfirm()" 
-            [disabled]="!croppedImage || loading"
+            [disabled]="(!croppedImage && !isReady) || loading"
             data-testid="cropper-confirm-btn">
             <i class="fas" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
             <span class="ms-2">{{ loading ? 'Processing...' : 'Use This Photo' }}</span>
@@ -223,40 +223,59 @@ export class ImageCropperModalComponent {
 
   croppedImage: string = '';
   croppedBlob: Blob | null = null;
+  isReady = false;
 
   imageCropped(event: ImageCroppedEvent) {
+    console.log('Image cropped event:', event);
     if (event.base64) {
       this.croppedImage = event.base64;
     }
     if (event.blob) {
       this.croppedBlob = event.blob;
+      console.log('Cropped blob size:', this.croppedBlob.size);
     }
   }
 
   imageLoaded(image: LoadedImage) {
     // Image loaded successfully
     console.log('Image loaded:', image);
+    this.isReady = true;
   }
 
   cropperReady() {
     // Cropper ready
     console.log('Cropper ready');
+    this.isReady = true;
   }
 
   loadImageFailed() {
     console.error('Image load failed');
+    this.isReady = false;
     this.cancelled.emit();
   }
 
   onCancel() {
     this.croppedImage = '';
     this.croppedBlob = null;
+    this.isReady = false;
     this.cancelled.emit();
   }
 
   onConfirm() {
+    console.log('Confirm clicked, blob:', this.croppedBlob);
     if (this.croppedBlob) {
       this.cropped.emit(this.croppedBlob);
+    } else if (this.croppedImage) {
+      // Convert base64 to blob if blob is not available
+      fetch(this.croppedImage)
+        .then(res => res.blob())
+        .then(blob => {
+          console.log('Converted base64 to blob:', blob.size);
+          this.cropped.emit(blob);
+        })
+        .catch(err => {
+          console.error('Failed to convert base64 to blob:', err);
+        });
     }
   }
 }

@@ -27,6 +27,28 @@
   z-index: 2;
 }
 
+/* Heart + Chat combined icon */
+.chat-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-icon .fa-heart {
+  font-size: 1.6rem;
+  color: #fbbf24;
+}
+
+.chat-icon .fa-comments {
+  position: absolute;
+  font-size: 0.75rem;
+  color: white;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .chat-fab:hover {
   transform: scale(1.08) translateY(-2px);
   box-shadow: 0 15px 30px rgba(59, 130, 246, 0.5) !important;

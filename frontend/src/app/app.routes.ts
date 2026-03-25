@@ -91,6 +91,18 @@ export const routes: Routes = [
   },
 
   {
+    path: 'change-password',
+    loadComponent: () => import('./pages/change-password/change-password').then((m) => m.ChangePasswordComponent),
+    canActivate: [authGuard],
+  },
+
+  {
+    path: 'notifications',
+    loadComponent: () => import('./pages/notification-preferences/notification-preferences').then((m) => m.NotificationPreferencesComponent),
+    canActivate: [authGuard],
+  },
+
+  {
     path: 'dashboard',
     redirectTo: 'user-dashboard',
     pathMatch: 'full',
