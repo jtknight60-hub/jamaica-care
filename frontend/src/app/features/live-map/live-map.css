@@ -3,6 +3,10 @@
   background: #f1f5f9;
 }
 
+.live-map-page .container {
+  max-width: 1100px;
+}
+
 .stat-mini {
   display: flex;
   align-items: center;

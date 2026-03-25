@@ -295,7 +295,7 @@ async def register(data: UserRegister, background_tasks: BackgroundTasks, db: As
         name=data.name,
         email=data.email,
         password=hashed,
-        role=data.role if data.role in ['user', 'volunteer', 'admin'] else 'user',
+        role=data.role if data.role in ['user', 'volunteer'] else 'user',  # Admin registration disabled
         phone=data.phone,
         verification_token=str(uuid.uuid4())
     )
@@ -1875,6 +1875,44 @@ async def admin_toggle_user(user_id: str, current_user: User = Depends(get_curre
     return {
         "message": "User activated" if user.is_active else "User deactivated",
         "is_active": user.is_active
+    }
+
+class AdminUserUpdate(BaseModel):
+    is_verified: Optional[bool] = None
+    is_premium: Optional[bool] = None
+    role: Optional[str] = None
+
+@app.put("/api/admin/users/{user_id}/status")
+async def admin_update_user_status(user_id: str, data: AdminUserUpdate, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Update user verification, premium, or role status"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if data.is_verified is not None:
+        user.is_verified = data.is_verified
+    if data.is_premium is not None:
+        user.is_premium = data.is_premium
+    if data.role is not None and data.role in ['user', 'volunteer', 'admin']:
+        user.role = data.role
+    
+    await db.commit()
+    
+    return {
+        "message": "User updated successfully",
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "is_verified": user.is_verified,
+            "is_premium": user.is_premium
+        }
     }
 
 @app.put("/api/admin/requests/{request_id}")
