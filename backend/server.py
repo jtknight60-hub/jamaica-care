@@ -5,6 +5,7 @@ import json
 import asyncio
 import base64
 import shutil
+import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict
@@ -36,8 +37,43 @@ from email_service import (
     send_help_request_notification,
     send_offer_notification
 )
+from security import (
+    rate_limiter, check_rate_limit, get_client_ip,
+    sanitize_input, sanitize_html, validate_email, validate_uuid,
+    validate_password_strength, brute_force_protection,
+    add_security_headers, SECURITY_HEADERS, log_security_event
+)
+
+# Configure security logging
+logging.basicConfig(level=logging.INFO)
+security_logger = logging.getLogger('security')
 
 app = FastAPI(title="Jamaica Care API")
+
+# Security middleware for headers
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    """Add security headers and perform security checks"""
+    # Check for blocked IPs (brute force protection)
+    client_ip = get_client_ip(request)
+    
+    # Rate limiting for auth endpoints
+    if '/auth/' in request.url.path:
+        if brute_force_protection.is_blocked(client_ip):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many failed attempts. Please try again later."}
+            )
+    
+    response = await call_next(request)
+    
+    # Add security headers
+    for header, value in SECURITY_HEADERS.items():
+        response.headers[header] = value
+    
+    return response
+
+from fastapi.responses import JSONResponse
 
 # CORS
 app.add_middleware(
@@ -282,7 +318,23 @@ async def health_check():
 # ============== AUTH ENDPOINTS ==============
 
 @app.post("/api/auth/register", response_model=TokenResponse)
-async def register(data: UserRegister, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+async def register(data: UserRegister, request: Request, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    # Rate limiting for registration
+    await check_rate_limit(request, 'auth')
+    
+    # Sanitize inputs
+    data.name = sanitize_input(data.name)
+    data.email = data.email.lower().strip()
+    
+    # Validate email format
+    if not validate_email(data.email):
+        raise HTTPException(status_code=400, detail="Invalid email format")
+    
+    # Validate password strength
+    is_valid, error_msg = validate_password_strength(data.password)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=error_msg)
+    
     result = await db.execute(select(User).where(User.email == data.email))
     existing = result.scalar_one_or_none()
     
@@ -307,6 +359,9 @@ async def register(data: UserRegister, background_tasks: BackgroundTasks, db: As
     # Send welcome email in background
     background_tasks.add_task(send_welcome_email, user.email, user.name)
     
+    # Log security event
+    log_security_event('user_registered', request, {'email': user.email, 'role': user.role})
+    
     token = create_token(user.id, user.role)
     
     return TokenResponse(
@@ -322,21 +377,42 @@ async def register(data: UserRegister, background_tasks: BackgroundTasks, db: As
     )
 
 @app.post("/api/auth/login", response_model=TokenResponse)
-async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
+async def login(data: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
+    # Rate limiting for login
+    await check_rate_limit(request, 'auth')
+    
+    client_ip = get_client_ip(request)
+    
+    # Check if IP is blocked due to brute force
+    if brute_force_protection.is_blocked(client_ip):
+        log_security_event('brute_force_blocked', request, {'email': data.email})
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Please try again in 5 minutes.")
+    
+    # Sanitize email
+    data.email = data.email.lower().strip()
+    
     result = await db.execute(select(User).where(User.email == data.email))
     user = result.scalar_one_or_none()
     
     if not user:
+        brute_force_protection.record_failure(client_ip)
         raise HTTPException(status_code=404, detail="User not found")
     
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is deactivated")
     
     if not user.password or not bcrypt.checkpw(data.password.encode(), user.password.encode()):
+        brute_force_protection.record_failure(client_ip)
+        log_security_event('failed_login', request, {'email': data.email})
         raise HTTPException(status_code=401, detail="Invalid password")
+    
+    # Clear brute force on successful login
+    brute_force_protection.clear(client_ip)
     
     is_premium = await check_user_premium(user.id, db)
     token = create_token(user.id, user.role)
+    
+    log_security_event('successful_login', request, {'email': user.email, 'role': user.role})
     
     return TokenResponse(
         token=token,
