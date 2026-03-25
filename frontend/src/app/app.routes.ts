@@ -37,6 +37,13 @@ export const routes: Routes = [
         (m) => m.SocialCallbackComponent,
       ),
   },
+  {
+    path: 'facebook-callback',
+    loadComponent: () =>
+      import('./features/auth/facebook-callback/facebook-callback').then(
+        (m) => m.FacebookCallbackComponent,
+      ),
+  },
 
   {
     path: 'requests',

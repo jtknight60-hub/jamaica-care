@@ -135,9 +135,60 @@ export class AuthService {
     if (provider === 'google') {
       const redirectUrl = window.location.origin + '/social-callback';
       window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    } else if (provider === 'facebook') {
+      // Facebook OAuth - redirect to Facebook authorization dialog
+      const appId = '1418428369505882';
+      const redirectUri = encodeURIComponent(window.location.origin + '/facebook-callback');
+      const scope = encodeURIComponent('public_profile,email');
+      const state = this.generateState(); // CSRF protection
+      
+      // Store state for verification
+      localStorage.setItem('fb_oauth_state', state);
+      
+      const authUrl = `https://www.facebook.com/v20.0/dialog/oauth?` +
+        `client_id=${appId}&` +
+        `redirect_uri=${redirectUri}&` +
+        `scope=${scope}&` +
+        `state=${state}&` +
+        `response_type=code`;
+      
+      window.location.href = authUrl;
     } else {
       console.warn(`Provider ${provider} is not supported`);
     }
+  }
+
+  // Generate random state for CSRF protection
+  private generateState(): string {
+    const array = new Uint8Array(16);
+    crypto.getRandomValues(array);
+    return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Handle Facebook OAuth callback
+  handleFacebookCallback(code: string, state: string): Observable<AuthResponse> {
+    // Verify state to prevent CSRF
+    const savedState = localStorage.getItem('fb_oauth_state');
+    if (state !== savedState) {
+      localStorage.removeItem('fb_oauth_state');
+      throw new Error('Invalid OAuth state - possible CSRF attack');
+    }
+    localStorage.removeItem('fb_oauth_state');
+
+    const redirectUri = window.location.origin + '/facebook-callback';
+    
+    return this.http.post<AuthResponse>(`${this.apiUrl}/facebook/callback`, {
+      code,
+      redirect_uri: redirectUri
+    }).pipe(
+      tap((response) => {
+        if (response.token && response.user) {
+          localStorage.setItem('token', response.token);
+          localStorage.setItem('user', JSON.stringify(response.user));
+          this.userSubject.next(response.user);
+        }
+      })
+    );
   }
 
   forgotPassword(email: string, phone: string): Observable<{ message: string }> {

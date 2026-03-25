@@ -88,4 +88,8 @@ export class LoginComponent {
     const redirectUrl = window.location.origin + '/social-callback';
     window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   }
+
+  loginWithFacebook() {
+    this.authService.socialLogin('facebook');
+  }
 }

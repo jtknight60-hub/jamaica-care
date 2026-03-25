@@ -763,6 +763,127 @@ async def google_callback(data: GoogleCallbackRequest, db: AsyncSession = Depend
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Authentication failed: {str(e)}")
 
+# ============== FACEBOOK OAUTH ==============
+
+FACEBOOK_APP_ID = os.environ.get('FACEBOOK_APP_ID')
+FACEBOOK_APP_SECRET = os.environ.get('FACEBOOK_APP_SECRET')
+
+class FacebookCallbackRequest(BaseModel):
+    code: str
+    redirect_uri: str
+
+@app.post("/api/auth/facebook/callback")
+async def facebook_callback(data: FacebookCallbackRequest, db: AsyncSession = Depends(get_db)):
+    """Handle Facebook OAuth callback - exchange code for token and get user info"""
+    try:
+        if not FACEBOOK_APP_ID or not FACEBOOK_APP_SECRET:
+            raise HTTPException(status_code=500, detail="Facebook OAuth not configured")
+        
+        async with httpx.AsyncClient() as client:
+            # Step 1: Exchange authorization code for access token
+            token_url = "https://graph.facebook.com/v20.0/oauth/access_token"
+            token_params = {
+                "client_id": FACEBOOK_APP_ID,
+                "client_secret": FACEBOOK_APP_SECRET,
+                "redirect_uri": data.redirect_uri,
+                "code": data.code
+            }
+            
+            token_response = await client.get(token_url, params=token_params, timeout=10.0)
+            
+            if token_response.status_code != 200:
+                error_data = token_response.json()
+                error_msg = error_data.get('error', {}).get('message', 'Failed to get access token')
+                raise HTTPException(status_code=401, detail=f"Facebook auth failed: {error_msg}")
+            
+            token_data = token_response.json()
+            access_token = token_data.get('access_token')
+            
+            if not access_token:
+                raise HTTPException(status_code=401, detail="No access token received from Facebook")
+            
+            # Step 2: Get user info from Facebook Graph API
+            user_url = "https://graph.facebook.com/v20.0/me"
+            user_params = {
+                "fields": "id,name,email,picture.type(large)",
+                "access_token": access_token
+            }
+            
+            user_response = await client.get(user_url, params=user_params, timeout=10.0)
+            
+            if user_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Failed to get user info from Facebook")
+            
+            fb_data = user_response.json()
+            
+            # Facebook might not return email if user hasn't granted permission
+            email = fb_data.get('email')
+            if not email:
+                # Use Facebook ID as fallback email identifier
+                email = f"fb_{fb_data['id']}@facebook.placeholder"
+            
+            name = fb_data.get('name', 'Facebook User')
+            provider_id = fb_data.get('id')
+            avatar_url = fb_data.get('picture', {}).get('data', {}).get('url')
+            
+            # Check if user exists by email or Facebook provider_id
+            result = await db.execute(
+                select(User).where(
+                    (User.email == email) | 
+                    ((User.provider == 'facebook') & (User.provider_id == provider_id))
+                )
+            )
+            user = result.scalar_one_or_none()
+            
+            if user:
+                # Update existing user with Facebook info
+                if avatar_url and not user.avatar_url:
+                    user.avatar_url = avatar_url
+                if not user.provider:
+                    user.provider = 'facebook'
+                    user.provider_id = provider_id
+                user.is_verified = True
+                await db.commit()
+                await db.refresh(user)
+            else:
+                # Create new user
+                user = User(
+                    name=name,
+                    email=email,
+                    provider='facebook',
+                    provider_id=provider_id,
+                    avatar_url=avatar_url,
+                    is_verified=True,
+                    role='user'
+                )
+                db.add(user)
+                await db.commit()
+                await db.refresh(user)
+            
+            # Generate JWT token
+            token = create_token(user.id, user.role)
+            is_premium = await check_user_premium(user.id, db)
+            
+            return {
+                "token": token,
+                "user": {
+                    "id": user.id,
+                    "name": user.name,
+                    "email": user.email,
+                    "role": user.role,
+                    "is_active": user.is_active,
+                    "is_premium": is_premium,
+                    "avatar_url": user.avatar_url
+                }
+            }
+            
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Facebook authentication timeout")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Facebook authentication failed: {str(e)}")
+
 # ============== USER PROFILE ==============
 
 @app.get("/api/users/profile")
