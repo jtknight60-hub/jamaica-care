@@ -684,36 +684,72 @@ async def update_notification_preferences(
     # For now, just return success
     return {"success": True, "message": "Preferences updated"}
 
-# Google OAuth Callback (Emergent Auth)
+# ============== GOOGLE OAUTH (Direct - No Emergent) ==============
+
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET')
+
 class GoogleCallbackRequest(BaseModel):
-    session_id: str
+    code: str
+    redirect_uri: str
 
 @app.post("/api/auth/google/callback")
 async def google_callback(data: GoogleCallbackRequest, db: AsyncSession = Depends(get_db)):
-    """Handle Google OAuth callback from Emergent Auth"""
+    """Handle Google OAuth callback - exchange code for token and get user info"""
     try:
-        # Exchange session_id for user info with Emergent Auth
+        if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+            raise HTTPException(status_code=500, detail="Google OAuth not configured")
+        
         async with httpx.AsyncClient() as client:
-            response = await client.get(
-                f"https://auth.emergentagent.com/verify?session_id={data.session_id}",
-                timeout=10.0
-            )
+            # Step 1: Exchange authorization code for access token
+            token_url = "https://oauth2.googleapis.com/token"
+            token_data = {
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "redirect_uri": data.redirect_uri,
+                "code": data.code,
+                "grant_type": "authorization_code"
+            }
             
-            if response.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid session")
+            token_response = await client.post(token_url, data=token_data, timeout=10.0)
             
-            google_data = response.json()
+            if token_response.status_code != 200:
+                error_data = token_response.json()
+                error_msg = error_data.get('error_description', error_data.get('error', 'Failed to get access token'))
+                raise HTTPException(status_code=401, detail=f"Google auth failed: {error_msg}")
             
-            if not google_data.get('email'):
+            token_result = token_response.json()
+            access_token = token_result.get('access_token')
+            
+            if not access_token:
+                raise HTTPException(status_code=401, detail="No access token received from Google")
+            
+            # Step 2: Get user info from Google
+            user_url = "https://www.googleapis.com/oauth2/v2/userinfo"
+            headers = {"Authorization": f"Bearer {access_token}"}
+            
+            user_response = await client.get(user_url, headers=headers, timeout=10.0)
+            
+            if user_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Failed to get user info from Google")
+            
+            google_data = user_response.json()
+            
+            email = google_data.get('email')
+            if not email:
                 raise HTTPException(status_code=400, detail="Could not get email from Google")
             
-            email = google_data['email']
             name = google_data.get('name', email.split('@')[0])
             avatar_url = google_data.get('picture')
-            provider_id = google_data.get('sub', google_data.get('id'))
+            provider_id = google_data.get('id')
             
-            # Check if user exists
-            result = await db.execute(select(User).where(User.email == email))
+            # Check if user exists by email or Google provider_id
+            result = await db.execute(
+                select(User).where(
+                    (User.email == email) | 
+                    ((User.provider == 'google') & (User.provider_id == provider_id))
+                )
+            )
             user = result.scalar_one_or_none()
             
             if user:
@@ -759,9 +795,11 @@ async def google_callback(data: GoogleCallbackRequest, db: AsyncSession = Depend
             }
             
     except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="Authentication server timeout")
+        raise HTTPException(status_code=504, detail="Google authentication timeout")
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Authentication failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Google authentication failed: {str(e)}")
 
 # ============== FACEBOOK OAUTH ==============
 

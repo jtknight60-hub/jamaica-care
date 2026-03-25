@@ -83,10 +83,9 @@ export class LoginComponent {
       });
   }
 
-  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+  // Direct Google OAuth - No Emergent Auth
   loginWithGoogle() {
-    const redirectUrl = window.location.origin + '/social-callback';
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    this.authService.socialLogin('google');
   }
 
   loginWithFacebook() {

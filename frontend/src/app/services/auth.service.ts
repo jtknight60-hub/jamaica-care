@@ -130,17 +130,34 @@ export class AuthService {
     localStorage.setItem('user', JSON.stringify(user));
   }
 
-  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+  // Direct OAuth - No Emergent Auth
   socialLogin(provider: 'google' | 'facebook' | 'apple' | 'twitter'): void {
     if (provider === 'google') {
-      const redirectUrl = window.location.origin + '/social-callback';
-      window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+      // Direct Google OAuth
+      const clientId = '67043395373-rh7bu2jjk62n62d7p5ckhrcid9vvv70j.apps.googleusercontent.com';
+      const redirectUri = encodeURIComponent(window.location.origin + '/google-callback');
+      const scope = encodeURIComponent('openid email profile');
+      const state = this.generateState();
+      
+      // Store state for CSRF protection
+      localStorage.setItem('google_oauth_state', state);
+      
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+        `client_id=${clientId}&` +
+        `redirect_uri=${redirectUri}&` +
+        `scope=${scope}&` +
+        `state=${state}&` +
+        `response_type=code&` +
+        `access_type=offline&` +
+        `prompt=select_account`;
+      
+      window.location.href = authUrl;
     } else if (provider === 'facebook') {
-      // Facebook OAuth - redirect to Facebook authorization dialog
+      // Direct Facebook OAuth
       const appId = '1418428369505882';
       const redirectUri = encodeURIComponent(window.location.origin + '/facebook-callback');
       const scope = encodeURIComponent('public_profile,email');
-      const state = this.generateState(); // CSRF protection
+      const state = this.generateState();
       
       // Store state for verification
       localStorage.setItem('fb_oauth_state', state);
@@ -163,6 +180,32 @@ export class AuthService {
     const array = new Uint8Array(16);
     crypto.getRandomValues(array);
     return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Handle Google OAuth callback
+  handleGoogleCallback(code: string, state: string): Observable<AuthResponse> {
+    // Verify state to prevent CSRF
+    const savedState = localStorage.getItem('google_oauth_state');
+    if (state !== savedState) {
+      localStorage.removeItem('google_oauth_state');
+      throw new Error('Invalid OAuth state - possible CSRF attack');
+    }
+    localStorage.removeItem('google_oauth_state');
+
+    const redirectUri = window.location.origin + '/google-callback';
+    
+    return this.http.post<AuthResponse>(`${this.apiUrl}/google/callback`, {
+      code,
+      redirect_uri: redirectUri
+    }).pipe(
+      tap((response) => {
+        if (response.token && response.user) {
+          localStorage.setItem('token', response.token);
+          localStorage.setItem('user', JSON.stringify(response.user));
+          this.userSubject.next(response.user);
+        }
+      })
+    );
   }
 
   // Handle Facebook OAuth callback

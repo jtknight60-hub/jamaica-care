@@ -8,7 +8,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL)
 - **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
 - **Payments**: PayPal + Stripe
-- **Auth**: JWT + Google OAuth (Emergent Auth) + Facebook OAuth
+- **Auth**: JWT + Direct Google OAuth + Direct Facebook OAuth (No Emergent Auth)
 - **Maps**: Google Maps API (loaded on-demand)
 - **Email**: SendGrid (pending proper API key)
 - **Domain**: jamaica-care.com (for production)

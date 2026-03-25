@@ -31,10 +31,10 @@ export const routes: Routes = [
       import('./features/auth/register/register').then((m) => m.RegisterComponent),
   },
   {
-    path: 'social-callback',
+    path: 'google-callback',
     loadComponent: () =>
-      import('./features/auth/social-callback/social-callback').then(
-        (m) => m.SocialCallbackComponent,
+      import('./features/auth/google-callback/google-callback').then(
+        (m) => m.GoogleCallbackComponent,
       ),
   },
   {
@@ -43,6 +43,12 @@ export const routes: Routes = [
       import('./features/auth/facebook-callback/facebook-callback').then(
         (m) => m.FacebookCallbackComponent,
       ),
+  },
+  // Legacy route - redirect to google-callback
+  {
+    path: 'social-callback',
+    redirectTo: 'google-callback',
+    pathMatch: 'full',
   },
 
   {
