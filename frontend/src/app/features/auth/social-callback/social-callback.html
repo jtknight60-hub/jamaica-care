@@ -2,7 +2,11 @@
   <div class="container" style="max-width: 520px">
     <div class="panel text-center">
       <h3 class="section-title">Social Login</h3>
+      <div class="spinner-container mb-4">
+        <div class="spinner"></div>
+      </div>
       <p class="muted">{{ message }}</p>
+      <p *ngIf="debugInfo" class="debug-info text-xs text-gray-500 mt-4 text-left p-2 bg-gray-100 rounded" style="white-space: pre-wrap; font-family: monospace; font-size: 10px;">{{ debugInfo }}</p>
     </div>
   </div>
 </section>

@@ -15,9 +15,10 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class SocialCallbackComponent implements OnInit {
   message = 'Signing you in...';
+  debugInfo = '';
   private hasProcessed = false;
   private retryCount = 0;
-  private maxRetries = 5;
+  private maxRetries = 10;
 
   constructor(
     private authService: AuthService,
@@ -31,82 +32,97 @@ export class SocialCallbackComponent implements OnInit {
     if (this.hasProcessed) return;
     this.hasProcessed = true;
 
+    // Log initial state for debugging
+    this.debugInfo = `URL: ${window.location.href}\nHash: ${window.location.hash}\nSearch: ${window.location.search}`;
+    console.log('=== SOCIAL CALLBACK INIT ===');
+    console.log('Full URL:', window.location.href);
+    console.log('Hash:', window.location.hash);
+    console.log('Search:', window.location.search);
+    console.log('SessionStorage emergent_session_id:', sessionStorage.getItem('emergent_session_id'));
+
     // Try to process the callback
     this.tryProcessCallback();
   }
 
   private tryProcessCallback(): void {
-    console.log('Social callback attempt', this.retryCount + 1, '- URL:', window.location.href);
-    console.log('Hash:', window.location.hash);
-    console.log('Search:', window.location.search);
+    console.log('=== ATTEMPT', this.retryCount + 1, '===');
 
     // Check for session_id in URL fragment (Emergent Auth uses hash fragment)
     const fullUrl = window.location.href;
     const hash = window.location.hash;
     
-    // Try to extract session_id from hash fragment
-    let sessionId = this.extractSessionIdFromHash(hash);
+    let sessionId: string | null = null;
     
-    // If not in hash, try the full URL (sometimes #session_id appears differently)
-    if (!sessionId && fullUrl.includes('session_id=')) {
-      sessionId = this.extractSessionIdFromUrl(fullUrl);
-    }
-    
-    // Also check query params
-    if (!sessionId) {
-      const urlParams = new URLSearchParams(window.location.search);
-      sessionId = urlParams.get('session_id');
-    }
-    
-    // Check sessionStorage (preserved from main.ts before Angular routing)
-    if (!sessionId) {
-      sessionId = sessionStorage.getItem('emergent_session_id');
-      if (sessionId) {
-        console.log('Retrieved session_id from sessionStorage:', sessionId);
-        sessionStorage.removeItem('emergent_session_id'); // Clear after use
-      }
-    }
-    
-    // Check route fragment (Angular might parse it)
-    if (!sessionId) {
-      this.route.fragment.subscribe(fragment => {
-        if (fragment && fragment.includes('session_id=')) {
-          const match = fragment.match(/session_id=([^&]+)/);
-          if (match) {
-            console.log('Got session_id from route fragment:', match[1]);
-            this.processEmergentAuth(match[1]);
-          }
-        }
-      });
-    }
-
+    // Method 1: Check sessionStorage FIRST (set by main.ts before Angular routing)
+    sessionId = sessionStorage.getItem('emergent_session_id');
     if (sessionId) {
-      console.log('Found session_id:', sessionId);
+      console.log('✓ Found session_id in sessionStorage:', sessionId);
+      sessionStorage.removeItem('emergent_session_id');
       this.processEmergentAuth(sessionId);
       return;
     }
+    
+    // Method 2: Try to extract session_id from hash fragment
+    sessionId = this.extractSessionIdFromHash(hash);
+    if (sessionId) {
+      console.log('✓ Found session_id in hash:', sessionId);
+      this.processEmergentAuth(sessionId);
+      return;
+    }
+    
+    // Method 3: Try the full URL
+    if (fullUrl.includes('session_id=')) {
+      sessionId = this.extractSessionIdFromUrl(fullUrl);
+      if (sessionId) {
+        console.log('✓ Found session_id in URL:', sessionId);
+        this.processEmergentAuth(sessionId);
+        return;
+      }
+    }
+    
+    // Method 4: Check query params
+    const urlParams = new URLSearchParams(window.location.search);
+    sessionId = urlParams.get('session_id');
+    if (sessionId) {
+      console.log('✓ Found session_id in query params:', sessionId);
+      this.processEmergentAuth(sessionId);
+      return;
+    }
+    
+    // Method 5: Check Angular route fragment
+    const routeFragment = this.route.snapshot.fragment;
+    if (routeFragment && routeFragment.includes('session_id=')) {
+      const match = routeFragment.match(/session_id=([^&]+)/);
+      if (match) {
+        sessionId = match[1];
+        console.log('✓ Found session_id in route fragment:', sessionId);
+        this.processEmergentAuth(sessionId);
+        return;
+      }
+    }
 
     // Check for legacy token
-    const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get('token');
     if (token) {
+      console.log('✓ Found legacy token');
       this.processLegacyToken(token);
       return;
     }
 
     // If no session_id found and we haven't maxed retries, wait and try again
-    // This handles the case where the hash isn't immediately available
     if (this.retryCount < this.maxRetries) {
       this.retryCount++;
       this.message = 'Processing authentication...';
-      setTimeout(() => this.tryProcessCallback(), 300);
+      console.log('✗ No session_id found, retrying in 200ms...');
+      setTimeout(() => this.tryProcessCallback(), 200);
       return;
     }
 
     // After all retries, fail gracefully
     this.message = 'Social login failed. No authentication data received.';
-    console.error('No session_id or token found in URL after', this.maxRetries, 'attempts');
-    console.error('Final URL state:', window.location.href);
+    console.error('=== FAILED after', this.maxRetries, 'attempts ===');
+    console.error('Final URL:', window.location.href);
+    console.error('Final Hash:', window.location.hash);
     setTimeout(() => this.router.navigate(['/login']), 2500);
   }
 
