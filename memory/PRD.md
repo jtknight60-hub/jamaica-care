@@ -37,11 +37,16 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Compact/centered layout for all pages
 
 ### Latest Session Updates (March 25, 2026)
-1. **Admin Registration Blocked** - Removed admin option from signup dropdown, backend blocks admin role registration
-2. **Duplicate AuthService Fixed** - Removed `/app/frontend/src/app/core/services/auth.service.ts` duplicate
-3. **Social Callback Enhanced** - Added better debugging, 10 retries, multiple session_id extraction methods
-4. **Session ID Capture** - Enhanced main.ts to capture session_id before Angular routing
-5. **Cleanup** - Removed unused `/app/frontend/src/app/features/profile/` directory
+1. **Login Error Messages Fixed** - Now properly displays "User not found" or "Invalid credentials" using catchError with ChangeDetectorRef
+2. **Navbar Layout Fixed** - Search bar properly positioned, not pushed to far right
+3. **User Dashboard Enhanced**:
+   - "My Profile" button for quick access
+   - "New Request" button with inline creation form
+   - "My Recent Requests" section showing user's requests with title, status, created date
+   - "Share Location" toggle for users (same as volunteers)
+   - Delete request with single click (isDeleting flag prevents double clicks)
+4. **Backend Endpoint Added** - `/api/user/location` for user location sharing
+5. **Cleanup** - Removed duplicate AuthService and unused profile component
 
 ## Authentication Flow (Social Login)
 1. User clicks 'Continue with Google' → redirects to auth.emergentagent.com
@@ -61,6 +66,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ### P1 - Enhancements
 - [ ] WiPay Caribbean payment gateway (waiting for credentials)
+- [ ] Performance optimization (target: 2.5s load time)
 
 ### P2 - Future
 - [ ] Native mobile app (React Native/Flutter)
@@ -72,10 +78,14 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ## Test Credentials
 - **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
-- **Test Admin**: admin@jamaicacare.com / admin123
+- **Test User**: test_user_login@test.com / testpass123
 
 ## Key Files Modified This Session
-- `/app/frontend/src/app/features/auth/register/register.html` - Removed admin option
-- `/app/backend/server.py` (line 298) - Blocks admin registration
-- `/app/frontend/src/app/features/auth/social-callback/social-callback.ts` - Enhanced debugging
-- `/app/frontend/src/main.ts` - Improved session_id capture
+- `/app/frontend/src/app/features/auth/login/login.ts` - Error handling with catchError
+- `/app/frontend/src/app/features/auth/login/login.html` - Error message at top
+- `/app/frontend/src/app/core/header/header.html` - Navbar restructured
+- `/app/frontend/src/app/core/header/header.css` - Search bar width fixed
+- `/app/frontend/src/app/features/user/user-dashboard/user-dashboard.ts` - Request management, location sharing
+- `/app/frontend/src/app/features/user/user-dashboard/user-dashboard.html` - New UI features
+- `/app/frontend/src/app/features/request/request.ts` - Delete with isDeleting flag
+- `/app/backend/server.py` - Added /api/user/location endpoint
