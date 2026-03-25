@@ -1101,11 +1101,18 @@ async def create_request(data: RequestCreate, request: Request, background_tasks
     }
 
 @app.get("/api/requests")
-async def get_requests(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_requests(
+    current_user: User = Depends(get_current_user), 
+    db: AsyncSession = Depends(get_db),
+    limit: int = 100,
+    offset: int = 0
+):
     result = await db.execute(
         select(HelpRequest)
         .options(selectinload(HelpRequest.user))
         .order_by(HelpRequest.is_featured.desc(), HelpRequest.created_at.desc())
+        .limit(min(limit, 200))  # Cap at 200 for performance
+        .offset(offset)
     )
     requests = result.scalars().all()
     
@@ -1131,12 +1138,20 @@ async def get_requests(current_user: User = Depends(get_current_user), db: Async
     ]
 
 @app.get("/api/requests/user/{user_id}")
-async def get_requests_by_user(user_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_requests_by_user(
+    user_id: str, 
+    current_user: User = Depends(get_current_user), 
+    db: AsyncSession = Depends(get_db),
+    limit: int = 50,
+    offset: int = 0
+):
     result = await db.execute(
         select(HelpRequest)
         .options(selectinload(HelpRequest.user))
         .where(HelpRequest.user_id == user_id)
         .order_by(HelpRequest.created_at.desc())
+        .limit(min(limit, 100))  # Cap at 100 for performance
+        .offset(offset)
     )
     requests = result.scalars().all()
     
