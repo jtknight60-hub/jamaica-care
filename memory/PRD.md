@@ -8,7 +8,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL)
 - **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
 - **Payments**: PayPal + Stripe
-- **Auth**: JWT + Google OAuth (Emergent Auth)
+- **Auth**: JWT + Google OAuth (Emergent Auth) + Facebook OAuth
 - **Maps**: Google Maps API (loaded on-demand)
 - **Email**: SendGrid (pending proper API key)
 - **Domain**: jamaica-care.com (for production)
@@ -82,7 +82,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [ ] SendGrid proper API key (starts with SG.)
 
 ### P1 - Enhancements
-- [ ] Facebook Social Login (UI exists, backend not wired)
+- [x] ~~Facebook Social Login~~ (COMPLETED - needs domain config in Facebook App)
 - [ ] WiPay Caribbean payment gateway (waiting for credentials)
 
 ### P2 - Future
@@ -92,6 +92,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ## Test Credentials
 - **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
+- **Test Admin**: admin@jamaicacare.com / admin123
 - **Test User**: test_user_login@test.com / testpass123
 
 ## Latest Changes (March 25, 2026)
@@ -101,3 +102,15 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - Fixed navbar to always show user's first name (not just on certain screen sizes)
 - Added pagination limits to database queries for performance
 - Fixed hardcoded socket URL for production deployment
+- **Facebook Social Login implemented** (frontend + backend complete)
+  - "Continue with Facebook" button on Login and Register pages
+  - Facebook OAuth callback handler `/api/auth/facebook/callback`
+  - CSRF protection with state parameter
+  - User requires adding domain to Facebook App settings
+
+## Facebook App Configuration Required
+To complete Facebook login setup, add these to your Facebook App:
+1. **App Domains**: `work-continuity-10.preview.emergentagent.com` (and `jamaica-care.com` for production)
+2. **Valid OAuth Redirect URIs**: 
+   - `https://work-continuity-10.preview.emergentagent.com/facebook-callback`
+   - `https://jamaica-care.com/facebook-callback` (for production)
