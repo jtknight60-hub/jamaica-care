@@ -210,7 +210,11 @@
         <!-- Account Settings -->
         <div class="settings-card mt-4">
           <h4 class="mb-4"><i class="fas fa-cog me-2"></i>Account Settings</h4>
-          <div class="settings-list">
+          
+          <!-- Push Notifications Toggle -->
+          <app-push-notification-toggle></app-push-notification-toggle>
+          
+          <div class="settings-list mt-3">
             <a routerLink="/change-password" class="setting-item">
               <i class="fas fa-lock"></i>
               <span>Change Password</span>

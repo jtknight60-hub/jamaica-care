@@ -13,6 +13,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Email**: SendGrid (pending proper API key)
 - **Domain**: jamaica-care.com (for production)
 - **Security**: RLS, Rate Limiting, Brute Force Protection
+- **Notifications**: Push Notifications (Web Push API), WebSockets
 
 ## What's Been Implemented (March 2026)
 
@@ -41,45 +42,38 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] **SECURITY: Brute force protection on login**
 - [x] **SECURITY: Password strength validation**
 - [x] **SECURITY: Input sanitization (XSS/SQL injection prevention)**
+- [x] **PUSH NOTIFICATIONS: Backend service with Web Push API**
+- [x] **PUSH NOTIFICATIONS: Frontend toggle in profile settings**
+- [x] **PWA Install Banner: Fixed layout (centered, max-width 500px)**
 
-### Security Session Updates (March 25, 2026)
-**12 Supabase Security Errors Fixed:**
+### Latest Session (March 25, 2026)
 
-1. **RLS Enabled on 9 Tables:**
-   - users, requests, offers, chat_messages, subscriptions
-   - payment_transactions, donations, volunteer_locations, volunteer_stats
+**Security Fixes:**
+- All 12 Supabase Security Advisor errors resolved
+- RLS enabled on all 9 tables with role-based policies
+- Security definer views removed
+- Rate limiting: 10 auth/min, 100 api/min
+- Brute force protection: 5 failures → 5 min block
 
-2. **Sensitive Columns Protected:**
-   - users: password, tokens hidden
-   - payment_transactions: restricted to owner
-   - chat_messages: restricted to session owner
+**Push Notifications:**
+- Backend endpoints: /api/push/subscribe, /api/push/unsubscribe, /api/push/test
+- Frontend service: PushNotificationService with VAPID keys
+- UI toggle component in profile settings
+- Notification types: new_request, volunteer_response
 
-3. **Backend Security Hardening:**
-   - Rate Limiting: 10 auth/min, 100 api/min
-   - Brute Force: 5 failed attempts → 5 min block
-   - Password Requirements: 8+ chars, upper, lower, number, special
-   - Security Headers: X-Frame-Options, CSP, HSTS, etc.
-   - Input Sanitization: bleach library for XSS prevention
-   - Security Logging: All auth events logged
-
-## How to Apply Database Security Fix
-
-**Run in Supabase SQL Editor:**
-```
-/app/backend/migrations/security_rls_policies.sql
-```
-
-Then click "Rerun linter" in Security Advisor to verify.
+**UI Fixes:**
+- PWA Install banner now centered with max-width 500px
+- Floating card style instead of full-width bottom bar
 
 ## Prioritized Backlog
 
 ### P0 - Critical
 - [x] ~~Supabase Security Fixes~~ (COMPLETED)
+- [x] ~~Push Notifications~~ (COMPLETED)
 - [ ] Test social login with real Google account
 - [ ] SendGrid proper API key (starts with SG.)
 
 ### P1 - Enhancements
-- [ ] Push notifications for users and volunteers
 - [ ] Performance optimization (target: 2.5s load time)
 - [ ] WiPay Caribbean payment gateway (waiting for credentials)
 
@@ -87,15 +81,15 @@ Then click "Rerun linter" in Security Advisor to verify.
 - [ ] Native mobile app (React Native/Flutter)
 - [ ] Physical SOS button (IoT)
 
+## Push Notification Events
+- **new_request**: Sent to volunteers in parish when user creates help request
+- **volunteer_response**: Sent to user when volunteer accepts/updates offer
+
 ## API Keys Required
 - SendGrid: Proper API key (starts with SG.)
 - WiPay: Merchant ID + API Key
+- VAPID keys (generated, stored in backend env)
 
 ## Test Credentials
 - **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
 - **Test User**: test_user_login@test.com / testpass123
-
-## Security Files Created
-- `/app/backend/security.py` - Rate limiting, brute force, input sanitization
-- `/app/backend/migrations/security_rls_policies.sql` - Database RLS policies
-- `/app/backend/SECURITY_FIX_README.md` - Security documentation

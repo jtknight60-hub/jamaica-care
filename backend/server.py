@@ -90,6 +90,98 @@ STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
 PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
 PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
 
+# VAPID keys for Web Push Notifications
+# Generate new keys: from pywebpush import generate_vapid_keys; print(generate_vapid_keys())
+VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', 'your-private-key')
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U')
+VAPID_CLAIMS = {"sub": "mailto:admin@jamaicacare.com"}
+
+# In-memory storage for push subscriptions (use database in production)
+push_subscriptions: Dict[str, dict] = {}
+
+# ============== Push Notification Service ==============
+async def send_push_notification(user_id: str, title: str, body: str, data: dict = None):
+    """Send push notification to a user"""
+    try:
+        from pywebpush import webpush, WebPushException
+        
+        if user_id not in push_subscriptions:
+            return False
+        
+        subscription = push_subscriptions[user_id]
+        
+        payload = json.dumps({
+            "title": title,
+            "body": body,
+            "icon": "/assets/icons/icon-192x192.png",
+            "badge": "/assets/icons/icon-72x72.png",
+            "data": data or {}
+        })
+        
+        webpush(
+            subscription_info=subscription,
+            data=payload,
+            vapid_private_key=VAPID_PRIVATE_KEY,
+            vapid_claims=VAPID_CLAIMS
+        )
+        return True
+    except Exception as e:
+        print(f"Push notification failed: {e}")
+        return False
+
+async def notify_volunteers_new_request(request_data: dict, parish: str, db: AsyncSession):
+    """Notify all volunteers in a parish about a new help request"""
+    result = await db.execute(
+        select(User).where(
+            User.role == 'volunteer',
+            User.parish == parish,
+            User.is_active == True
+        )
+    )
+    volunteers = result.scalars().all()
+    
+    for volunteer in volunteers:
+        # Send WebSocket notification
+        await manager.send_to_user(volunteer.id, {
+            "type": "new_request",
+            "data": request_data
+        })
+        
+        # Send push notification
+        await send_push_notification(
+            volunteer.id,
+            "New Help Request!",
+            f"Someone in {parish} needs help: {request_data.get('title', 'New request')}",
+            {"type": "new_request", "request_id": request_data.get('id')}
+        )
+
+async def notify_user_volunteer_response(user_id: str, volunteer_name: str, request_title: str, status: str):
+    """Notify user when a volunteer responds to their request"""
+    # Send WebSocket notification
+    await manager.send_to_user(user_id, {
+        "type": "volunteer_response",
+        "data": {
+            "volunteer_name": volunteer_name,
+            "request_title": request_title,
+            "status": status
+        }
+    })
+    
+    # Send push notification
+    if status == 'accepted':
+        title = "Volunteer Accepted!"
+        body = f"{volunteer_name} has accepted your request: {request_title}"
+    else:
+        title = "Offer Update"
+        body = f"{volunteer_name} updated their offer for: {request_title}"
+    
+    await send_push_notification(
+        user_id,
+        title,
+        body,
+        {"type": "volunteer_response", "status": status}
+    )
+
 # ============== WebSocket Connection Manager ==============
 class ConnectionManager:
     """Manages WebSocket connections for real-time notifications"""
@@ -314,6 +406,51 @@ app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads
 @app.get("/api/health")
 async def health_check():
     return {"status": "ok"}
+
+# ============== PUSH NOTIFICATION ENDPOINTS ==============
+
+class PushSubscriptionData(BaseModel):
+    subscription: dict
+
+class PushUnsubscribeData(BaseModel):
+    endpoint: str
+
+@app.post("/api/push/subscribe")
+async def subscribe_push(
+    data: PushSubscriptionData,
+    current_user: User = Depends(get_current_user)
+):
+    """Subscribe to push notifications"""
+    push_subscriptions[current_user.id] = data.subscription
+    return {"success": True, "message": "Subscribed to push notifications"}
+
+@app.post("/api/push/unsubscribe")
+async def unsubscribe_push(
+    data: PushUnsubscribeData,
+    current_user: User = Depends(get_current_user)
+):
+    """Unsubscribe from push notifications"""
+    if current_user.id in push_subscriptions:
+        del push_subscriptions[current_user.id]
+    return {"success": True, "message": "Unsubscribed from push notifications"}
+
+@app.get("/api/push/vapid-public-key")
+async def get_vapid_public_key():
+    """Get VAPID public key for push subscription"""
+    return {"publicKey": VAPID_PUBLIC_KEY}
+
+@app.post("/api/push/test")
+async def test_push_notification(
+    current_user: User = Depends(get_current_user)
+):
+    """Send a test push notification"""
+    success = await send_push_notification(
+        current_user.id,
+        "Test Notification",
+        "Push notifications are working! 🎉",
+        {"type": "test"}
+    )
+    return {"success": success}
 
 # ============== AUTH ENDPOINTS ==============
 

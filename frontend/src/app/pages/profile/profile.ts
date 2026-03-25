@@ -7,6 +7,7 @@ import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { ImageCropperModalComponent } from '../../shared/components/image-cropper-modal/image-cropper-modal';
+import { PushNotificationToggleComponent } from '../../shared/components/push-notification-toggle/push-notification-toggle';
 
 interface UserProfile {
   id: string;
@@ -25,7 +26,7 @@ interface UserProfile {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ImageCropperModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule, ImageCropperModalComponent, PushNotificationToggleComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.css']
 })

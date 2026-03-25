@@ -6,48 +6,63 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="pwa-install-banner" *ngIf="showInstallBanner" data-testid="pwa-install-banner">
-      <div class="banner-content">
-        <div class="app-info">
-          <img src="assets/icons/icon-72x72.png" alt="Jamaica Care" class="app-icon">
-          <div class="app-text">
-            <strong>Install Jamaica Care</strong>
-            <small>Add to your home screen for quick access</small>
+    <div class="pwa-install-wrapper" *ngIf="showInstallBanner" data-testid="pwa-install-banner">
+      <div class="pwa-install-banner">
+        <div class="banner-content">
+          <div class="app-info">
+            <img src="assets/icons/icon-72x72.png" alt="Jamaica Care" class="app-icon">
+            <div class="app-text">
+              <strong>Install Jamaica Care</strong>
+              <small>Add to your home screen for quick access</small>
+            </div>
           </div>
-        </div>
-        <div class="banner-actions">
-          <button class="btn btn-link text-muted btn-sm" (click)="dismissBanner()">Not now</button>
-          <button class="btn btn-success btn-sm" (click)="installApp()" data-testid="pwa-install-btn">
-            <i class="fas fa-download me-1"></i>Install
-          </button>
+          <div class="banner-actions">
+            <button class="btn btn-link text-muted btn-sm" (click)="dismissBanner()">Not now</button>
+            <button class="btn btn-success btn-sm" (click)="installApp()" data-testid="pwa-install-btn">
+              <i class="fas fa-download me-1"></i>Install
+            </button>
+          </div>
         </div>
       </div>
     </div>
   `,
   styles: [`
-    .pwa-install-banner {
+    .pwa-install-wrapper {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      border-top: 1px solid rgba(0,176,155,0.3);
-      padding: 1rem;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 9999;
+      width: 100%;
+      max-width: 500px;
+      padding: 0 1rem;
+      box-sizing: border-box;
+    }
+
+    .pwa-install-banner {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
       animation: slideUp 0.3s ease;
     }
 
     @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
+      from { 
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to { 
+        transform: translateY(0);
+        opacity: 1;
+      }
     }
 
     .banner-content {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      max-width: 600px;
-      margin: 0 auto;
       gap: 1rem;
     }
 
@@ -58,36 +73,65 @@ import { CommonModule } from '@angular/common';
     }
 
     .app-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
 
     .app-text {
       display: flex;
       flex-direction: column;
-      color: white;
+      color: #1e293b;
+    }
+
+    .app-text strong {
+      font-size: 0.95rem;
     }
 
     .app-text small {
-      color: rgba(255,255,255,0.7);
-      font-size: 0.8rem;
+      color: #64748b;
+      font-size: 0.75rem;
     }
 
     .banner-actions {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-weight: 600;
+    }
+
+    .btn-link {
+      font-size: 0.8rem;
     }
 
     @media (max-width: 480px) {
+      .pwa-install-wrapper {
+        bottom: 10px;
+        max-width: calc(100% - 20px);
+      }
+
       .banner-content {
         flex-direction: column;
         text-align: center;
+        gap: 0.75rem;
       }
       
       .app-info {
         flex-direction: column;
+      }
+
+      .banner-actions {
+        width: 100%;
+        justify-content: center;
       }
     }
   `]
