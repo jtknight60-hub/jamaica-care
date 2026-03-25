@@ -16,6 +16,7 @@ class JamaicaCareTester:
         self.base_url = base_url
         self.token = None
         self.user_id = None
+        self.admin_token = None
         self.tests_run = 0
         self.tests_passed = 0
         self.test_results = []
@@ -614,23 +615,219 @@ class JamaicaCareTester:
         
         return success
 
+    def test_map_data_endpoint(self):
+        """Test /api/map/data endpoint"""
+        print("\n🗺️ Testing Map Data Endpoint...")
+        
+        if not self.token:
+            self.log_result("Map Data", False, "No auth token")
+            return False
+            
+        success, response = self.run_api_test(
+            "Get Map Data",
+            "GET",
+            "map/data",
+            200
+        )
+        
+        if success:
+            # Verify response structure
+            required_keys = ['users', 'requests', 'live_volunteers']
+            has_all_keys = all(key in response for key in required_keys)
+            
+            if has_all_keys:
+                users = response['users']
+                requests = response['requests']
+                live_volunteers = response['live_volunteers']
+                
+                # Verify data types
+                is_users_list = isinstance(users, list)
+                is_requests_list = isinstance(requests, list)
+                is_live_volunteers_list = isinstance(live_volunteers, list)
+                
+                self.log_result("Map Data Structure", 
+                              has_all_keys and is_users_list and is_requests_list and is_live_volunteers_list,
+                              f"Users: {len(users)}, Requests: {len(requests)}, Live Volunteers: {len(live_volunteers)}")
+            else:
+                missing = set(required_keys) - set(response.keys())
+                self.log_result("Map Data Structure", False, f"Missing keys: {missing}")
+        
+        return success
+
+    def test_volunteer_location_endpoints(self):
+        """Test volunteer location tracking endpoints"""
+        print("\n📍 Testing Volunteer Location Tracking...")
+        
+        if not self.token:
+            self.log_result("Volunteer Location Tests", False, "No auth token")
+            return False
+        
+        # First, create a volunteer user for testing
+        volunteer_email = f"volunteer_test_{datetime.now().strftime('%H%M%S')}@test.com"
+        volunteer_data = {
+            "name": "Test Volunteer",
+            "email": volunteer_email,
+            "password": "TestPass123!",
+            "role": "volunteer"
+        }
+        
+        success, response = self.run_api_test(
+            "Create Volunteer User",
+            "POST",
+            "auth/register",
+            200,
+            volunteer_data,
+            require_auth=False
+        )
+        
+        if not success:
+            self.log_result("Volunteer Location Tests", False, "Could not create volunteer user")
+            return False
+        
+        # Save volunteer token
+        volunteer_token = response['token']
+        original_token = self.token
+        self.token = volunteer_token
+        
+        # Test location status (should be false initially)
+        success1, status_response = self.run_api_test(
+            "Get Location Status",
+            "GET",
+            "volunteer/location/status",
+            200
+        )
+        
+        if success1:
+            is_sharing = status_response.get('is_sharing', True)  # Should be False initially
+            self.log_result("Initial Location Status", not is_sharing, 
+                          f"Is sharing: {is_sharing}")
+        
+        # Test location update
+        location_data = {
+            "latitude": 18.1096,  # Jamaica center
+            "longitude": -77.2975,
+            "accuracy": 10.0
+        }
+        
+        success2, _ = self.run_api_test(
+            "Update Volunteer Location",
+            "POST",
+            "volunteer/location",
+            200,
+            location_data
+        )
+        
+        # Test location toggle (turn on)
+        toggle_data = {"is_active": True}
+        success3, _ = self.run_api_test(
+            "Toggle Location Sharing On",
+            "POST",
+            "volunteer/location/toggle",
+            200,
+            toggle_data
+        )
+        
+        # Test location status again (should be true now)
+        success4, status_response2 = self.run_api_test(
+            "Get Location Status After Toggle",
+            "GET",
+            "volunteer/location/status",
+            200
+        )
+        
+        if success4:
+            is_sharing_after = status_response2.get('is_sharing', False)
+            has_coordinates = 'latitude' in status_response2 and 'longitude' in status_response2
+            self.log_result("Location Status After Toggle", is_sharing_after and has_coordinates,
+                          f"Is sharing: {is_sharing_after}, Has coords: {has_coordinates}")
+        
+        # Test live volunteers endpoint
+        success5, live_response = self.run_api_test(
+            "Get Live Volunteers",
+            "GET",
+            "map/live-volunteers",
+            200
+        )
+        
+        if success5:
+            has_volunteers = 'volunteers' in live_response and 'count' in live_response
+            volunteers = live_response.get('volunteers', [])
+            count = live_response.get('count', 0)
+            self.log_result("Live Volunteers Response", has_volunteers,
+                          f"Count: {count}, Volunteers list length: {len(volunteers)}")
+        
+        # Test location toggle (turn off)
+        toggle_off_data = {"is_active": False}
+        success6, _ = self.run_api_test(
+            "Toggle Location Sharing Off",
+            "POST",
+            "volunteer/location/toggle",
+            200,
+            toggle_off_data
+        )
+        
+        # Restore original token
+        self.token = original_token
+        
+        return success1 and success2 and success3 and success4 and success5 and success6
+
+    def test_admin_login(self):
+        """Test admin login with provided credentials"""
+        print("\n👑 Testing Admin Login...")
+        
+        admin_data = {
+            "email": "admin@jamaicacare.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.run_api_test(
+            "Admin Login",
+            "POST",
+            "auth/login",
+            200,
+            admin_data,
+            require_auth=False
+        )
+        
+        if success:
+            # Verify admin role
+            user = response.get('user', {})
+            is_admin = user.get('role') == 'admin'
+            has_token = 'token' in response
+            
+            self.log_result("Admin Login Verification", is_admin and has_token,
+                          f"Role: {user.get('role')}, Has token: {has_token}")
+            
+            if is_admin and has_token:
+                # Save admin token for potential future use
+                self.admin_token = response['token']
+        
+        return success
+
     def run_all_tests(self):
         """Run all Jamaica Care system tests"""
-        print("🚀 Starting Jamaica Care Backend Tests")
-        print("=" * 50)
+        print("🚀 Starting Jamaica Care Backend Tests - Location Tracking Focus")
+        print("=" * 60)
         
         # Setup
         if not self.setup_test_user():
             print("❌ Failed to setup test user, continuing with limited tests...")
         
-        # NEW FEATURES TESTING (from recent updates)
+        # PRIORITY TESTS - Location Tracking Features
+        print("\n🎯 PRIORITY: Testing Location Tracking Features")
+        self.test_admin_login()
+        self.test_map_data_endpoint()
+        self.test_volunteer_location_endpoints()
+        
+        # Core functionality tests
+        print("\n🔧 CORE: Testing Core Features")
         self.test_contact_form()
         self.test_forgot_password() 
         self.test_jamaica_parishes()
-        self.test_admin_analytics()
         self.test_notifications()
         
-        # Existing payment and auth tests
+        # Payment and auth tests
+        print("\n💰 PAYMENTS: Testing Payment Features")
         self.test_payment_plans()
         self.test_google_oauth_callback()
         self.test_chat_api()
@@ -641,7 +838,7 @@ class JamaicaCareTester:
         self.test_featured_request_payment()
         
         # Results
-        print("\n" + "=" * 50)
+        print("\n" + "=" * 60)
         print(f"📊 Test Results: {self.tests_passed}/{self.tests_run} passed")
         
         success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0

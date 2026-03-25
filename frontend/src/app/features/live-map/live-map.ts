@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { interval, Subscription } from 'rxjs';
+import { LocationService, VolunteerLocation } from '../../services/location.service';
+import { AuthService } from '../../services/auth.service';
 
 declare var google: any;
 
@@ -43,9 +45,14 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
+  public locationService = inject(LocationService);
+  public authService = inject(AuthService);
   private refreshSubscription?: Subscription;
+  private liveVolunteerSubscription?: Subscription;
+  private wsSubscription?: Subscription;
   private map: any;
   private markers: any[] = [];
+  private liveVolunteerMarkers: Map<string, any> = new Map();
   private infoWindow: any;
 
   // Expose Math to template
@@ -53,6 +60,7 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
 
   users: MapUser[] = [];
   requests: MapRequest[] = [];
+  liveVolunteers: VolunteerLocation[] = [];
   loading = true;
   error = '';
   lastUpdated = new Date();
@@ -60,7 +68,13 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
   filterParish = '';
   showVolunteersOnly = false;
   showRequestsOnly = false;
+  showLiveVolunteers = true;
   mapLoaded = false;
+  
+  // Location tracking
+  isVolunteer = false;
+  isTrackingLocation = false;
+  locationError = '';
 
   // Jamaica center coordinates
   jamaicaCenter = { lat: 18.1096, lng: -77.2975 };
@@ -84,9 +98,29 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
   ];
 
   ngOnInit() {
+    // Check if user is a volunteer or admin
+    const user = this.authService.user;
+    this.isVolunteer = user?.role === 'volunteer' || user?.role === 'admin';
+    console.log('User role:', user?.role, 'isVolunteer:', this.isVolunteer);
+    
+    // Subscribe to tracking status
+    this.locationService.isTracking$.subscribe(isTracking => {
+      this.isTrackingLocation = isTracking;
+      this.cdr.detectChanges();
+    });
+    
+    // Subscribe to live volunteers
+    this.liveVolunteerSubscription = this.locationService.liveVolunteers$.subscribe(volunteers => {
+      this.liveVolunteers = volunteers;
+      if (this.mapLoaded) {
+        this.updateLiveVolunteerMarkers();
+      }
+    });
+    
     this.loadGoogleMapsScript();
     this.loadMapData();
-    // Refresh every 30 seconds
+    
+    // Refresh map data every 30 seconds
     this.refreshSubscription = interval(30000).subscribe(() => {
       this.loadMapData();
     });
@@ -98,6 +132,8 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy() {
     this.refreshSubscription?.unsubscribe();
+    this.liveVolunteerSubscription?.unsubscribe();
+    this.wsSubscription?.unsubscribe();
   }
 
   loadGoogleMapsScript() {
@@ -212,11 +248,13 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
       next: (data) => {
         this.users = data.users || [];
         this.requests = data.requests || [];
+        this.liveVolunteers = data.live_volunteers || [];
         this.lastUpdated = new Date();
         this.loading = false;
         
         if (this.mapLoaded) {
           this.updateMapMarkers();
+          this.updateLiveVolunteerMarkers();
         }
       },
       error: (err) => {
@@ -330,6 +368,7 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
 
   onFilterChange() {
     this.updateMapMarkers();
+    this.updateLiveVolunteerMarkers();
   }
 
   selectItem(item: any, type: 'user' | 'request') {
@@ -351,10 +390,152 @@ export class LiveMapComponent implements OnInit, OnDestroy, AfterViewInit {
     return this.requests.filter(r => r.status === 'pending' || r.status === 'accepted').length;
   }
 
+  getLiveVolunteerCount(): number {
+    return this.liveVolunteers.length;
+  }
+
   centerOnJamaica() {
     if (this.map) {
       this.map.setCenter(this.jamaicaCenter);
       this.map.setZoom(9);
+    }
+  }
+
+  // ============== Live Volunteer Location Methods ==============
+
+  updateLiveVolunteerMarkers() {
+    if (!this.map || !google || !this.showLiveVolunteers) return;
+
+    // Remove markers for volunteers no longer active
+    const currentIds = new Set(this.liveVolunteers.map(v => v.id));
+    this.liveVolunteerMarkers.forEach((marker, id) => {
+      if (!currentIds.has(id)) {
+        marker.setMap(null);
+        this.liveVolunteerMarkers.delete(id);
+      }
+    });
+
+    // Update or create markers for live volunteers
+    this.liveVolunteers.forEach(volunteer => {
+      const existingMarker = this.liveVolunteerMarkers.get(volunteer.id);
+      
+      if (existingMarker) {
+        // Update existing marker position
+        existingMarker.setPosition({ lat: volunteer.latitude, lng: volunteer.longitude });
+      } else {
+        // Create new pulsing marker for live volunteer
+        const marker = new google.maps.Marker({
+          position: { lat: volunteer.latitude, lng: volunteer.longitude },
+          map: this.map,
+          title: `${volunteer.name} (Live)`,
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 12,
+            fillColor: '#00c853',
+            fillOpacity: 0.9,
+            strokeColor: '#ffffff',
+            strokeWeight: 3
+          },
+          animation: google.maps.Animation.BOUNCE,
+          zIndex: 1000 // Ensure live markers are on top
+        });
+
+        // Stop bouncing after 2 seconds, keep it visible
+        setTimeout(() => {
+          marker.setAnimation(null);
+        }, 2000);
+
+        marker.addListener('click', () => {
+          this.infoWindow.setContent(`
+            <div style="padding: 10px; min-width: 200px;">
+              <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                <div style="width: 12px; height: 12px; background: #00c853; border-radius: 50%; margin-right: 8px; animation: pulse 1.5s infinite;"></div>
+                <strong style="color: #00c853;">LIVE</strong>
+              </div>
+              <h4 style="margin: 0 0 8px 0; color: #1976d2;">
+                ${volunteer.name} ${volunteer.is_verified ? '✓' : ''}
+              </h4>
+              <p style="margin: 0; font-size: 12px; color: #666;">
+                <strong>Status:</strong> Active & Sharing Location<br>
+                ${volunteer.parish ? `<strong>Parish:</strong> ${volunteer.parish.replace('_', ' ')}<br>` : ''}
+                ${volunteer.accuracy ? `<strong>Accuracy:</strong> ±${Math.round(volunteer.accuracy)}m<br>` : ''}
+                <strong>Updated:</strong> ${this.formatTimeAgo(volunteer.last_updated)}
+              </p>
+            </div>
+            <style>
+              @keyframes pulse {
+                0% { opacity: 1; transform: scale(1); }
+                50% { opacity: 0.5; transform: scale(1.2); }
+                100% { opacity: 1; transform: scale(1); }
+              }
+            </style>
+          `);
+          this.infoWindow.open(this.map, marker);
+        });
+
+        this.liveVolunteerMarkers.set(volunteer.id, marker);
+      }
+    });
+  }
+
+  formatTimeAgo(dateString?: string): string {
+    if (!dateString) return 'Just now';
+    
+    const date = new Date(dateString);
+    const now = new Date();
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    if (seconds < 60) return 'Just now';
+    if (seconds < 120) return '1 minute ago';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
+    return `${Math.floor(seconds / 3600)} hours ago`;
+  }
+
+  toggleLocationSharing() {
+    if (this.isTrackingLocation) {
+      this.locationService.stopTracking();
+      this.locationError = '';
+    } else {
+      this.locationService.startTracking()
+        .then(() => {
+          this.locationError = '';
+          // Center map on user's location
+          this.locationService.currentLocation$.subscribe(pos => {
+            if (pos && this.map) {
+              this.map.setCenter({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude
+              });
+              this.map.setZoom(14);
+            }
+          });
+        })
+        .catch((error: any) => {
+          this.ngZone.run(() => {
+            if (error.code === 1) {
+              this.locationError = 'Location permission denied. Please enable location access.';
+            } else if (error.code === 2) {
+              this.locationError = 'Unable to determine your location. Please try again.';
+            } else if (error.code === 3) {
+              this.locationError = 'Location request timed out. Please try again.';
+            } else {
+              this.locationError = 'Failed to get location. Please try again.';
+            }
+            this.cdr.detectChanges();
+          });
+        });
+    }
+  }
+
+  toggleLiveVolunteersView() {
+    this.showLiveVolunteers = !this.showLiveVolunteers;
+    
+    if (this.showLiveVolunteers) {
+      this.updateLiveVolunteerMarkers();
+    } else {
+      // Hide all live volunteer markers
+      this.liveVolunteerMarkers.forEach(marker => marker.setMap(null));
+      this.liveVolunteerMarkers.clear();
     }
   }
 }

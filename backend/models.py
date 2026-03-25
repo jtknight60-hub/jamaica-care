@@ -203,3 +203,18 @@ BADGES = {
 
 # Level thresholds
 LEVEL_THRESHOLDS = [0, 100, 250, 500, 800, 1200, 1700, 2300, 3000, 4000, 5000]
+
+# Volunteer Location Tracking Model
+class VolunteerLocation(Base):
+    __tablename__ = 'volunteer_locations'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id'), nullable=False, index=True)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    accuracy = Column(Float, nullable=True)  # GPS accuracy in meters
+    is_active = Column(Boolean, default=True)  # Whether volunteer is currently sharing location
+    last_updated = Column(DateTime, default=utc_now, onupdate=utc_now)
+    created_at = Column(DateTime, default=utc_now)
+    
+    user = relationship('User', backref='location_history')

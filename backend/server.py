@@ -28,7 +28,7 @@ from database import get_db, engine
 from models import (
     Base, User, Request as HelpRequest, Offer, ChatMessage,
     Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
-    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS
+    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation
 )
 from email_service import (
     send_welcome_email,
@@ -2200,6 +2200,23 @@ async def get_map_data(current_user: User = Depends(get_current_user), db: Async
     )
     requests = requests_result.scalars().all()
     
+    # Get active volunteer locations (updated in last 5 minutes)
+    five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
+    
+    try:
+        locations_result = await db.execute(
+            select(VolunteerLocation)
+            .options(selectinload(VolunteerLocation.user))
+            .where(
+                VolunteerLocation.is_active == True,
+                VolunteerLocation.last_updated >= five_minutes_ago
+            )
+        )
+        active_locations = locations_result.scalars().all()
+    except Exception as e:
+        print(f"Error fetching volunteer locations: {e}")
+        active_locations = []
+    
     return {
         "users": [
             {
@@ -2226,7 +2243,186 @@ async def get_map_data(current_user: User = Depends(get_current_user), db: Async
                 "is_featured": r.is_featured
             }
             for r in requests
+        ],
+        "live_volunteers": [
+            {
+                "id": loc.user.id,
+                "name": loc.user.name,
+                "latitude": loc.latitude,
+                "longitude": loc.longitude,
+                "accuracy": loc.accuracy,
+                "is_verified": loc.user.is_verified if loc.user else False,
+                "avatar_url": loc.user.avatar_url if loc.user else None,
+                "last_updated": loc.last_updated.isoformat() if loc.last_updated else None
+            }
+            for loc in active_locations if loc.user
         ]
+    }
+
+# ============== VOLUNTEER LOCATION TRACKING ==============
+
+class LocationUpdate(BaseModel):
+    latitude: float
+    longitude: float
+    accuracy: Optional[float] = None
+
+class LocationToggle(BaseModel):
+    is_active: bool
+
+@app.post("/api/volunteer/location")
+async def update_volunteer_location(
+    data: LocationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update volunteer's real-time location"""
+    
+    if current_user.role != 'volunteer' and current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Only volunteers can share location")
+    
+    # Check if volunteer has an existing active location record
+    result = await db.execute(
+        select(VolunteerLocation).where(
+            VolunteerLocation.user_id == current_user.id,
+            VolunteerLocation.is_active == True
+        )
+    )
+    existing_location = result.scalar_one_or_none()
+    
+    if existing_location:
+        # Update existing location
+        existing_location.latitude = data.latitude
+        existing_location.longitude = data.longitude
+        existing_location.accuracy = data.accuracy
+        existing_location.last_updated = datetime.utcnow()
+    else:
+        # Create new location record
+        new_location = VolunteerLocation(
+            user_id=current_user.id,
+            latitude=data.latitude,
+            longitude=data.longitude,
+            accuracy=data.accuracy,
+            is_active=True
+        )
+        db.add(new_location)
+    
+    # Also update user's primary location
+    current_user.latitude = data.latitude
+    current_user.longitude = data.longitude
+    
+    await db.commit()
+    
+    # Broadcast location update to all connected clients
+    await manager.broadcast({
+        "type": "volunteer_location_update",
+        "data": {
+            "volunteer_id": current_user.id,
+            "name": current_user.name,
+            "latitude": data.latitude,
+            "longitude": data.longitude,
+            "accuracy": data.accuracy,
+            "is_verified": current_user.is_verified,
+            "avatar_url": current_user.avatar_url
+        }
+    })
+    
+    return {"success": True, "message": "Location updated"}
+
+@app.post("/api/volunteer/location/toggle")
+async def toggle_location_sharing(
+    data: LocationToggle,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Toggle location sharing on/off"""
+    
+    if current_user.role != 'volunteer' and current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Only volunteers can toggle location sharing")
+    
+    # Find existing location record
+    result = await db.execute(
+        select(VolunteerLocation).where(
+            VolunteerLocation.user_id == current_user.id
+        ).order_by(VolunteerLocation.created_at.desc())
+    )
+    location = result.scalar_one_or_none()
+    
+    if location:
+        location.is_active = data.is_active
+        await db.commit()
+    
+    # If turning off, broadcast removal
+    if not data.is_active:
+        await manager.broadcast({
+            "type": "volunteer_location_removed",
+            "data": {
+                "volunteer_id": current_user.id
+            }
+        })
+    
+    return {"success": True, "is_active": data.is_active}
+
+@app.get("/api/volunteer/location/status")
+async def get_location_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current location sharing status"""
+    
+    result = await db.execute(
+        select(VolunteerLocation).where(
+            VolunteerLocation.user_id == current_user.id,
+            VolunteerLocation.is_active == True
+        )
+    )
+    location = result.scalar_one_or_none()
+    
+    return {
+        "is_sharing": location is not None,
+        "latitude": location.latitude if location else None,
+        "longitude": location.longitude if location else None,
+        "last_updated": location.last_updated.isoformat() if location and location.last_updated else None
+    }
+
+@app.get("/api/map/live-volunteers")
+async def get_live_volunteers(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all currently active volunteer locations"""
+    
+    five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
+    
+    try:
+        result = await db.execute(
+            select(VolunteerLocation)
+            .options(selectinload(VolunteerLocation.user))
+            .where(
+                VolunteerLocation.is_active == True,
+                VolunteerLocation.last_updated >= five_minutes_ago
+            )
+        )
+        locations = result.scalars().all()
+    except Exception as e:
+        print(f"Error fetching live volunteers: {e}")
+        locations = []
+    
+    return {
+        "volunteers": [
+            {
+                "id": loc.user.id,
+                "name": loc.user.name,
+                "latitude": loc.latitude,
+                "longitude": loc.longitude,
+                "accuracy": loc.accuracy,
+                "is_verified": loc.user.is_verified if loc.user else False,
+                "avatar_url": loc.user.avatar_url if loc.user else None,
+                "parish": loc.user.parish if loc.user else None,
+                "last_updated": loc.last_updated.isoformat() if loc.last_updated else None
+            }
+            for loc in locations if loc.user
+        ],
+        "count": len(locations)
     }
 
 # ============== VOLUNTEER TRAINING ==============
