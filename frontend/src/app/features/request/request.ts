@@ -19,6 +19,7 @@ import { OfferService } from '../../services/offer.service';
 export class RequestsComponent implements OnInit {
   requests: any[] = [];
   isLoading = true;
+  isDeleting = false;
   private isVerifyingUser = false;
   form = {
     title: '',
@@ -112,16 +113,22 @@ export class RequestsComponent implements OnInit {
   }
 
   deleteRequest(request: any): void {
+    if (this.isDeleting) return; // Prevent double clicks
+    
     if (!confirm('Delete this request?')) {
       return;
     }
+    
+    this.isDeleting = true;
     this.helpRequestService.deleteRequest(request.id).subscribe({
       next: () => {
         this.requests = this.requests.filter((item) => item.id !== request.id);
-        if (this.requests.length === 0) {
-          this.isLoading = false;
-        }
+        this.isDeleting = false;
       },
+      error: () => {
+        this.isDeleting = false;
+        alert('Failed to delete request. Please try again.');
+      }
     });
   }
 }

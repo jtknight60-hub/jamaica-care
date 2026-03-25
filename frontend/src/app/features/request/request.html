@@ -47,7 +47,8 @@
               <td>{{ req.description }}</td>
               <td>{{ req.status }}</td>
               <td *ngIf="isUser">
-                <button class="btn btn-sm btn-outline-danger" (click)="deleteRequest(req)">
+                <button class="btn btn-sm btn-outline-danger" (click)="deleteRequest(req)" [disabled]="isDeleting">
+                  <span *ngIf="isDeleting" class="spinner-border spinner-border-sm me-1"></span>
                   Delete
                 </button>
               </td>

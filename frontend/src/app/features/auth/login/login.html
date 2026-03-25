@@ -4,11 +4,17 @@
       <h2 class="section-title text-center">Welcome back</h2>
       <p class="muted text-center">Sign in to manage requests and volunteer responses.</p>
 
+      <!-- Error Message - Moved to top for visibility -->
+      <div *ngIf="errorMessage" class="alert alert-danger mb-3" data-testid="error-message">
+        <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage }}
+      </div>
+
       <!-- Google Login Button -->
       <button 
         type="button" 
         class="btn btn-google w-100 mb-3"
         (click)="loginWithGoogle()"
+        [disabled]="isSubmitting"
         data-testid="google-login-btn">
         <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -32,6 +38,7 @@
             [(ngModel)]="credentials.email"
             name="email"
             required
+            [class.is-invalid]="errorMessage"
             data-testid="email-input"
           />
         </div>
@@ -44,19 +51,17 @@
             [(ngModel)]="credentials.password"
             name="password"
             required
+            [class.is-invalid]="errorMessage"
             data-testid="password-input"
           />
         </div>
 
         <button type="submit" class="btn btn-primary w-100" [disabled]="isSubmitting" data-testid="login-submit-btn">
+          <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status"></span>
           {{ isSubmitting ? 'Signing in...' : 'Login' }}
         </button>
         <div class="text-center mt-2">
           <a routerLink="/forgot-password">Forgot password?</a>
-        </div>
-
-        <div *ngIf="errorMessage" class="alert alert-danger mt-3" data-testid="error-message">
-          {{ errorMessage }}
         </div>
       </form>
 

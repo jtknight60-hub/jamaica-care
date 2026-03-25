@@ -2422,6 +2422,46 @@ async def get_location_status(
         "last_updated": location.last_updated.isoformat() if location and location.last_updated else None
     }
 
+
+@app.post("/api/user/location")
+async def update_user_location(
+    data: LocationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update user's real-time location for sharing with volunteers"""
+    
+    # Update user's primary location
+    current_user.latitude = data.latitude
+    current_user.longitude = data.longitude
+    
+    await db.commit()
+    
+    # Broadcast location update to volunteers who have accepted this user's requests
+    result = await db.execute(
+        select(Offer).where(
+            Offer.status == 'accepted'
+        ).options(selectinload(Offer.request))
+    )
+    offers = result.scalars().all()
+    
+    # Find volunteers who accepted this user's requests
+    for offer in offers:
+        if offer.request and offer.request.user_id == current_user.id:
+            await manager.send_to_user(offer.user_id, {
+                "type": "user_location_update",
+                "data": {
+                    "user_id": current_user.id,
+                    "name": current_user.name,
+                    "latitude": data.latitude,
+                    "longitude": data.longitude,
+                    "avatar_url": current_user.avatar_url
+                }
+            })
+    
+    return {"success": True, "message": "Location updated"}
+
+
 @app.get("/api/map/live-volunteers")
 async def get_live_volunteers(
     current_user: User = Depends(get_current_user),

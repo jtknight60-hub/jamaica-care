@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { finalize, timeout } from 'rxjs/operators';
+import { finalize, timeout, catchError } from 'rxjs/operators';
+import { throwError } from 'rxjs';
 
 import { AuthService } from '../../../services/auth.service';
 
@@ -25,17 +26,43 @@ export class LoginComponent {
   constructor(
     private authService: AuthService,
     private router: Router,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   login() {
     this.errorMessage = '';
+    
+    if (!this.credentials.email || !this.credentials.password) {
+      this.errorMessage = 'Please enter both email and password.';
+      return;
+    }
+    
     this.isSubmitting = true;
     this.authService
       .login(this.credentials)
       .pipe(
         timeout(15000),
+        catchError((err) => {
+          this.isSubmitting = false;
+          
+          if (err?.name === 'TimeoutError') {
+            this.errorMessage = 'Login is taking too long. Please check the server and try again.';
+          } else if (err.status === 404) {
+            this.errorMessage = 'User not found. Please check your email address.';
+          } else if (err.status === 401) {
+            this.errorMessage = 'Invalid email or password.';
+          } else if (err.status === 422) {
+            this.errorMessage = 'Please enter a valid email and password.';
+          } else {
+            this.errorMessage = err.error?.message || err.error?.detail || 'Login failed. Please try again.';
+          }
+          
+          this.cdr.detectChanges();
+          return throwError(() => err);
+        }),
         finalize(() => {
           this.isSubmitting = false;
+          this.cdr.detectChanges();
         }),
       )
       .subscribe({
@@ -50,13 +77,8 @@ export class LoginComponent {
             this.router.navigate(['/user-dashboard']);
           }
         },
-        error: (err) => {
-          if (err?.name === 'TimeoutError') {
-            this.errorMessage =
-              'Login is taking too long. Please check the server and try again.';
-            return;
-          }
-          this.errorMessage = err.error?.message || err.error?.detail || 'Login failed';
+        error: () => {
+          // Error already handled in catchError
         },
       });
   }

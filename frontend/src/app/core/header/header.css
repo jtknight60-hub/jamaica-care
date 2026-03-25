@@ -43,8 +43,9 @@
 .site-header .nav-link {
   color: rgba(255, 255, 255, 0.9) !important;
   font-weight: 600;
-  padding: 0.5rem 1rem !important;
+  padding: 0.5rem 0.75rem !important;
   white-space: nowrap;
+  font-size: 0.9rem;
 }
 
 .site-header .nav-link:hover {
@@ -70,8 +71,8 @@
 }
 
 .nav-search {
-  min-width: 180px;
-  max-width: 220px;
+  width: 160px;
+  background-color: #f8fafc;
 }
 
 .navbar-toggler {
@@ -126,5 +127,16 @@
   
   .site-header .nav-link {
     padding: 0.75rem 0 !important;
+  }
+}
+
+/* Ensure proper spacing on larger screens */
+@media (min-width: 992px) {
+  .navbar-nav.gap-lg-1 > .nav-item {
+    margin-right: 0.25rem;
+  }
+  
+  .navbar-nav.gap-lg-2 > .nav-item {
+    margin-right: 0.5rem;
   }
 }

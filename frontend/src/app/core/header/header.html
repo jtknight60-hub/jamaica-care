@@ -1,5 +1,5 @@
 <nav class="navbar navbar-expand-lg site-header shadow-sm">
-  <div class="container">
+  <div class="container-fluid px-3 px-lg-4">
     <a class="navbar-brand d-flex align-items-center" routerLink="/home">
       <span class="brand-mark">
         <img src="/assets/jamaica-heart.svg" alt="Jamaica Care" />
@@ -20,7 +20,7 @@
     </button>
 
     <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav me-auto align-items-lg-center gap-lg-2">
+      <ul class="navbar-nav me-auto align-items-lg-center gap-lg-1">
         <li class="nav-item"><a class="nav-link" routerLink="/home">Home</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/about">About</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/contact">Contact</a></li>
@@ -37,26 +37,12 @@
         </li>
       </ul>
 
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
-        <!-- Pricing Link -->
-        <li class="nav-item">
-          <a class="nav-link fw-semibold" routerLink="/pricing" data-testid="nav-pricing">
-            <i class="fas fa-crown me-1"></i>Pricing
-          </a>
-        </li>
-        
-        <!-- Donate Link -->
-        <li class="nav-item">
-          <a class="nav-link fw-semibold" routerLink="/donate" data-testid="nav-donate">
-            <i class="fas fa-heart me-1"></i>Donate
-          </a>
-        </li>
-
-        <li class="nav-item position-relative d-none d-lg-block">
+      <ul class="navbar-nav align-items-lg-center gap-lg-2">
+        <!-- Search Bar - Always visible -->
+        <li class="nav-item d-none d-lg-block">
           <form class="d-flex" (ngSubmit)="onSearch()" autocomplete="off">
             <input
               class="form-control form-control-sm rounded-pill px-3 nav-search shadow-sm border-0"
-              style="background-color: #f8fafc;"
               type="search"
               placeholder="Search..."
               [(ngModel)]="searchTerm"
@@ -75,6 +61,20 @@
               {{ result.label }}
             </button>
           </div>
+        </li>
+        
+        <!-- Pricing Link -->
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" routerLink="/pricing" data-testid="nav-pricing">
+            <i class="fas fa-crown me-1"></i>Pricing
+          </a>
+        </li>
+        
+        <!-- Donate Link -->
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" routerLink="/donate" data-testid="nav-donate">
+            <i class="fas fa-heart me-1"></i>Donate
+          </a>
         </li>
 
         <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">
@@ -123,10 +123,6 @@
             <li><a class="dropdown-item py-2" routerLink="/profile">Profile Settings</a></li>
             <li><button class="dropdown-item py-2 text-danger fw-medium" (click)="logout()">Sign Out</button></li>
           </ul>
-        </li>
-
-        <li *ngIf="isUser() || isVolunteer()" class="nav-item ms-lg-2 mt-2 mt-lg-0 mb-2 mb-lg-0">
-          <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/map">Find Help</a>
         </li>
       </ul>
     </div>
