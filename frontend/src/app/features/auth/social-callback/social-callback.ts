@@ -58,6 +58,15 @@ export class SocialCallbackComponent implements OnInit {
       sessionId = urlParams.get('session_id');
     }
     
+    // Check sessionStorage (preserved from main.ts before Angular routing)
+    if (!sessionId) {
+      sessionId = sessionStorage.getItem('emergent_session_id');
+      if (sessionId) {
+        console.log('Retrieved session_id from sessionStorage:', sessionId);
+        sessionStorage.removeItem('emergent_session_id'); // Clear after use
+      }
+    }
+    
     // Check route fragment (Angular might parse it)
     if (!sessionId) {
       this.route.fragment.subscribe(fragment => {

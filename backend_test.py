@@ -804,20 +804,72 @@ class JamaicaCareTester:
         
         return success
 
+    def test_volunteer_my_requests_endpoint(self):
+        """Test volunteer my-requests endpoint"""
+        print("\n🔍 Testing Volunteer My Requests Endpoint...")
+        
+        success, response = self.run_api_test(
+            "Get Volunteer My Requests",
+            "GET",
+            "volunteer/my-requests",
+            200
+        )
+        
+        if success:
+            if isinstance(response, list):
+                return self.log_result("Volunteer My Requests API", True, f"Returned {len(response)} requests")
+            else:
+                return self.log_result("Volunteer My Requests API", False, "Response is not a list")
+        else:
+            return self.log_result("Volunteer My Requests API", False, "API call failed")
+
+    def test_offers_complete_endpoint(self):
+        """Test offers complete endpoint"""
+        print("\n🔍 Testing Offers Complete Endpoint...")
+        
+        # First get existing offers to find a valid offer_id
+        success, offers_data = self.run_api_test(
+            "Get Offers (to find offer_id)",
+            "GET", 
+            "offers",
+            200
+        )
+        
+        if success and offers_data and len(offers_data) > 0:
+            # Try to complete the first offer
+            offer_id = offers_data[0].get('id')
+            if offer_id:
+                success, response = self.run_api_test(
+                    f"Complete Offer {offer_id}",
+                    "POST",
+                    f"offers/{offer_id}/complete",
+                    200
+                )
+                return self.log_result("Offers Complete API", success, f"Tested with offer ID: {offer_id}")
+        
+        # If no offers exist, test with dummy ID to check endpoint structure
+        success, response = self.run_api_test(
+            "Complete Offer (dummy ID)",
+            "POST", 
+            "offers/dummy-offer-id/complete",
+            404  # Expected 404 for non-existent offer
+        )
+        return self.log_result("Offers Complete API Structure", success, "Endpoint exists and returns proper 404")
+
     def run_all_tests(self):
         """Run all Jamaica Care system tests"""
-        print("🚀 Starting Jamaica Care Backend Tests - Location Tracking Focus")
+        print("🚀 Starting Jamaica Care Backend Tests - Jamaica Care Platform Updates")
         print("=" * 60)
         
         # Setup
         if not self.setup_test_user():
             print("❌ Failed to setup test user, continuing with limited tests...")
         
-        # PRIORITY TESTS - Location Tracking Features
-        print("\n🎯 PRIORITY: Testing Location Tracking Features")
+        # PRIORITY TESTS - New Features to Test
+        print("\n🎯 PRIORITY: Testing New Jamaica Care Features")
         self.test_admin_login()
-        self.test_map_data_endpoint()
-        self.test_volunteer_location_endpoints()
+        self.test_volunteer_my_requests_endpoint()
+        self.test_offers_complete_endpoint()
         
         # Core functionality tests
         print("\n🔧 CORE: Testing Core Features")

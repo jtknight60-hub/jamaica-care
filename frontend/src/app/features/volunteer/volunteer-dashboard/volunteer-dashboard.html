@@ -1,16 +1,20 @@
-<section class="page-shell">
+<section class="page-shell volunteer-dashboard">
   <div class="container">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-      <h2 class="section-title mb-0">Volunteer Dashboard</h2>
-      <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+      <h2 class="section-title mb-0">
+        <i class="fas fa-hands-helping me-2 text-success"></i>Volunteer Dashboard
+      </h2>
+      <div class="d-flex gap-2 align-items-center flex-wrap">
+        <a routerLink="/profile" class="btn btn-outline-primary btn-sm" data-testid="profile-btn">
+          <i class="fas fa-user me-1"></i>Profile
+        </a>
         <a routerLink="/volunteer-training" class="btn btn-success btn-sm" data-testid="training-btn">
           <i class="fas fa-graduation-cap me-1"></i>
           {{ user?.is_verified ? 'View Certificate' : 'Get Verified' }}
         </a>
-        <span *ngIf="user?.is_verified" class="badge bg-warning">
+        <span *ngIf="user?.is_verified" class="badge bg-warning text-dark">
           <i class="fas fa-check-circle me-1"></i>Verified
         </span>
-        <span *ngIf="activeRequest" class="badge bg-success">Tracking Active Request</span>
       </div>
     </div>
 
@@ -21,29 +25,141 @@
       <a routerLink="/volunteer-training" class="alert-link ms-2">Start Training →</a>
     </div>
 
-    <div class="panel">
-      <h4 class="mb-3">Open Requests</h4>
-      <div *ngIf="requests.length === 0" class="muted">No requests available right now.</div>
-      <div class="row g-3" *ngIf="requests.length > 0">
-        <div class="col-md-6" *ngFor="let req of requests">
-          <div class="border rounded p-3 h-100">
-            <div class="d-flex justify-content-between align-items-start mb-2">
+    <!-- Stats Summary -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-card bg-primary text-white">
+          <i class="fas fa-clipboard-list"></i>
+          <span class="stat-value">{{ requests.length }}</span>
+          <span class="stat-label">Available</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card bg-success text-white">
+          <i class="fas fa-check-circle"></i>
+          <span class="stat-value">{{ myAcceptedRequests.length }}</span>
+          <span class="stat-label">Accepted</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card bg-warning text-dark">
+          <i class="fas fa-star"></i>
+          <span class="stat-value">{{ getUserPoints() }}</span>
+          <span class="stat-label">Points</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card bg-info text-white">
+          <i class="fas fa-trophy"></i>
+          <span class="stat-value">{{ getUserLevel() }}</span>
+          <span class="stat-label">Level</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Accepted Requests -->
+    <div class="panel mb-4" *ngIf="myAcceptedRequests.length > 0">
+      <h4 class="mb-3">
+        <i class="fas fa-tasks me-2 text-success"></i>My Accepted Requests
+      </h4>
+      <div class="row g-3">
+        <div class="col-md-6" *ngFor="let req of myAcceptedRequests">
+          <div class="request-card accepted">
+            <div class="request-header">
               <h5 class="mb-0">{{ req.title }}</h5>
-              <span class="badge bg-warning" *ngIf="req.is_featured">
+              <span class="badge bg-success">
+                <i class="fas fa-check me-1"></i>Accepted
+              </span>
+            </div>
+            <p class="request-description">{{ req.description }}</p>
+            <div class="request-meta">
+              <span><i class="fas fa-map-marker-alt me-1"></i>{{ req.parish ? (req.parish | titlecase) : 'Not specified' }}</span>
+              <span><i class="fas fa-user me-1"></i>{{ req.user_name || 'User' }}</span>
+            </div>
+            <div class="request-actions">
+              <button class="btn btn-success btn-sm" (click)="completeRequest(req)" data-testid="complete-request-btn">
+                <i class="fas fa-check-double me-1"></i>Mark Complete
+              </button>
+              <button class="btn btn-outline-primary btn-sm" (click)="contactUser(req)" data-testid="contact-user-btn">
+                <i class="fas fa-comment me-1"></i>Contact
+              </button>
+              <button class="btn btn-outline-danger btn-sm" (click)="cancelAcceptance(req)" data-testid="cancel-acceptance-btn">
+                <i class="fas fa-times me-1"></i>Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Available Requests -->
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">
+          <i class="fas fa-clipboard-list me-2 text-primary"></i>Open Requests
+        </h4>
+        <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="filterParish" (ngModelChange)="filterRequests()">
+          <option value="">All Parishes</option>
+          <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
+        </select>
+      </div>
+      
+      <div *ngIf="filteredRequests.length === 0" class="text-center py-5">
+        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+        <p class="text-muted">No requests available in {{ filterParish ? 'this parish' : 'your area' }} right now.</p>
+      </div>
+      
+      <div class="row g-3" *ngIf="filteredRequests.length > 0">
+        <div class="col-md-6" *ngFor="let req of filteredRequests">
+          <div class="request-card" [class.featured]="req.is_featured">
+            <div class="request-header">
+              <h5 class="mb-0">{{ req.title }}</h5>
+              <span class="badge bg-warning text-dark" *ngIf="req.is_featured">
                 <i class="fas fa-star me-1"></i>Featured
               </span>
             </div>
-            <p class="muted">{{ req.description }}</p>
-            <p class="small mb-2">
-              <i class="fas fa-map-marker-alt text-primary me-1"></i>
-              {{ req.parish ? (req.parish | titlecase) : 'Location not specified' }}
+            <p class="request-description">{{ req.description }}</p>
+            <div class="request-meta">
+              <span><i class="fas fa-map-marker-alt me-1"></i>{{ req.parish ? (req.parish | titlecase) : 'Not specified' }}</span>
+              <span *ngIf="req.budget"><i class="fas fa-dollar-sign me-1"></i>{{ req.budget | currency:'JMD' }}</span>
+            </div>
+            <p class="request-status small text-muted mb-2">
+              <i class="fas fa-clock me-1"></i>Posted {{ formatTimeAgo(req.created_at) }}
             </p>
-            <p class="small">Status: {{ req.status }}</p>
-            <button class="btn btn-success btn-sm" (click)="acceptRequest(req)" [disabled]="!user?.is_verified">
-              {{ user?.is_verified ? 'Accept' : 'Get Verified First' }}
-            </button>
+            <div class="request-actions">
+              <button 
+                class="btn btn-success" 
+                (click)="acceptRequest(req)" 
+                [disabled]="!user?.is_verified || isAccepting"
+                data-testid="accept-request-btn">
+                <span *ngIf="isAccepting && acceptingRequestId === req.id">
+                  <i class="fas fa-spinner fa-spin me-1"></i>Accepting...
+                </span>
+                <span *ngIf="!isAccepting || acceptingRequestId !== req.id">
+                  <i class="fas fa-hand-holding-heart me-1"></i>
+                  {{ user?.is_verified ? 'Accept & Help' : 'Get Verified First' }}
+                </span>
+              </button>
+              <button class="btn btn-outline-secondary btn-sm" (click)="viewDetails(req)" data-testid="view-details-btn">
+                <i class="fas fa-info-circle me-1"></i>Details
+              </button>
+            </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Active Tracking Indicator -->
+    <div class="tracking-indicator" *ngIf="activeRequest">
+      <div class="tracking-content">
+        <div class="tracking-pulse"></div>
+        <div class="tracking-info">
+          <strong>Tracking Active</strong>
+          <span>Helping: {{ activeRequest.title }}</span>
+        </div>
+        <button class="btn btn-sm btn-outline-light" (click)="stopTracking()">
+          <i class="fas fa-stop me-1"></i>Stop
+        </button>
       </div>
     </div>
   </div>

@@ -1,19 +1,30 @@
-<section class="page-shell">
-  <div class="container" style="max-width: 720px">
-    <div class="panel">
-      <h2 class="section-title">Contact Us</h2>
-      <p class="muted">We respond within 1-2 business days.</p>
+<section class="contact-page">
+  <!-- Background Image -->
+  <div class="contact-bg-overlay"></div>
+  
+  <div class="container contact-container" style="max-width: 720px">
+    <div class="panel contact-panel">
+      <div class="contact-header">
+        <h2 class="section-title">Contact Us</h2>
+        <p class="contact-subtitle">We're here to help Jamaica's community. Reach out anytime!</p>
+        <p class="muted">We respond within 1-2 business days.</p>
+      </div>
 
       <div *ngIf="submitted" class="alert alert-success">
+        <i class="fas fa-check-circle me-2"></i>
         Message sent successfully. We'll get back to you soon.
       </div>
 
-      <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+      <div *ngIf="errorMessage" class="alert alert-danger">
+        <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage }}
+      </div>
 
-      <form (ngSubmit)="onSubmit()" #contactForm="ngForm">
+      <form (ngSubmit)="onSubmit()" #contactForm="ngForm" class="contact-form">
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label class="form-label" for="name">Name</label>
+            <label class="form-label" for="name">
+              <i class="fas fa-user me-1 text-primary"></i>Name
+            </label>
             <input
               type="text"
               id="name"
@@ -21,11 +32,14 @@
               [(ngModel)]="contact.name"
               required
               class="form-control"
+              placeholder="Your full name"
             />
           </div>
 
           <div class="col-md-6 mb-3">
-            <label class="form-label" for="email">Email</label>
+            <label class="form-label" for="email">
+              <i class="fas fa-envelope me-1 text-primary"></i>Email
+            </label>
             <input
               type="email"
               id="email"
@@ -33,12 +47,15 @@
               [(ngModel)]="contact.email"
               required
               class="form-control"
+              placeholder="your.email@example.com"
             />
           </div>
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="subject">Subject</label>
+          <label class="form-label" for="subject">
+            <i class="fas fa-tag me-1 text-primary"></i>Subject
+          </label>
           <input
             type="text"
             id="subject"
@@ -46,11 +63,14 @@
             [(ngModel)]="contact.subject"
             required
             class="form-control"
+            placeholder="How can we help?"
           />
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="message">Message</label>
+          <label class="form-label" for="message">
+            <i class="fas fa-comment-alt me-1 text-primary"></i>Message
+          </label>
           <textarea
             id="message"
             name="message"
@@ -58,14 +78,32 @@
             required
             rows="5"
             class="form-control"
+            placeholder="Tell us more about your inquiry..."
           ></textarea>
         </div>
 
-        <button type="submit" [disabled]="!contactForm.form.valid || loading" class="btn btn-primary">
-          <span *ngIf="loading">Sending...</span>
-          <span *ngIf="!loading">Send Message</span>
+        <button type="submit" [disabled]="!contactForm.form.valid || loading" class="btn btn-primary btn-lg w-100">
+          <span *ngIf="loading"><i class="fas fa-spinner fa-spin me-2"></i>Sending...</span>
+          <span *ngIf="!loading"><i class="fas fa-paper-plane me-2"></i>Send Message</span>
         </button>
       </form>
+
+      <div class="contact-footer mt-4">
+        <div class="row text-center">
+          <div class="col-4">
+            <i class="fas fa-map-marker-alt text-success fa-2x mb-2"></i>
+            <p class="small mb-0">Kingston, Jamaica</p>
+          </div>
+          <div class="col-4">
+            <i class="fas fa-phone text-success fa-2x mb-2"></i>
+            <p class="small mb-0">876-555-CARE</p>
+          </div>
+          <div class="col-4">
+            <i class="fas fa-clock text-success fa-2x mb-2"></i>
+            <p class="small mb-0">24/7 Support</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>

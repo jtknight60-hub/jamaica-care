@@ -2427,6 +2427,87 @@ async def get_live_volunteers(
 
 # ============== VOLUNTEER TRAINING ==============
 
+@app.get("/api/volunteer/my-requests")
+async def get_volunteer_accepted_requests(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Get requests that this volunteer has accepted/offered to help with"""
+    
+    if current_user.role not in ['volunteer', 'admin']:
+        raise HTTPException(status_code=403, detail="Only volunteers can access this")
+    
+    # Get offers made by this volunteer
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.request))
+        .where(
+            Offer.user_id == current_user.id,
+            Offer.status.in_(['pending', 'accepted'])
+        )
+        .order_by(Offer.created_at.desc())
+    )
+    offers = result.scalars().all()
+    
+    accepted_requests = []
+    for offer in offers:
+        if offer.request:
+            accepted_requests.append({
+                "id": offer.request.id,
+                "title": offer.request.title,
+                "description": offer.request.description,
+                "status": offer.request.status,
+                "parish": offer.request.parish,
+                "budget": offer.request.budget,
+                "latitude": offer.request.latitude,
+                "longitude": offer.request.longitude,
+                "user_id": offer.request.user_id,
+                "user_name": offer.request.user.name if offer.request.user else "User",
+                "created_at": offer.request.created_at.isoformat() if offer.request.created_at else None,
+                "offer_id": offer.id,
+                "offer_status": offer.status
+            })
+    
+    return accepted_requests
+
+@app.post("/api/offers/{offer_id}/complete")
+async def complete_offer(offer_id: str, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Mark an offer as completed - volunteer finished helping"""
+    
+    result = await db.execute(
+        select(Offer)
+        .options(selectinload(Offer.request))
+        .where(Offer.id == offer_id)
+    )
+    offer = result.scalar_one_or_none()
+    
+    if not offer:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    if offer.user_id != current_user.id and current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    offer.status = 'completed'
+    
+    # Also update the request status
+    if offer.request:
+        offer.request.status = 'completed'
+    
+    # Award points to volunteer
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    if stats:
+        stats.requests_completed += 1
+        stats.points += POINT_VALUES['request_completed']
+        # Check for level up
+        for i, threshold in enumerate(LEVEL_THRESHOLDS):
+            if stats.points >= threshold:
+                stats.level = i + 1
+    
+    await db.commit()
+    
+    return {"success": True, "message": "Request marked as completed"}
+
 @app.get("/api/volunteer/training-status")
 async def get_training_status(current_user: User = Depends(get_current_user)):
     """Get volunteer training/verification status"""
