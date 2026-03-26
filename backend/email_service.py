@@ -3,9 +3,14 @@ Email service module for Jamaica Care using SendGrid
 Handles welcome emails, password reset, and help request notifications
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 from typing import Optional
+
+# Reload environment variables to get the latest values
+load_dotenv(Path(__file__).parent / '.env', override=True)
 
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
 SENDER_EMAIL = os.environ.get('SENDGRID_SENDER_EMAIL', 'noreply@jamaicacare.com')
