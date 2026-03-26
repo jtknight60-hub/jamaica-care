@@ -53,7 +53,70 @@
 
         <div class="mb-3">
           <label class="form-label">Password</label>
-          <input type="password" formControlName="password" class="form-control" />
+          <div class="input-group">
+            <input 
+              [type]="showPassword ? 'text' : 'password'" 
+              formControlName="password" 
+              class="form-control"
+              data-testid="password-input"
+            />
+            <button 
+              class="btn btn-outline-secondary" 
+              type="button"
+              (click)="showPassword = !showPassword"
+              data-testid="toggle-password-btn"
+            >
+              <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+            </button>
+          </div>
+          <div class="password-requirements mt-2">
+            <small class="d-block" [ngClass]="hasMinLength ? 'text-success' : 'text-muted'">
+              <i class="fas" [ngClass]="hasMinLength ? 'fa-check-circle' : 'fa-circle'"></i>
+              Minimum 8 characters
+            </small>
+            <small class="d-block" [ngClass]="hasUppercase ? 'text-success' : 'text-muted'">
+              <i class="fas" [ngClass]="hasUppercase ? 'fa-check-circle' : 'fa-circle'"></i>
+              At least one uppercase letter (A-Z)
+            </small>
+            <small class="d-block" [ngClass]="hasLowercase ? 'text-success' : 'text-muted'">
+              <i class="fas" [ngClass]="hasLowercase ? 'fa-check-circle' : 'fa-circle'"></i>
+              At least one lowercase letter (a-z)
+            </small>
+            <small class="d-block" [ngClass]="hasNumber ? 'text-success' : 'text-muted'">
+              <i class="fas" [ngClass]="hasNumber ? 'fa-check-circle' : 'fa-circle'"></i>
+              At least one number (0-9)
+            </small>
+            <small class="d-block" [ngClass]="hasSpecialChar ? 'text-success' : 'text-muted'">
+              <i class="fas" [ngClass]="hasSpecialChar ? 'fa-check-circle' : 'fa-circle'"></i>
+              At least one special character (!@#$%^&*)
+            </small>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-group">
+            <input 
+              [type]="showConfirmPassword ? 'text' : 'password'" 
+              formControlName="confirmPassword" 
+              class="form-control"
+              data-testid="confirm-password-input"
+            />
+            <button 
+              class="btn btn-outline-secondary" 
+              type="button"
+              (click)="showConfirmPassword = !showConfirmPassword"
+              data-testid="toggle-confirm-password-btn"
+            >
+              <i class="fas" [ngClass]="showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+            </button>
+          </div>
+          <small *ngIf="registerForm.get('confirmPassword')?.touched && !passwordsMatch" class="text-danger">
+            <i class="fas fa-exclamation-circle"></i> Passwords do not match
+          </small>
+          <small *ngIf="passwordsMatch && registerForm.get('confirmPassword')?.value" class="text-success">
+            <i class="fas fa-check-circle"></i> Passwords match
+          </small>
         </div>
 
         <div class="mb-3">

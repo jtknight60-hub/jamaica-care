@@ -218,3 +218,20 @@ class VolunteerLocation(Base):
     created_at = Column(DateTime, default=utc_now)
     
     user = relationship('User', backref='location_history')
+
+# Review System - Users and Volunteers can review each other
+class Review(Base):
+    __tablename__ = 'reviews'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    reviewer_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    reviewee_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    request_id = Column(String(36), ForeignKey('requests.id', ondelete='SET NULL'), nullable=True)
+    rating = Column(Integer, nullable=False)  # 1-5 stars
+    comment = Column(Text, nullable=True)
+    review_type = Column(Enum('user_to_volunteer', 'volunteer_to_user', name='review_type'), nullable=False)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    reviewer = relationship('User', foreign_keys=[reviewer_id], backref='reviews_given')
+    reviewee = relationship('User', foreign_keys=[reviewee_id], backref='reviews_received')

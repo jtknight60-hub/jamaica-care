@@ -11,7 +11,7 @@ import { RouterModule } from '@angular/router';
       <div class="container py-5">
         <div class="legal-content">
           <h1 class="display-5 fw-bold mb-4">Privacy Policy</h1>
-          <p class="text-muted mb-4">Last Updated: March 2024</p>
+          <p class="text-muted mb-4">Last Updated: March 2026</p>
 
           <section class="mb-5">
             <h2>1. Introduction</h2>

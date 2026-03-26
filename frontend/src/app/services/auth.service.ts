@@ -15,6 +15,8 @@ export interface User {
   is_premium?: boolean;
   avatar_url?: string;
   parish?: string;
+  provider?: string;
+  provider_id?: string;
 }
 
 export interface AuthResponse {

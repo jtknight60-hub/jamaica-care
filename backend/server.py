@@ -29,7 +29,7 @@ from database import get_db, engine
 from models import (
     Base, User, Request as HelpRequest, Offer, ChatMessage,
     Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
-    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation
+    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation, Review
 )
 from email_service import (
     send_welcome_email,
@@ -980,6 +980,40 @@ async def update_location(latitude: float, longitude: float, current_user: User 
     current_user.longitude = longitude
     await db.commit()
     return {"message": "Location updated"}
+
+# Update user role (for social login users selecting their role)
+class UpdateRoleRequest(BaseModel):
+    role: str
+
+@app.put("/api/users/{user_id}/role")
+async def update_user_role(
+    user_id: str,
+    data: UpdateRoleRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Allow users to update their own role (user/volunteer) - used for social login role selection"""
+    # Users can only update their own role
+    if current_user.id != user_id:
+        raise HTTPException(status_code=403, detail="You can only update your own role")
+    
+    # Only allow user or volunteer roles (not admin)
+    if data.role not in ['user', 'volunteer']:
+        raise HTTPException(status_code=400, detail="Invalid role. Must be 'user' or 'volunteer'")
+    
+    current_user.role = data.role
+    await db.commit()
+    await db.refresh(current_user)
+    
+    return {
+        "message": "Role updated successfully",
+        "user": {
+            "id": current_user.id,
+            "name": current_user.name,
+            "email": current_user.email,
+            "role": current_user.role
+        }
+    }
 
 # ============== PROFILE PICTURE UPLOAD ==============
 
@@ -3623,6 +3657,156 @@ async def notify_offer_accepted(user_id: str, request_title: str, volunteer_name
         "created_at": datetime.utcnow().isoformat()
     }
     await manager.send_to_user(user_id, notification)
+
+# ============== REVIEW SYSTEM ==============
+
+class ReviewCreate(BaseModel):
+    reviewee_id: str
+    request_id: Optional[str] = None
+    rating: int
+    comment: Optional[str] = None
+
+@app.post("/api/reviews")
+async def create_review(
+    data: ReviewCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Create a review for a user or volunteer after interaction"""
+    # Validate rating
+    if data.rating < 1 or data.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
+    
+    # Get the reviewee
+    result = await db.execute(select(User).where(User.id == data.reviewee_id))
+    reviewee = result.scalar_one_or_none()
+    if not reviewee:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Determine review type based on roles
+    if current_user.role in ['user'] and reviewee.role == 'volunteer':
+        review_type = 'user_to_volunteer'
+    elif current_user.role == 'volunteer' and reviewee.role in ['user']:
+        review_type = 'volunteer_to_user'
+    else:
+        review_type = 'user_to_volunteer'  # Default
+    
+    # Check if already reviewed this user for this request
+    if data.request_id:
+        existing = await db.execute(
+            select(Review).where(
+                Review.reviewer_id == current_user.id,
+                Review.reviewee_id == data.reviewee_id,
+                Review.request_id == data.request_id
+            )
+        )
+        if existing.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail="You have already reviewed this interaction")
+    
+    # Create review
+    review = Review(
+        reviewer_id=current_user.id,
+        reviewee_id=data.reviewee_id,
+        request_id=data.request_id,
+        rating=data.rating,
+        comment=sanitize_input(data.comment) if data.comment else None,
+        review_type=review_type
+    )
+    
+    db.add(review)
+    await db.commit()
+    await db.refresh(review)
+    
+    return {
+        "id": review.id,
+        "rating": review.rating,
+        "comment": review.comment,
+        "review_type": review.review_type,
+        "created_at": review.created_at.isoformat()
+    }
+
+@app.get("/api/reviews/user/{user_id}")
+async def get_user_reviews(
+    user_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all reviews for a specific user"""
+    result = await db.execute(
+        select(Review).where(Review.reviewee_id == user_id).order_by(Review.created_at.desc())
+    )
+    reviews = result.scalars().all()
+    
+    # Get reviewer names
+    review_list = []
+    for review in reviews:
+        reviewer_result = await db.execute(select(User.name, User.avatar_url).where(User.id == review.reviewer_id))
+        reviewer = reviewer_result.first()
+        
+        review_list.append({
+            "id": review.id,
+            "rating": review.rating,
+            "comment": review.comment,
+            "review_type": review.review_type,
+            "reviewer_name": reviewer.name if reviewer else "Anonymous",
+            "reviewer_avatar": reviewer.avatar_url if reviewer else None,
+            "created_at": review.created_at.isoformat()
+        })
+    
+    # Calculate average rating
+    if reviews:
+        avg_rating = sum(r.rating for r in reviews) / len(reviews)
+    else:
+        avg_rating = 0
+    
+    return {
+        "reviews": review_list,
+        "total_reviews": len(reviews),
+        "average_rating": round(avg_rating, 1)
+    }
+
+@app.get("/api/reviews/my-reviews")
+async def get_my_reviews(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get reviews I've given and received"""
+    # Reviews I've received
+    received_result = await db.execute(
+        select(Review).where(Review.reviewee_id == current_user.id).order_by(Review.created_at.desc())
+    )
+    received = received_result.scalars().all()
+    
+    # Reviews I've given
+    given_result = await db.execute(
+        select(Review).where(Review.reviewer_id == current_user.id).order_by(Review.created_at.desc())
+    )
+    given = given_result.scalars().all()
+    
+    # Format received reviews
+    received_list = []
+    for review in received:
+        reviewer_result = await db.execute(select(User.name).where(User.id == review.reviewer_id))
+        reviewer = reviewer_result.scalar_one_or_none()
+        received_list.append({
+            "id": review.id,
+            "rating": review.rating,
+            "comment": review.comment,
+            "reviewer_name": reviewer or "Anonymous",
+            "created_at": review.created_at.isoformat()
+        })
+    
+    # Calculate my average rating
+    if received:
+        avg_rating = sum(r.rating for r in received) / len(received)
+    else:
+        avg_rating = 0
+    
+    return {
+        "received": received_list,
+        "given_count": len(given),
+        "total_received": len(received),
+        "average_rating": round(avg_rating, 1)
+    }
 
 if __name__ == "__main__":
     import uvicorn
