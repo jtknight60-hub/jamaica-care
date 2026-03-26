@@ -95,21 +95,35 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Test Admin**: admin@jamaicacare.com / admin123
 - **Test User**: test_user_login@test.com / testpass123
 
-## Latest Changes (March 25, 2026)
-- Fixed User Dashboard showing blank (Google Maps API loaded on-demand)
-- Added welcome header with user's first name greeting
-- Added graceful map loading/error states
-- Fixed navbar to always show user's first name (not just on certain screen sizes)
-- Added pagination limits to database queries for performance
-- Fixed hardcoded socket URL for production deployment
-- **Facebook Social Login implemented** (frontend + backend complete)
-  - "Continue with Facebook" button on Login and Register pages
-  - Facebook OAuth callback handler `/api/auth/facebook/callback`
-  - CSRF protection with state parameter
-  - User requires adding domain to Facebook App settings
-- **Admin UX improvement**: Admins now see "Full Access" badge instead of "Upgrade to Premium"
-  - Removed premium upgrade prompt for admin users
-  - Added green "Full Access" badge with shield icon
+## Latest Changes (March 26, 2026)
+
+### Phase 1 - Quick Fixes
+- [x] Updated copyright year from 2024 to 2026 across all pages (Footer, Terms, Privacy, Disclaimers)
+- [x] Password visibility toggle (eye icon) on registration
+- [x] Confirm Password field with visibility toggle
+- [x] Real-time password requirements checklist (8+ chars, uppercase, lowercase, number, special char)
+- [x] "Passwords match" indicator
+- [x] Fixed Revenue Analytics page loading (added ChangeDetectorRef)
+
+### Phase 2 - Medium Features
+- [x] Social login role selection (User vs Volunteer) for Google and Facebook
+- [x] iOS PWA install instructions (step-by-step guide for Safari users)
+- [x] Added 3 real YouTube videos about Jamaica disability awareness
+
+### Phase 3 - Review System
+- [x] Review database model (rating, comment, reviewer/reviewee relationships)
+- [x] Review API endpoints (POST /api/reviews, GET /api/reviews/user/{id}, GET /api/reviews/my-reviews)
+- [x] Review modal component (5-star rating, comments)
+- [x] User reviews display component (shows average rating, review list)
+- [x] Integrated reviews into Profile page
+- [x] Integrated review modal into User Dashboard (review volunteers after completed requests)
+- [x] Integrated review modal into Volunteer Dashboard (review users after completing help)
+
+### Backend Endpoints Added
+- PUT /api/users/{id}/role - Update user role (for social login role selection)
+- POST /api/reviews - Create a review
+- GET /api/reviews/user/{user_id} - Get all reviews for a user
+- GET /api/reviews/my-reviews - Get my reviews (given and received)
 
 ## Facebook App Configuration Required
 To complete Facebook login setup, add these to your Facebook App:

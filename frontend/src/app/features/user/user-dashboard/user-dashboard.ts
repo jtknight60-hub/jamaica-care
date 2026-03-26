@@ -10,6 +10,7 @@ import { LocationService } from '../../../services/location.service';
 import { LiveLocation, SocketService } from '../../../services/socket.service';
 import { UserService } from '../../../services/user.service';
 import { HelpRequestService } from '../../../services/help-request.service';
+import { ReviewModalComponent } from '../../../shared/components/review-modal/review-modal';
 import { environment } from '../../../environments/environment';
 
 // Declare the global loadGoogleMaps function
@@ -21,7 +22,7 @@ declare global {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule, GoogleMap, MapMarker, FormsModule],
+  imports: [CommonModule, RouterModule, GoogleMap, MapMarker, FormsModule, ReviewModalComponent],
   templateUrl: './user-dashboard.html',
   styleUrls: ['./user-dashboard.css'],
 })
@@ -47,6 +48,12 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
   myRequests: any[] = [];
   isLoadingRequests = true;
   deletingRequestId: string | null = null;
+  
+  // Review modal state
+  showReviewModal = false;
+  reviewVolunteerId = '';
+  reviewVolunteerName = '';
+  reviewRequestId: string | null = null;
 
   // Live location sharing
   isSharingLocation = false;
@@ -307,5 +314,27 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
       this.infoWindow.setContent(this.geoError);
       this.infoWindow.open(this.map);
     }
+  }
+
+  // Review functionality
+  openReviewModal(request: any): void {
+    if (request.volunteer_id && request.volunteer_name) {
+      this.reviewVolunteerId = request.volunteer_id;
+      this.reviewVolunteerName = request.volunteer_name;
+      this.reviewRequestId = request.id;
+      this.showReviewModal = true;
+    }
+  }
+
+  onReviewClosed(): void {
+    this.showReviewModal = false;
+    this.reviewVolunteerId = '';
+    this.reviewVolunteerName = '';
+    this.reviewRequestId = null;
+  }
+
+  onReviewSubmitted(review: any): void {
+    console.log('Review submitted:', review);
+    // Update UI if needed
   }
 }

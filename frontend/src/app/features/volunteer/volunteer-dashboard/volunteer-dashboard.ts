@@ -10,12 +10,13 @@ import { OfferService } from '../../../services/offer.service';
 import { SocketService } from '../../../services/socket.service';
 import { UserService } from '../../../services/user.service';
 import { AuthService } from '../../../services/auth.service';
+import { ReviewModalComponent } from '../../../shared/components/review-modal/review-modal';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-volunteer-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ReviewModalComponent],
   templateUrl: './volunteer-dashboard.html',
   styleUrls: ['./volunteer-dashboard.css'],
 })
@@ -28,6 +29,12 @@ export class VolunteerDashboardComponent implements OnInit {
   filterParish = '';
   isAccepting = false;
   acceptingRequestId = '';
+  
+  // Review modal state
+  showReviewModal = false;
+  reviewUserId = '';
+  reviewUserName = '';
+  reviewRequestId: string | null = null;
 
   parishes = [
     { id: 'kingston', name: 'Kingston' },
@@ -146,8 +153,26 @@ export class VolunteerDashboardComponent implements OnInit {
         if (this.activeRequest?.id === request.id) {
           this.stopTracking();
         }
+        
+        // Show review modal for the user
+        this.reviewUserId = request.user_id;
+        this.reviewUserName = request.user_name || 'User';
+        this.reviewRequestId = request.id;
+        this.showReviewModal = true;
       }
     });
+  }
+
+  onReviewClosed(): void {
+    this.showReviewModal = false;
+    this.reviewUserId = '';
+    this.reviewUserName = '';
+    this.reviewRequestId = null;
+  }
+
+  onReviewSubmitted(review: any): void {
+    console.log('Review submitted:', review);
+    // Optionally refresh data or show success message
   }
 
   cancelAcceptance(request: any): void {

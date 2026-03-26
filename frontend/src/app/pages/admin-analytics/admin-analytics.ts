@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
@@ -43,6 +43,7 @@ interface Analytics {
 })
 export class AdminAnalyticsComponent implements OnInit {
   private http = inject(HttpClient);
+  private cdr = inject(ChangeDetectorRef);
   
   analytics: Analytics | null = null;
   loading = true;
@@ -54,15 +55,20 @@ export class AdminAnalyticsComponent implements OnInit {
 
   loadAnalytics() {
     this.loading = true;
+    this.error = '';
+    
     this.http.get<Analytics>(`${environment.apiUrl}/admin/analytics`)
       .subscribe({
         next: (data) => {
           this.analytics = data;
           this.loading = false;
+          this.cdr.detectChanges();  // Force change detection
         },
         error: (err) => {
-          this.error = err.error?.detail || 'Failed to load analytics';
+          console.error('Analytics error:', err);
+          this.error = err.error?.detail || err.message || 'Failed to load analytics';
           this.loading = false;
+          this.cdr.detectChanges();  // Force change detection
         }
       });
   }

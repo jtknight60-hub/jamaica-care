@@ -74,10 +74,26 @@
               </td>
               <td>{{ req.created_at | date:'short' }}</td>
               <td>
-                <button class="btn btn-sm btn-outline-danger" (click)="deleteRequest(req)" [disabled]="deletingRequestId === req.id">
-                  <span *ngIf="deletingRequestId === req.id" class="spinner-border spinner-border-sm"></span>
-                  <span *ngIf="deletingRequestId !== req.id">Delete</span>
-                </button>
+                <div class="btn-group btn-group-sm">
+                  <button 
+                    *ngIf="req.status === 'completed' && req.volunteer_id && !req.reviewed" 
+                    class="btn btn-outline-warning" 
+                    (click)="openReviewModal(req)"
+                    title="Leave a review"
+                    data-testid="review-volunteer-btn"
+                  >
+                    <i class="fas fa-star"></i>
+                  </button>
+                  <button 
+                    class="btn btn-outline-danger" 
+                    (click)="deleteRequest(req)" 
+                    [disabled]="deletingRequestId === req.id || req.status === 'in_progress'"
+                    title="Delete request"
+                  >
+                    <span *ngIf="deletingRequestId === req.id" class="spinner-border spinner-border-sm"></span>
+                    <i *ngIf="deletingRequestId !== req.id" class="fas fa-trash"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -175,3 +191,13 @@
     </div>
   </div>
 </section>
+
+<!-- Review Modal -->
+<app-review-modal
+  [isOpen]="showReviewModal"
+  [revieweeId]="reviewVolunteerId"
+  [revieweeName]="reviewVolunteerName"
+  [requestId]="reviewRequestId"
+  (closed)="onReviewClosed()"
+  (reviewSubmitted)="onReviewSubmitted($event)"
+></app-review-modal>

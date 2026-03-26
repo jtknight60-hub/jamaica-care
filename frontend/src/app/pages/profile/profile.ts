@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { ImageCropperModalComponent } from '../../shared/components/image-cropper-modal/image-cropper-modal';
 import { PushNotificationToggleComponent } from '../../shared/components/push-notification-toggle/push-notification-toggle';
+import { UserReviewsComponent } from '../../shared/components/user-reviews/user-reviews';
 
 interface UserProfile {
   id: string;
@@ -26,7 +27,7 @@ interface UserProfile {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ImageCropperModalComponent, PushNotificationToggleComponent],
+  imports: [CommonModule, FormsModule, RouterModule, ImageCropperModalComponent, PushNotificationToggleComponent, UserReviewsComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.css']
 })

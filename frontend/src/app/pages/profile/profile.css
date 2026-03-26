@@ -294,3 +294,17 @@
     font-size: 0.85rem;
   }
 }
+
+
+/* Reviews Card */
+.reviews-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.reviews-card h4 {
+  color: #1e3a8a;
+  font-weight: 600;
+}

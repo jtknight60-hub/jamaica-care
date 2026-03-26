@@ -164,3 +164,13 @@
     </div>
   </div>
 </section>
+
+<!-- Review Modal -->
+<app-review-modal
+  [isOpen]="showReviewModal"
+  [revieweeId]="reviewUserId"
+  [revieweeName]="reviewUserName"
+  [requestId]="reviewRequestId"
+  (closed)="onReviewClosed()"
+  (reviewSubmitted)="onReviewSubmitted($event)"
+></app-review-modal>
