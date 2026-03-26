@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Depends, Header, Request, WebSocket,
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import select, update, delete, func
+from sqlalchemy import select, update, delete, func, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -30,13 +30,16 @@ from models import (
     Base, User, Request as HelpRequest, Offer, ChatMessage,
     Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
     JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation, Review,
-    REQUEST_CATEGORIES, URGENCY_LEVELS
+    REQUEST_CATEGORIES, URGENCY_LEVELS,
+    Conversation, Message, VolunteerAvailability, BackgroundCheck, EmailVerification
 )
 from email_service import (
     send_welcome_email,
     send_password_reset_email,
     send_help_request_notification,
-    send_offer_notification
+    send_offer_notification,
+    send_email_verification,
+    send_new_message_notification
 )
 from security import (
     rate_limiter, check_rate_limit, get_client_ip,
@@ -491,15 +494,30 @@ async def register(data: UserRegister, request: Request, background_tasks: Backg
         password=hashed,
         role=data.role if data.role in ['user', 'volunteer'] else 'user',  # Admin registration disabled
         phone=data.phone,
-        verification_token=str(uuid.uuid4())
+        verification_token=str(uuid.uuid4()),
+        email_verified=False
     )
     
     db.add(user)
     await db.commit()
     await db.refresh(user)
     
-    # Send welcome email in background
+    # Create email verification token
+    verification_token = str(uuid.uuid4())
+    verification = EmailVerification(
+        user_id=user.id,
+        token=verification_token,
+        expires_at=datetime.utcnow() + timedelta(hours=24)
+    )
+    db.add(verification)
+    await db.commit()
+    
+    # Get frontend URL from request
+    frontend_url = request.headers.get('origin', 'https://jamaica-care.com')
+    
+    # Send welcome email and verification email in background
     background_tasks.add_task(send_welcome_email, user.email, user.name)
+    background_tasks.add_task(send_email_verification, user.email, user.name, verification_token, frontend_url)
     
     # Log security event
     log_security_event('user_registered', request, {'email': user.email, 'role': user.role})
@@ -3860,6 +3878,616 @@ async def get_my_reviews(
         "total_received": len(received),
         "average_rating": round(avg_rating, 1)
     }
+
+# ============== IN-APP MESSAGING ENDPOINTS ==============
+
+class MessageCreate(BaseModel):
+    recipient_id: str
+    content: str
+    request_id: Optional[str] = None
+
+@app.post("/api/messages")
+async def send_message(
+    data: MessageCreate,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Send a message to another user"""
+    # Find or create conversation
+    result = await db.execute(
+        select(Conversation).where(
+            or_(
+                and_(Conversation.participant_1_id == current_user.id, Conversation.participant_2_id == data.recipient_id),
+                and_(Conversation.participant_1_id == data.recipient_id, Conversation.participant_2_id == current_user.id)
+            )
+        )
+    )
+    conversation = result.scalar_one_or_none()
+    
+    if not conversation:
+        conversation = Conversation(
+            participant_1_id=current_user.id,
+            participant_2_id=data.recipient_id,
+            request_id=data.request_id
+        )
+        db.add(conversation)
+        await db.flush()
+    
+    # Create message
+    message = Message(
+        conversation_id=conversation.id,
+        sender_id=current_user.id,
+        content=data.content
+    )
+    db.add(message)
+    
+    # Update conversation timestamp
+    conversation.last_message_at = datetime.utcnow()
+    
+    await db.commit()
+    await db.refresh(message)
+    
+    # Get recipient for notification
+    recipient_result = await db.execute(select(User).where(User.id == data.recipient_id))
+    recipient = recipient_result.scalar_one_or_none()
+    
+    if recipient and recipient.email:
+        background_tasks.add_task(
+            send_new_message_notification,
+            recipient.email,
+            recipient.name,
+            current_user.name,
+            data.content,
+            conversation.id
+        )
+    
+    return {
+        "id": message.id,
+        "conversation_id": conversation.id,
+        "content": message.content,
+        "created_at": message.created_at.isoformat()
+    }
+
+@app.get("/api/messages/conversations")
+async def get_conversations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all conversations for current user"""
+    result = await db.execute(
+        select(Conversation).where(
+            or_(
+                Conversation.participant_1_id == current_user.id,
+                Conversation.participant_2_id == current_user.id
+            )
+        ).order_by(Conversation.last_message_at.desc())
+    )
+    conversations = result.scalars().all()
+    
+    conversation_list = []
+    for conv in conversations:
+        # Get the other participant
+        other_id = conv.participant_2_id if conv.participant_1_id == current_user.id else conv.participant_1_id
+        other_result = await db.execute(select(User).where(User.id == other_id))
+        other_user = other_result.scalar_one_or_none()
+        
+        # Get unread count
+        unread_result = await db.execute(
+            select(Message).where(
+                Message.conversation_id == conv.id,
+                Message.sender_id != current_user.id,
+                Message.is_read == False
+            )
+        )
+        unread_count = len(unread_result.scalars().all())
+        
+        # Get last message
+        last_msg_result = await db.execute(
+            select(Message).where(Message.conversation_id == conv.id).order_by(Message.created_at.desc()).limit(1)
+        )
+        last_message = last_msg_result.scalar_one_or_none()
+        
+        conversation_list.append({
+            "id": conv.id,
+            "other_user": {
+                "id": other_user.id if other_user else None,
+                "name": other_user.name if other_user else "Unknown",
+                "avatar_url": other_user.avatar_url if other_user else None
+            },
+            "last_message": last_message.content[:50] + "..." if last_message and len(last_message.content) > 50 else (last_message.content if last_message else None),
+            "last_message_at": conv.last_message_at.isoformat() if conv.last_message_at else None,
+            "unread_count": unread_count
+        })
+    
+    return {"conversations": conversation_list}
+
+@app.get("/api/messages/conversation/{conversation_id}")
+async def get_conversation_messages(
+    conversation_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all messages in a conversation"""
+    # Verify user is participant
+    conv_result = await db.execute(
+        select(Conversation).where(
+            Conversation.id == conversation_id,
+            or_(
+                Conversation.participant_1_id == current_user.id,
+                Conversation.participant_2_id == current_user.id
+            )
+        )
+    )
+    conversation = conv_result.scalar_one_or_none()
+    
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    # Get messages
+    messages_result = await db.execute(
+        select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at.asc())
+    )
+    messages = messages_result.scalars().all()
+    
+    # Mark messages as read
+    for msg in messages:
+        if msg.sender_id != current_user.id and not msg.is_read:
+            msg.is_read = True
+    await db.commit()
+    
+    return {
+        "messages": [
+            {
+                "id": msg.id,
+                "sender_id": msg.sender_id,
+                "content": msg.content,
+                "is_read": msg.is_read,
+                "created_at": msg.created_at.isoformat(),
+                "is_mine": msg.sender_id == current_user.id
+            }
+            for msg in messages
+        ]
+    }
+
+# ============== VOLUNTEER AVAILABILITY CALENDAR ==============
+
+class AvailabilitySlot(BaseModel):
+    day_of_week: int  # 0=Monday, 6=Sunday
+    start_time: str  # HH:MM
+    end_time: str  # HH:MM
+    is_available: bool = True
+
+@app.get("/api/volunteer/availability")
+async def get_my_availability(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteer's availability schedule"""
+    result = await db.execute(
+        select(VolunteerAvailability).where(VolunteerAvailability.user_id == current_user.id).order_by(VolunteerAvailability.day_of_week, VolunteerAvailability.start_time)
+    )
+    slots = result.scalars().all()
+    
+    return {
+        "availability": [
+            {
+                "id": slot.id,
+                "day_of_week": slot.day_of_week,
+                "start_time": slot.start_time,
+                "end_time": slot.end_time,
+                "is_available": slot.is_available
+            }
+            for slot in slots
+        ]
+    }
+
+@app.post("/api/volunteer/availability")
+async def set_availability(
+    slots: List[AvailabilitySlot],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Set volunteer's availability schedule (replaces existing)"""
+    # Delete existing availability
+    await db.execute(
+        VolunteerAvailability.__table__.delete().where(VolunteerAvailability.user_id == current_user.id)
+    )
+    
+    # Add new slots
+    for slot in slots:
+        availability = VolunteerAvailability(
+            user_id=current_user.id,
+            day_of_week=slot.day_of_week,
+            start_time=slot.start_time,
+            end_time=slot.end_time,
+            is_available=slot.is_available
+        )
+        db.add(availability)
+    
+    await db.commit()
+    
+    return {"success": True, "message": "Availability updated"}
+
+@app.get("/api/volunteer/{volunteer_id}/availability")
+async def get_volunteer_availability(
+    volunteer_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get a specific volunteer's availability (public)"""
+    result = await db.execute(
+        select(VolunteerAvailability).where(
+            VolunteerAvailability.user_id == volunteer_id,
+            VolunteerAvailability.is_available == True
+        ).order_by(VolunteerAvailability.day_of_week, VolunteerAvailability.start_time)
+    )
+    slots = result.scalars().all()
+    
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    
+    return {
+        "availability": [
+            {
+                "day": days[slot.day_of_week],
+                "day_of_week": slot.day_of_week,
+                "start_time": slot.start_time,
+                "end_time": slot.end_time
+            }
+            for slot in slots
+        ]
+    }
+
+# ============== BACKGROUND CHECK ==============
+
+class BackgroundCheckSubmit(BaseModel):
+    government_id_uploaded: bool = False
+    police_record_uploaded: bool = False
+    reference_1_name: Optional[str] = None
+    reference_1_phone: Optional[str] = None
+    reference_2_name: Optional[str] = None
+    reference_2_phone: Optional[str] = None
+
+@app.get("/api/volunteer/background-check")
+async def get_background_check_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current user's background check status"""
+    result = await db.execute(
+        select(BackgroundCheck).where(BackgroundCheck.user_id == current_user.id)
+    )
+    check = result.scalar_one_or_none()
+    
+    if not check:
+        return {"status": "not_started", "data": None}
+    
+    return {
+        "status": check.status,
+        "data": {
+            "government_id_uploaded": check.government_id_uploaded,
+            "police_record_uploaded": check.police_record_uploaded,
+            "reference_1_name": check.reference_1_name,
+            "reference_2_name": check.reference_2_name,
+            "submitted_at": check.submitted_at.isoformat() if check.submitted_at else None,
+            "completed_at": check.completed_at.isoformat() if check.completed_at else None
+        }
+    }
+
+@app.post("/api/volunteer/background-check")
+async def submit_background_check(
+    data: BackgroundCheckSubmit,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Submit or update background check application"""
+    result = await db.execute(
+        select(BackgroundCheck).where(BackgroundCheck.user_id == current_user.id)
+    )
+    check = result.scalar_one_or_none()
+    
+    if not check:
+        check = BackgroundCheck(user_id=current_user.id)
+        db.add(check)
+    
+    check.government_id_uploaded = data.government_id_uploaded
+    check.police_record_uploaded = data.police_record_uploaded
+    check.reference_1_name = data.reference_1_name
+    check.reference_1_phone = data.reference_1_phone
+    check.reference_2_name = data.reference_2_name
+    check.reference_2_phone = data.reference_2_phone
+    
+    # If all required fields are filled, mark as submitted
+    if data.government_id_uploaded and data.police_record_uploaded and data.reference_1_name and data.reference_2_name:
+        check.status = 'pending'
+        check.submitted_at = datetime.utcnow()
+    
+    await db.commit()
+    
+    return {"success": True, "status": check.status}
+
+@app.get("/api/admin/background-checks")
+async def get_all_background_checks(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Admin: Get all background check applications"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(BackgroundCheck).order_by(BackgroundCheck.submitted_at.desc())
+    )
+    checks = result.scalars().all()
+    
+    check_list = []
+    for check in checks:
+        user_result = await db.execute(select(User).where(User.id == check.user_id))
+        user = user_result.scalar_one_or_none()
+        check_list.append({
+            "id": check.id,
+            "user_id": check.user_id,
+            "user_name": user.name if user else "Unknown",
+            "user_email": user.email if user else None,
+            "status": check.status,
+            "government_id_uploaded": check.government_id_uploaded,
+            "police_record_uploaded": check.police_record_uploaded,
+            "submitted_at": check.submitted_at.isoformat() if check.submitted_at else None
+        })
+    
+    return {"background_checks": check_list}
+
+@app.put("/api/admin/background-checks/{check_id}")
+async def update_background_check(
+    check_id: str,
+    status: str,
+    admin_notes: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Admin: Approve or reject a background check"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(BackgroundCheck).where(BackgroundCheck.id == check_id))
+    check = result.scalar_one_or_none()
+    
+    if not check:
+        raise HTTPException(status_code=404, detail="Background check not found")
+    
+    check.status = status
+    check.admin_notes = admin_notes
+    if status in ['approved', 'rejected']:
+        check.completed_at = datetime.utcnow()
+    
+    # If approved, mark volunteer as verified
+    if status == 'approved':
+        user_result = await db.execute(select(User).where(User.id == check.user_id))
+        user = user_result.scalar_one_or_none()
+        if user:
+            user.is_verified = True
+    
+    await db.commit()
+    
+    return {"success": True, "status": check.status}
+
+# ============== EMAIL VERIFICATION ==============
+
+@app.post("/api/auth/resend-verification")
+async def resend_verification_email(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Resend email verification link"""
+    if current_user.email_verified:
+        return {"success": True, "message": "Email already verified"}
+    
+    # Generate new verification token
+    token = str(uuid.uuid4())
+    expires_at = datetime.utcnow() + timedelta(hours=24)
+    
+    verification = EmailVerification(
+        user_id=current_user.id,
+        token=token,
+        expires_at=expires_at
+    )
+    db.add(verification)
+    await db.commit()
+    
+    frontend_url = request.headers.get('origin', 'https://jamaica-care.com')
+    background_tasks.add_task(send_email_verification, current_user.email, current_user.name, token, frontend_url)
+    
+    return {"success": True, "message": "Verification email sent"}
+
+@app.get("/api/auth/verify-email/{token}")
+async def verify_email(token: str, db: AsyncSession = Depends(get_db)):
+    """Verify email address with token"""
+    result = await db.execute(
+        select(EmailVerification).where(
+            EmailVerification.token == token,
+            EmailVerification.verified_at == None
+        )
+    )
+    verification = result.scalar_one_or_none()
+    
+    if not verification:
+        raise HTTPException(status_code=400, detail="Invalid or expired verification link")
+    
+    if verification.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="Verification link has expired. Please request a new one.")
+    
+    # Mark as verified
+    verification.verified_at = datetime.utcnow()
+    
+    # Update user
+    user_result = await db.execute(select(User).where(User.id == verification.user_id))
+    user = user_result.scalar_one_or_none()
+    if user:
+        user.email_verified = True
+    
+    await db.commit()
+    
+    return {"success": True, "message": "Email verified successfully"}
+
+# ============== REQUEST HISTORY EXPORT ==============
+
+@app.get("/api/requests/export")
+async def export_requests(
+    format: str = "csv",
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Export user's request history as CSV or JSON"""
+    # Get user's requests
+    if current_user.role == 'user':
+        result = await db.execute(
+            select(HelpRequest).where(HelpRequest.user_id == current_user.id).order_by(HelpRequest.created_at.desc())
+        )
+    else:
+        # Volunteers/admins get all requests they've offered to help with
+        offers_result = await db.execute(
+            select(Offer.request_id).where(Offer.user_id == current_user.id)
+        )
+        request_ids = [r[0] for r in offers_result.fetchall()]
+        result = await db.execute(
+            select(HelpRequest).where(HelpRequest.id.in_(request_ids)).order_by(HelpRequest.created_at.desc())
+        )
+    
+    requests = result.scalars().all()
+    
+    if format == "json":
+        return {
+            "requests": [
+                {
+                    "id": req.id,
+                    "title": req.title,
+                    "description": req.description,
+                    "status": req.status,
+                    "category": req.category,
+                    "urgency": req.urgency,
+                    "parish": req.parish,
+                    "created_at": req.created_at.isoformat() if req.created_at else None
+                }
+                for req in requests
+            ],
+            "exported_at": datetime.utcnow().isoformat()
+        }
+    else:
+        # CSV format
+        import io
+        import csv
+        
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["ID", "Title", "Description", "Status", "Category", "Urgency", "Parish", "Created At"])
+        
+        for req in requests:
+            writer.writerow([
+                req.id,
+                req.title,
+                req.description,
+                req.status,
+                req.category or "",
+                req.urgency or "",
+                req.parish or "",
+                req.created_at.isoformat() if req.created_at else ""
+            ])
+        
+        csv_content = output.getvalue()
+        
+        from fastapi.responses import Response
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=jamaica_care_requests_{datetime.utcnow().strftime('%Y%m%d')}.csv"}
+        )
+
+# ============== MULTI-LANGUAGE SUPPORT ==============
+
+# Translations dictionary
+TRANSLATIONS = {
+    "en": {
+        "welcome": "Welcome to Jamaica Care",
+        "help_needed": "Help Needed",
+        "volunteer": "Volunteer",
+        "user": "User",
+        "create_request": "Create Request",
+        "my_requests": "My Requests",
+        "my_offers": "My Offers",
+        "profile": "Profile",
+        "settings": "Settings",
+        "logout": "Logout",
+        "login": "Login",
+        "register": "Register",
+        "email": "Email",
+        "password": "Password",
+        "name": "Name",
+        "submit": "Submit",
+        "cancel": "Cancel",
+        "save": "Save",
+        "delete": "Delete",
+        "edit": "Edit",
+        "view": "View",
+        "search": "Search",
+        "filter": "Filter",
+        "status_pending": "Pending",
+        "status_accepted": "Accepted",
+        "status_completed": "Completed",
+        "status_cancelled": "Cancelled"
+    },
+    "jm": {
+        "welcome": "Welcome to Jamaica Care",
+        "help_needed": "Help Need",
+        "volunteer": "Voluntia",
+        "user": "Yooza",
+        "create_request": "Mek Request",
+        "my_requests": "Mi Requests",
+        "my_offers": "Mi Offers",
+        "profile": "Profile",
+        "settings": "Settings",
+        "logout": "Log Out",
+        "login": "Log Een",
+        "register": "Sign Up",
+        "email": "Email",
+        "password": "Password",
+        "name": "Name",
+        "submit": "Sen Eet",
+        "cancel": "Cancel",
+        "save": "Save",
+        "delete": "Delete",
+        "edit": "Change",
+        "view": "Look",
+        "search": "Search",
+        "filter": "Filter",
+        "status_pending": "A Wait",
+        "status_accepted": "Tek Up",
+        "status_completed": "Done",
+        "status_cancelled": "Cancel"
+    }
+}
+
+@app.get("/api/translations/{lang}")
+async def get_translations(lang: str):
+    """Get translations for a specific language"""
+    if lang not in TRANSLATIONS:
+        lang = "en"
+    return {"language": lang, "translations": TRANSLATIONS[lang]}
+
+@app.put("/api/user/language")
+async def update_language_preference(
+    language: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update user's preferred language"""
+    if language not in ["en", "jm"]:
+        raise HTTPException(status_code=400, detail="Invalid language. Use 'en' or 'jm'")
+    
+    current_user.preferred_language = language
+    await db.commit()
+    
+    return {"success": True, "language": language}
 
 if __name__ == "__main__":
     import uvicorn

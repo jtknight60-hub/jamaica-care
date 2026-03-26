@@ -13,7 +13,7 @@ from typing import Optional
 load_dotenv(Path(__file__).parent / '.env', override=True)
 
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
-SENDER_EMAIL = os.environ.get('SENDGRID_SENDER_EMAIL', 'noreply@jamaicacare.com')
+SENDER_EMAIL = os.environ.get('SENDGRID_SENDER_EMAIL', 'noreply@jamaica-care.com')
 SENDER_NAME = "Jamaica Care"
 
 class EmailDeliveryError(Exception):
@@ -316,5 +316,130 @@ def send_offer_notification(
     
     try:
         return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+
+def send_email_verification(user_email: str, user_name: str, verification_token: str, frontend_url: str = "https://jamaica-care.com") -> bool:
+    """Send email verification link to new users"""
+    subject = "Verify Your Jamaica Care Account"
+    verification_link = f"{frontend_url}/verify-email/{verification_token}"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #009b3a 0%, #fed100 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #009b3a; color: white; padding: 14px 35px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; font-size: 16px; }}
+            .button:hover {{ background: #007a2e; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .warning {{ background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin: 15px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🇯🇲 Verify Your Email</h1>
+            </div>
+            <div class="content">
+                <h2>Hello {user_name}!</h2>
+                <p>Thank you for registering with Jamaica Care. To complete your registration and start using our platform, please verify your email address by clicking the button below:</p>
+                
+                <p style="text-align: center;">
+                    <a href="{verification_link}" class="button">Verify My Email</a>
+                </p>
+                
+                <div class="warning">
+                    <strong>⚠️ Important:</strong>
+                    <ul>
+                        <li>This verification link will expire in 24 hours</li>
+                        <li>If you didn't create an account, please ignore this email</li>
+                        <li>You won't be able to access all features until your email is verified</li>
+                    </ul>
+                </div>
+                
+                <p>If the button doesn't work, copy and paste this link into your browser:</p>
+                <p style="word-break: break-all; background: #f5f5f5; padding: 10px; border-radius: 5px; font-size: 12px;">{verification_link}</p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+                <p>Emergency? Call 119 (Police/Fire/Ambulance) or 110 (Police)</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+def send_new_message_notification(
+    recipient_email: str,
+    recipient_name: str,
+    sender_name: str,
+    message_preview: str,
+    conversation_id: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send notification when user receives a new message"""
+    subject = f"New Message from {sender_name}"
+    message_link = f"{frontend_url}/messages/{conversation_id}"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .message-preview {{ background: #f0f9ff; border-left: 4px solid #3b82f6; padding: 15px; margin: 15px 0; border-radius: 0 8px 8px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>💬 New Message</h1>
+            </div>
+            <div class="content">
+                <h2>Hello {recipient_name}!</h2>
+                <p>You have received a new message from <strong>{sender_name}</strong>:</p>
+                
+                <div class="message-preview">
+                    <p style="margin: 0; font-style: italic;">"{message_preview[:200]}{'...' if len(message_preview) > 200 else ''}"</p>
+                </div>
+                
+                <p style="text-align: center;">
+                    <a href="{message_link}" class="button">View Conversation</a>
+                </p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+                <p><a href="{frontend_url}/profile">Manage notification preferences</a></p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(recipient_email, subject, html_content)
     except EmailDeliveryError:
         return False

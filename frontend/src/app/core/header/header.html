@@ -88,6 +88,18 @@
             <i class="fas" [ngClass]="isDarkMode() ? 'fa-sun' : 'fa-moon'"></i>
           </button>
         </li>
+        
+        <!-- Language Toggle -->
+        <li class="nav-item">
+          <button 
+            class="theme-toggle-btn" 
+            (click)="toggleLanguage()"
+            [title]="isJamaican() ? 'Switch to English' : 'Switch to Jamaican Patois'"
+            data-testid="language-toggle-btn"
+          >
+            <span class="lang-flag">{{ isJamaican() ? '🇬🇧' : '🇯🇲' }}</span>
+          </button>
+        </li>
 
         <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">
           <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/login">Login</a>
@@ -129,6 +141,9 @@
             <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/requests">Requests</a></li>
             <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/offers">Offers</a></li>
             <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-offers">My Volunteer Offers</a></li>
+            <li><a class="dropdown-item py-2" routerLink="/messages"><i class="fas fa-comments me-2"></i>Messages</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-calendar"><i class="fas fa-calendar-alt me-2"></i>My Availability</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/background-check"><i class="fas fa-shield-alt me-2"></i>Background Check</a></li>
             
             <li *ngIf="isAdmin()"><a class="dropdown-item py-2 fw-semibold text-primary" routerLink="/admin-dashboard">Admin Dashboard</a></li>
             

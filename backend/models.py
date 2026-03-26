@@ -72,6 +72,7 @@ class User(Base):
     role = Column(Enum('user', 'volunteer', 'admin', name='user_role'), default='user')
     is_active = Column(Boolean, default=True)
     is_verified = Column(Boolean, default=False)
+    email_verified = Column(Boolean, default=False)  # Email verification status
     provider = Column(String(50), nullable=True)
     provider_id = Column(String(255), nullable=True)
     avatar_url = Column(String(500), nullable=True)
@@ -83,6 +84,8 @@ class User(Base):
     # Account lockout fields
     failed_login_attempts = Column(Integer, default=0)
     locked_until = Column(DateTime, nullable=True)
+    # Language preference
+    preferred_language = Column(String(10), default='en')  # en, jm (Jamaican Patois)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     
@@ -261,3 +264,82 @@ class Review(Base):
     
     reviewer = relationship('User', foreign_keys=[reviewer_id], backref='reviews_given')
     reviewee = relationship('User', foreign_keys=[reviewee_id], backref='reviews_received')
+
+
+
+# ============== IN-APP MESSAGING ==============
+class Conversation(Base):
+    __tablename__ = 'conversations'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    participant_1_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    participant_2_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    request_id = Column(String(36), ForeignKey('requests.id', ondelete='SET NULL'), nullable=True)
+    last_message_at = Column(DateTime, default=utc_now)
+    created_at = Column(DateTime, default=utc_now)
+    
+    participant_1 = relationship('User', foreign_keys=[participant_1_id])
+    participant_2 = relationship('User', foreign_keys=[participant_2_id])
+    messages = relationship('Message', back_populates='conversation', cascade='all, delete-orphan')
+
+class Message(Base):
+    __tablename__ = 'messages'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    conversation_id = Column(String(36), ForeignKey('conversations.id', ondelete='CASCADE'), nullable=False, index=True)
+    sender_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    content = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utc_now)
+    
+    conversation = relationship('Conversation', back_populates='messages')
+    sender = relationship('User')
+
+# ============== VOLUNTEER AVAILABILITY CALENDAR ==============
+class VolunteerAvailability(Base):
+    __tablename__ = 'volunteer_availability'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    day_of_week = Column(Integer, nullable=False)  # 0=Monday, 6=Sunday
+    start_time = Column(String(5), nullable=False)  # HH:MM format
+    end_time = Column(String(5), nullable=False)  # HH:MM format
+    is_available = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', backref='availability_schedule')
+
+# ============== BACKGROUND CHECK ==============
+class BackgroundCheck(Base):
+    __tablename__ = 'background_checks'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    status = Column(Enum('pending', 'in_progress', 'approved', 'rejected', name='background_check_status'), default='pending')
+    submitted_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    government_id_uploaded = Column(Boolean, default=False)
+    police_record_uploaded = Column(Boolean, default=False)
+    reference_1_name = Column(String(255), nullable=True)
+    reference_1_phone = Column(String(50), nullable=True)
+    reference_2_name = Column(String(255), nullable=True)
+    reference_2_phone = Column(String(50), nullable=True)
+    admin_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', backref='background_check')
+
+# ============== EMAIL VERIFICATION ==============
+class EmailVerification(Base):
+    __tablename__ = 'email_verifications'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    token = Column(String(255), nullable=False, unique=True)
+    expires_at = Column(DateTime, nullable=False)
+    verified_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    
+    user = relationship('User', backref='email_verifications')

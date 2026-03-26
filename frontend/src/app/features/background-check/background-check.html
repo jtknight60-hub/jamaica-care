@@ -1,0 +1,151 @@
+<section class="background-check-page page-shell">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="panel">
+          <div class="panel-header text-center">
+            <div class="icon-circle mb-3">
+              <i class="fas fa-shield-alt"></i>
+            </div>
+            <h4>Background Check Verification</h4>
+            <p class="text-muted">Complete this process to become a verified volunteer</p>
+          </div>
+          
+          <div *ngIf="isLoading" class="text-center p-5">
+            <div class="spinner-border text-primary" role="status"></div>
+          </div>
+          
+          <div *ngIf="!isLoading">
+            <!-- Status Badge -->
+            <div class="status-section text-center mb-4">
+              <span class="badge fs-6 px-4 py-2" [ngClass]="getStatusBadgeClass()">
+                {{ getStatusText() }}
+              </span>
+            </div>
+            
+            <!-- Already Approved -->
+            <div *ngIf="status === 'approved'" class="approved-section text-center">
+              <div class="success-icon mb-3">
+                <i class="fas fa-check-circle text-success fa-4x"></i>
+              </div>
+              <h5>Congratulations!</h5>
+              <p class="text-muted">Your background check has been approved. You are now a verified volunteer.</p>
+              <div class="verified-badge">
+                <i class="fas fa-shield-alt me-2"></i>Verified Volunteer
+              </div>
+            </div>
+            
+            <!-- Pending/In Progress -->
+            <div *ngIf="status === 'pending' || status === 'in_progress'" class="pending-section text-center">
+              <div class="pending-icon mb-3">
+                <i class="fas fa-hourglass-half text-warning fa-3x"></i>
+              </div>
+              <h5>Application Under Review</h5>
+              <p class="text-muted">We're reviewing your application. This usually takes 2-5 business days.</p>
+              <p class="small text-muted" *ngIf="data?.submitted_at">
+                Submitted on: {{ data!.submitted_at | date:'medium' }}
+              </p>
+            </div>
+            
+            <!-- Application Form -->
+            <div *ngIf="status === 'not_started' || status === 'rejected'" class="application-form">
+              <div *ngIf="status === 'rejected'" class="alert alert-danger mb-4">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Your previous application was rejected. Please submit again with correct information.
+              </div>
+              
+              <!-- Step 1: Documents -->
+              <div class="form-section">
+                <h5 class="section-title">
+                  <span class="step-number">1</span>
+                  Required Documents
+                </h5>
+                
+                <div class="document-row">
+                  <div class="document-item" [class.uploaded]="form.government_id_uploaded">
+                    <div class="document-icon">
+                      <i class="fas" [class.fa-id-card]="!form.government_id_uploaded" [class.fa-check-circle]="form.government_id_uploaded"></i>
+                    </div>
+                    <div class="document-info">
+                      <h6>Government ID</h6>
+                      <p class="small text-muted mb-2">National ID, Driver's License, or Passport</p>
+                      <input type="file" id="gov-id" class="d-none" accept="image/*,.pdf" (change)="onFileUpload('government_id')">
+                      <label for="gov-id" class="btn btn-sm" [class.btn-outline-primary]="!form.government_id_uploaded" [class.btn-success]="form.government_id_uploaded">
+                        {{ form.government_id_uploaded ? 'Uploaded' : 'Upload Document' }}
+                      </label>
+                    </div>
+                  </div>
+                  
+                  <div class="document-item" [class.uploaded]="form.police_record_uploaded">
+                    <div class="document-icon">
+                      <i class="fas" [class.fa-file-alt]="!form.police_record_uploaded" [class.fa-check-circle]="form.police_record_uploaded"></i>
+                    </div>
+                    <div class="document-info">
+                      <h6>Police Record</h6>
+                      <p class="small text-muted mb-2">Certificate from local police station</p>
+                      <input type="file" id="police-record" class="d-none" accept="image/*,.pdf" (change)="onFileUpload('police_record')">
+                      <label for="police-record" class="btn btn-sm" [class.btn-outline-primary]="!form.police_record_uploaded" [class.btn-success]="form.police_record_uploaded">
+                        {{ form.police_record_uploaded ? 'Uploaded' : 'Upload Document' }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Step 2: References -->
+              <div class="form-section">
+                <h5 class="section-title">
+                  <span class="step-number">2</span>
+                  Character References
+                </h5>
+                <p class="text-muted small mb-3">Provide two non-family members who can vouch for your character</p>
+                
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <div class="reference-card">
+                      <h6>Reference 1</h6>
+                      <div class="mb-2">
+                        <input type="text" class="form-control" placeholder="Full Name" [(ngModel)]="form.reference_1_name" data-testid="ref1-name">
+                      </div>
+                      <div>
+                        <input type="tel" class="form-control" placeholder="Phone Number" [(ngModel)]="form.reference_1_phone" data-testid="ref1-phone">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="reference-card">
+                      <h6>Reference 2</h6>
+                      <div class="mb-2">
+                        <input type="text" class="form-control" placeholder="Full Name" [(ngModel)]="form.reference_2_name" data-testid="ref2-name">
+                      </div>
+                      <div>
+                        <input type="tel" class="form-control" placeholder="Phone Number" [(ngModel)]="form.reference_2_phone" data-testid="ref2-phone">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Submit -->
+              <div class="submit-section text-center">
+                <button 
+                  class="btn btn-primary btn-lg"
+                  (click)="submitApplication()"
+                  [disabled]="isSubmitting"
+                  data-testid="submit-background-check"
+                >
+                  <span *ngIf="!isSubmitting">
+                    <i class="fas fa-paper-plane me-2"></i>Submit Application
+                  </span>
+                  <span *ngIf="isSubmitting">
+                    <span class="spinner-border spinner-border-sm me-2"></span>Submitting...
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

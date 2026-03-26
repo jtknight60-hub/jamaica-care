@@ -209,4 +209,32 @@ export const routes: Routes = [
     path: 'disclaimer',
     loadComponent: () => import('./pages/legal/disclaimer').then((m) => m.DisclaimerComponent),
   },
+  // New routes - In-App Messaging
+  {
+    path: 'messages',
+    loadComponent: () => import('./features/messages/messages').then((m) => m.MessagesComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'messages/:conversationId',
+    loadComponent: () => import('./features/messages/messages').then((m) => m.MessagesComponent),
+    canActivate: [authGuard],
+  },
+  // Volunteer Calendar
+  {
+    path: 'volunteer-calendar',
+    loadComponent: () => import('./features/volunteer-calendar/volunteer-calendar').then((m) => m.VolunteerCalendarComponent),
+    canActivate: [roleGuard(['volunteer', 'admin'])],
+  },
+  // Background Check
+  {
+    path: 'background-check',
+    loadComponent: () => import('./features/background-check/background-check').then((m) => m.BackgroundCheckComponent),
+    canActivate: [roleGuard(['volunteer', 'admin'])],
+  },
+  // Email Verification
+  {
+    path: 'verify-email/:token',
+    loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
+  },
 ];

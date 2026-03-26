@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { TranslationService } from '../../services/translation.service';
 import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell';
 
 @Component({
@@ -21,6 +22,7 @@ export class HeaderComponent implements OnInit {
   searchResults: Array<{ label: string; path: string }> = [];
   
   themeService = inject(ThemeService);
+  translationService = inject(TranslationService);
 
   constructor(
     private router: Router,
@@ -117,5 +119,14 @@ export class HeaderComponent implements OnInit {
   
   isDarkMode(): boolean {
     return this.themeService.isDarkMode();
+  }
+  
+  toggleLanguage(): void {
+    const newLang = this.translationService.currentLang() === 'en' ? 'jm' : 'en';
+    this.translationService.setLanguage(newLang);
+  }
+  
+  isJamaican(): boolean {
+    return this.translationService.isJamaican;
   }
 }

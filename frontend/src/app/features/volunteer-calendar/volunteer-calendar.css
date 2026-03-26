@@ -1,0 +1,173 @@
+.calendar-page {
+  min-height: calc(100vh - 80px);
+  padding: 30px 0;
+}
+
+.panel-header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--brand-border, #e2e8f0);
+  margin-bottom: 20px;
+}
+
+.panel-header h4 {
+  color: var(--brand-ink, #1e293b);
+  margin-bottom: 5px;
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+}
+
+.selected-count {
+  color: var(--brand-muted, #64748b);
+  font-size: 14px;
+}
+
+.calendar-container {
+  overflow-x: auto;
+}
+
+.calendar-grid {
+  min-width: 800px;
+}
+
+.calendar-header {
+  display: grid;
+  grid-template-columns: 80px repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.day-header {
+  text-align: center;
+  padding: 10px 5px;
+  background: linear-gradient(135deg, #3b82f6, #06b6d4);
+  color: white;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.select-day-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.calendar-row {
+  display: grid;
+  grid-template-columns: 80px repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.time-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand-muted, #64748b);
+}
+
+.time-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slot-btn {
+  width: 100%;
+  height: 36px;
+  border: 2px solid #e2e8f0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: transparent;
+}
+
+.slot-btn:hover {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.slot-btn.selected {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-color: #10b981;
+  color: white;
+}
+
+.slot-btn.selected i {
+  font-size: 14px;
+}
+
+.save-section {
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--brand-muted, #64748b);
+}
+
+.legend-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.legend-box.available {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.legend-box.unavailable {
+  background: white;
+  border: 2px solid #e2e8f0;
+}
+
+/* Dark mode */
+[data-theme="dark"] .slot-btn {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .slot-btn:hover {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+[data-theme="dark"] .legend-box.unavailable {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+@media (max-width: 768px) {
+  .calendar-grid {
+    min-width: 600px;
+  }
+  
+  .day-name {
+    font-size: 12px;
+  }
+  
+  .slot-btn {
+    height: 30px;
+  }
+}

@@ -1,0 +1,47 @@
+<section class="verify-email-page">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="verify-card text-center">
+          <!-- Loading -->
+          <div *ngIf="status === 'loading'" class="status-content">
+            <div class="spinner-border text-primary mb-4" style="width: 60px; height: 60px;"></div>
+            <h4>Verifying your email...</h4>
+            <p class="text-muted">Please wait a moment</p>
+          </div>
+          
+          <!-- Success -->
+          <div *ngIf="status === 'success'" class="status-content">
+            <div class="status-icon success">
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <h4>Email Verified!</h4>
+            <p class="text-muted mb-4">Your email has been successfully verified. You can now access all features.</p>
+            <p class="small text-muted">Redirecting to login...</p>
+            <a routerLink="/login" class="btn btn-primary">Go to Login</a>
+          </div>
+          
+          <!-- Error -->
+          <div *ngIf="status === 'error'" class="status-content">
+            <div class="status-icon error">
+              <i class="fas fa-times-circle"></i>
+            </div>
+            <h4>Verification Failed</h4>
+            <p class="text-muted mb-4">{{ errorMessage }}</p>
+            <a routerLink="/login" class="btn btn-primary">Go to Login</a>
+          </div>
+          
+          <!-- Expired -->
+          <div *ngIf="status === 'expired'" class="status-content">
+            <div class="status-icon warning">
+              <i class="fas fa-clock"></i>
+            </div>
+            <h4>Link Expired</h4>
+            <p class="text-muted mb-4">This verification link has expired. Please request a new verification email.</p>
+            <a routerLink="/login" class="btn btn-primary">Go to Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

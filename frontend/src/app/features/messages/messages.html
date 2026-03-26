@@ -1,0 +1,108 @@
+<div class="messages-page">
+  <div class="container-fluid">
+    <div class="row g-0">
+      <!-- Conversations List -->
+      <div class="col-md-4 col-lg-3 conversations-sidebar" [class.d-none]="selectedConversation && isMobile()" [class.d-md-block]="true">
+        <div class="sidebar-header">
+          <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Messages</h5>
+        </div>
+        
+        <div class="conversations-list">
+          <div *ngIf="isLoading" class="text-center p-4">
+            <div class="spinner-border text-primary" role="status"></div>
+          </div>
+          
+          <div *ngIf="!isLoading && conversations.length === 0" class="text-center p-4 text-muted">
+            <i class="fas fa-inbox fa-3x mb-3"></i>
+            <p>No conversations yet</p>
+          </div>
+          
+          <div 
+            *ngFor="let conv of conversations" 
+            class="conversation-item"
+            [class.active]="selectedConversation?.id === conv.id"
+            (click)="selectConversation(conv)"
+            data-testid="conversation-item"
+          >
+            <div class="avatar">
+              <img *ngIf="conv.other_user.avatar_url" [src]="conv.other_user.avatar_url" alt="">
+              <span *ngIf="!conv.other_user.avatar_url" class="avatar-initials">{{ getInitials(conv.other_user.name) }}</span>
+            </div>
+            <div class="conv-content">
+              <div class="conv-header">
+                <span class="conv-name">{{ conv.other_user.name }}</span>
+                <span class="conv-time">{{ formatTime(conv.last_message_at || '') }}</span>
+              </div>
+              <div class="conv-preview">
+                <span class="preview-text">{{ conv.last_message || 'No messages yet' }}</span>
+                <span *ngIf="conv.unread_count > 0" class="unread-badge">{{ conv.unread_count }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Messages Panel -->
+      <div class="col-md-8 col-lg-9 messages-panel" [class.d-none]="!selectedConversation && isMobile()" [class.d-md-block]="true">
+        <div *ngIf="!selectedConversation" class="no-conversation">
+          <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+          <h5 class="text-muted">Select a conversation</h5>
+          <p class="text-muted">Choose from your existing conversations or start a new one</p>
+        </div>
+        
+        <div *ngIf="selectedConversation" class="active-conversation">
+          <!-- Header -->
+          <div class="message-header">
+            <button class="btn btn-link d-md-none me-2" (click)="selectedConversation = null">
+              <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="avatar">
+              <img *ngIf="selectedConversation.other_user.avatar_url" [src]="selectedConversation.other_user.avatar_url" alt="">
+              <span *ngIf="!selectedConversation.other_user.avatar_url" class="avatar-initials">{{ getInitials(selectedConversation.other_user.name) }}</span>
+            </div>
+            <div class="user-info">
+              <h6 class="mb-0">{{ selectedConversation.other_user.name }}</h6>
+            </div>
+          </div>
+          
+          <!-- Messages List -->
+          <div class="messages-list">
+            <div *ngFor="let msg of messages" 
+                 class="message-bubble"
+                 [class.mine]="msg.is_mine"
+                 [class.theirs]="!msg.is_mine">
+              <div class="bubble-content">
+                <p class="mb-0">{{ msg.content }}</p>
+                <span class="message-time">{{ formatTime(msg.created_at) }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Input Area -->
+          <div class="message-input">
+            <div class="input-group">
+              <input 
+                type="text" 
+                class="form-control"
+                placeholder="Type a message..."
+                [(ngModel)]="newMessage"
+                (keyup.enter)="sendMessage()"
+                [disabled]="isSending"
+                data-testid="message-input"
+              />
+              <button 
+                class="btn btn-primary"
+                (click)="sendMessage()"
+                [disabled]="!newMessage.trim() || isSending"
+                data-testid="send-message-btn"
+              >
+                <i class="fas fa-paper-plane" *ngIf="!isSending"></i>
+                <span class="spinner-border spinner-border-sm" *ngIf="isSending"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

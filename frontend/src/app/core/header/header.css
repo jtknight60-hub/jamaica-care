@@ -151,3 +151,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* Language toggle */
+.lang-flag {
+  font-size: 1.2rem;
+  line-height: 1;
+}

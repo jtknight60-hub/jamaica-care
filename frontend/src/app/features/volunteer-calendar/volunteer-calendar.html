@@ -1,0 +1,90 @@
+<section class="calendar-page page-shell">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-header">
+        <h4><i class="fas fa-calendar-alt me-2"></i>My Availability Schedule</h4>
+        <p class="text-muted mb-0">Select the hours you're available to volunteer</p>
+      </div>
+      
+      <div *ngIf="isLoading" class="text-center p-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+      
+      <div *ngIf="!isLoading" class="calendar-container">
+        <!-- Quick Actions -->
+        <div class="quick-actions mb-4">
+          <button class="btn btn-outline-secondary btn-sm" (click)="clearAll()">
+            <i class="fas fa-times me-1"></i>Clear All
+          </button>
+          <span class="selected-count ms-3">
+            <i class="fas fa-clock me-1"></i>{{ getSelectedCount() }} hours selected
+          </span>
+        </div>
+        
+        <!-- Calendar Grid -->
+        <div class="calendar-grid">
+          <!-- Header Row -->
+          <div class="calendar-header">
+            <div class="time-label"></div>
+            <div *ngFor="let day of days; let i = index" class="day-header">
+              <span class="day-name">{{ day }}</span>
+              <button 
+                class="btn btn-sm select-day-btn"
+                [class.btn-primary]="isDayFullySelected(i)"
+                [class.btn-outline-secondary]="!isDayFullySelected(i)"
+                (click)="selectFullDay(i)"
+                title="Select all {{ day }}"
+              >
+                <i class="fas" [class.fa-check]="isDayFullySelected(i)" [class.fa-plus]="!isDayFullySelected(i)"></i>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Time Rows -->
+          <div *ngFor="let time of timeSlots" class="calendar-row">
+            <div class="time-label">{{ time }}</div>
+            <div *ngFor="let day of days; let dayIndex = index" class="time-slot">
+              <button 
+                class="slot-btn"
+                [class.selected]="isSlotSelected(dayIndex, time)"
+                (click)="toggleSlot(dayIndex, time)"
+                [attr.data-testid]="'slot-' + dayIndex + '-' + time"
+              >
+                <i class="fas fa-check" *ngIf="isSlotSelected(dayIndex, time)"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Save Button -->
+        <div class="save-section mt-4">
+          <button 
+            class="btn btn-primary btn-lg"
+            (click)="saveAvailability()"
+            [disabled]="isSaving"
+            data-testid="save-availability-btn"
+          >
+            <span *ngIf="!isSaving">
+              <i class="fas fa-save me-2"></i>Save Availability
+            </span>
+            <span *ngIf="isSaving">
+              <span class="spinner-border spinner-border-sm me-2"></span>Saving...
+            </span>
+          </button>
+        </div>
+        
+        <!-- Legend -->
+        <div class="legend mt-4">
+          <div class="legend-item">
+            <span class="legend-box available"></span>
+            <span>Available</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-box unavailable"></span>
+            <span>Unavailable</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
