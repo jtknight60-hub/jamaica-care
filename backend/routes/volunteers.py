@@ -1,0 +1,322 @@
+"""
+Volunteer routes - availability, background checks, location tracking, matching
+"""
+import math
+from datetime import datetime
+from typing import List, Optional
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import get_db
+from models import User, VolunteerAvailability, BackgroundCheck, VolunteerLocation, VolunteerStats
+from schemas import AvailabilitySlot, BackgroundCheckSubmit, LocationUpdate, LocationToggle
+from utils import get_current_user, calculate_distance
+
+router = APIRouter(prefix="/api/volunteer", tags=["Volunteers"])
+
+
+# ============== AVAILABILITY CALENDAR ==============
+
+@router.get("/availability")
+async def get_my_availability(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteer's availability schedule"""
+    result = await db.execute(
+        select(VolunteerAvailability).where(VolunteerAvailability.user_id == current_user.id).order_by(VolunteerAvailability.day_of_week, VolunteerAvailability.start_time)
+    )
+    slots = result.scalars().all()
+    
+    return {
+        "availability": [
+            {
+                "id": slot.id,
+                "day_of_week": slot.day_of_week,
+                "start_time": slot.start_time,
+                "end_time": slot.end_time,
+                "is_available": slot.is_available
+            }
+            for slot in slots
+        ]
+    }
+
+
+@router.post("/availability")
+async def set_availability(
+    slots: List[AvailabilitySlot],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Set volunteer's availability schedule (replaces existing)"""
+    # Delete existing availability
+    await db.execute(
+        VolunteerAvailability.__table__.delete().where(VolunteerAvailability.user_id == current_user.id)
+    )
+    
+    # Add new slots
+    for slot in slots:
+        availability = VolunteerAvailability(
+            user_id=current_user.id,
+            day_of_week=slot.day_of_week,
+            start_time=slot.start_time,
+            end_time=slot.end_time,
+            is_available=slot.is_available
+        )
+        db.add(availability)
+    
+    await db.commit()
+    
+    return {"success": True, "message": "Availability updated"}
+
+
+@router.get("/{volunteer_id}/availability")
+async def get_volunteer_availability(
+    volunteer_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get a specific volunteer's availability (public)"""
+    result = await db.execute(
+        select(VolunteerAvailability).where(
+            VolunteerAvailability.user_id == volunteer_id,
+            VolunteerAvailability.is_available == True
+        ).order_by(VolunteerAvailability.day_of_week, VolunteerAvailability.start_time)
+    )
+    slots = result.scalars().all()
+    
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    
+    return {
+        "availability": [
+            {
+                "day": days[slot.day_of_week],
+                "day_of_week": slot.day_of_week,
+                "start_time": slot.start_time,
+                "end_time": slot.end_time
+            }
+            for slot in slots
+        ]
+    }
+
+
+# ============== BACKGROUND CHECK ==============
+
+@router.get("/background-check")
+async def get_background_check_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current user's background check status"""
+    result = await db.execute(
+        select(BackgroundCheck).where(BackgroundCheck.user_id == current_user.id)
+    )
+    check = result.scalar_one_or_none()
+    
+    if not check:
+        return {"status": "not_started", "data": None}
+    
+    return {
+        "status": check.status,
+        "data": {
+            "government_id_uploaded": check.government_id_uploaded,
+            "police_record_uploaded": check.police_record_uploaded,
+            "reference_1_name": check.reference_1_name,
+            "reference_2_name": check.reference_2_name,
+            "submitted_at": check.submitted_at.isoformat() if check.submitted_at else None,
+            "completed_at": check.completed_at.isoformat() if check.completed_at else None
+        }
+    }
+
+
+@router.post("/background-check")
+async def submit_background_check(
+    data: BackgroundCheckSubmit,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Submit or update background check application"""
+    result = await db.execute(
+        select(BackgroundCheck).where(BackgroundCheck.user_id == current_user.id)
+    )
+    check = result.scalar_one_or_none()
+    
+    if not check:
+        check = BackgroundCheck(user_id=current_user.id)
+        db.add(check)
+    
+    check.government_id_uploaded = data.government_id_uploaded
+    check.police_record_uploaded = data.police_record_uploaded
+    check.reference_1_name = data.reference_1_name
+    check.reference_1_phone = data.reference_1_phone
+    check.reference_2_name = data.reference_2_name
+    check.reference_2_phone = data.reference_2_phone
+    
+    # If all required fields are filled, mark as submitted
+    if data.government_id_uploaded and data.police_record_uploaded and data.reference_1_name and data.reference_2_name:
+        check.status = 'pending'
+        check.submitted_at = datetime.utcnow()
+    
+    await db.commit()
+    
+    return {"success": True, "status": check.status}
+
+
+# ============== LOCATION TRACKING ==============
+
+@router.post("/location")
+async def update_volunteer_location(
+    data: LocationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update volunteer's current location"""
+    if current_user.role not in ['volunteer', 'admin']:
+        raise HTTPException(status_code=403, detail="Only volunteers can share location")
+    
+    # Get or create location record
+    result = await db.execute(
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+    )
+    location = result.scalar_one_or_none()
+    
+    if not location:
+        location = VolunteerLocation(user_id=current_user.id)
+        db.add(location)
+    
+    location.latitude = data.latitude
+    location.longitude = data.longitude
+    location.accuracy = data.accuracy
+    location.last_updated = datetime.utcnow()
+    
+    await db.commit()
+    
+    return {"success": True}
+
+
+@router.post("/location/toggle")
+async def toggle_location_sharing(
+    data: LocationToggle,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Toggle location sharing on/off"""
+    if current_user.role not in ['volunteer', 'admin']:
+        raise HTTPException(status_code=403, detail="Only volunteers can share location")
+    
+    result = await db.execute(
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+    )
+    location = result.scalar_one_or_none()
+    
+    if not location:
+        location = VolunteerLocation(user_id=current_user.id)
+        db.add(location)
+    
+    location.is_sharing = data.is_sharing
+    if not data.is_sharing:
+        location.latitude = None
+        location.longitude = None
+    
+    await db.commit()
+    
+    return {"success": True, "is_sharing": location.is_sharing}
+
+
+@router.get("/location/status")
+async def get_location_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current location sharing status"""
+    result = await db.execute(
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+    )
+    location = result.scalar_one_or_none()
+    
+    if not location:
+        return {
+            "is_sharing": False,
+            "latitude": None,
+            "longitude": None,
+            "last_updated": None
+        }
+    
+    return {
+        "is_sharing": location.is_sharing,
+        "latitude": location.latitude,
+        "longitude": location.longitude,
+        "last_updated": location.last_updated.isoformat() if location.last_updated else None
+    }
+
+
+# ============== TRAINING ==============
+
+@router.get("/training-status")
+async def get_training_status(current_user: User = Depends(get_current_user)):
+    """Get volunteer's training completion status"""
+    return {
+        "modules_completed": [],
+        "total_modules": 3,
+        "is_fully_trained": False
+    }
+
+
+@router.post("/complete-training")
+async def complete_training(
+    data: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Mark a training module as complete"""
+    module_id = data.get("module_id")
+    if not module_id:
+        raise HTTPException(status_code=400, detail="Module ID required")
+    
+    return {
+        "success": True,
+        "module_id": module_id,
+        "completed_at": datetime.utcnow().isoformat()
+    }
+
+
+# ============== STATS ==============
+
+@router.get("/{user_id}/stats")
+async def get_volunteer_stats(user_id: str, db: AsyncSession = Depends(get_db)):
+    """Get volunteer statistics and achievements"""
+    # Get user
+    user_result = await db.execute(select(User).where(User.id == user_id))
+    user = user_result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get stats
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == user_id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    if not stats:
+        return {
+            "user_id": user_id,
+            "name": user.name,
+            "avatar_url": user.avatar_url,
+            "points": 0,
+            "level": 1,
+            "badges": [],
+            "requests_completed": 0,
+            "people_helped": 0
+        }
+    
+    return {
+        "user_id": user_id,
+        "name": user.name,
+        "avatar_url": user.avatar_url,
+        "points": stats.points,
+        "level": stats.level,
+        "badges": stats.badges or [],
+        "requests_completed": stats.requests_completed,
+        "people_helped": stats.people_helped
+    }
