@@ -22,6 +22,7 @@ export class LoginComponent {
 
   errorMessage: string = '';
   isSubmitting = false;
+  isAccountLocked = false;
 
   constructor(
     private authService: AuthService,
@@ -31,6 +32,7 @@ export class LoginComponent {
 
   login() {
     this.errorMessage = '';
+    this.isAccountLocked = false;
     
     if (!this.credentials.email || !this.credentials.password) {
       this.errorMessage = 'Please enter both email and password.';
@@ -50,9 +52,16 @@ export class LoginComponent {
           } else if (err.status === 404) {
             this.errorMessage = 'User not found. Please check your email address.';
           } else if (err.status === 401) {
-            this.errorMessage = 'Invalid email or password.';
+            // Show remaining attempts from backend response
+            this.errorMessage = err.error?.detail || 'Invalid email or password.';
+          } else if (err.status === 423) {
+            // Account locked
+            this.isAccountLocked = true;
+            this.errorMessage = err.error?.detail || 'Account is locked. Please reset your password to unlock.';
           } else if (err.status === 422) {
             this.errorMessage = 'Please enter a valid email and password.';
+          } else if (err.status === 429) {
+            this.errorMessage = 'Too many failed attempts. Please try again in 5 minutes.';
           } else {
             this.errorMessage = err.error?.message || err.error?.detail || 'Login failed. Please try again.';
           }

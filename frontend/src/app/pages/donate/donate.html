@@ -95,12 +95,12 @@
             <h4 class="section-title">Payment Method</h4>
             <div class="payment-buttons">
               <button 
-                class="btn btn-stripe btn-lg"
+                class="btn btn-wipay btn-lg"
                 [disabled]="loading || !getFinalAmount()"
-                (click)="donate('stripe')"
-                data-testid="donate-stripe-btn">
-                <i class="fab fa-stripe me-2"></i>
-                Pay with Stripe
+                (click)="donate('wipay')"
+                data-testid="donate-wipay-btn">
+                <i class="fas fa-credit-card me-2"></i>
+                Pay with WiPay
               </button>
               <button 
                 class="btn btn-paypal btn-lg"
@@ -113,7 +113,7 @@
             </div>
             <p class="text-center text-muted mt-3 mb-0">
               <i class="fas fa-lock me-1"></i>
-              Secure payment processing
+              Secure payment processing • Caribbean-friendly payments
             </p>
           </div>
         </div>

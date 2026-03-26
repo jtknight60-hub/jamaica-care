@@ -37,7 +37,7 @@ export class DonateComponent {
     return this.customAmount || this.selectedAmount || 0;
   }
 
-  donate(provider: 'stripe' | 'paypal') {
+  donate(provider: 'wipay' | 'paypal') {
     const amount = this.getFinalAmount();
     
     if (!amount || amount < 1) {
@@ -56,7 +56,7 @@ export class DonateComponent {
       provider
     }).subscribe({
       next: (response: any) => {
-        if (provider === 'stripe' && response.url) {
+        if (provider === 'wipay' && response.url) {
           window.location.href = response.url;
         } else if (provider === 'paypal' && response.approval_url) {
           window.location.href = response.approval_url;

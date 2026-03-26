@@ -26,12 +26,12 @@ export class PaymentSuccessComponent implements OnInit {
 
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
-      const sessionId = params['session_id'];
+      const transactionId = params['transaction_id'] || params['session_id'];
       const paypalOrderId = params['token'];
-      this.provider = params['provider'] || 'stripe';
+      this.provider = params['provider'] || 'wipay';
 
-      if (sessionId) {
-        this.pollStripeStatus(sessionId);
+      if (transactionId) {
+        this.pollWiPayStatus(transactionId);
       } else if (paypalOrderId || this.provider === 'paypal') {
         this.orderId = paypalOrderId || params['PayerID'];
         this.capturePayPal(this.orderId);
@@ -42,8 +42,8 @@ export class PaymentSuccessComponent implements OnInit {
     });
   }
 
-  pollStripeStatus(sessionId: string) {
-    this.paymentService.checkStripeStatus(sessionId).subscribe({
+  pollWiPayStatus(transactionId: string) {
+    this.paymentService.checkWiPayStatus(transactionId).subscribe({
       next: (response) => {
         this.paymentStatus = response.payment_status;
         this.amount = response.amount;
@@ -57,7 +57,7 @@ export class PaymentSuccessComponent implements OnInit {
           this.loading = false;
         } else if (this.pollAttempts < this.maxPollAttempts) {
           this.pollAttempts++;
-          setTimeout(() => this.pollStripeStatus(sessionId), 2000);
+          setTimeout(() => this.pollWiPayStatus(transactionId), 2000);
         } else {
           this.status = 'pending';
           this.loading = false;

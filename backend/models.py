@@ -60,6 +60,9 @@ class User(Base):
     longitude = Column(Float, nullable=True)
     reset_token = Column(String(255), nullable=True)
     verification_token = Column(String(255), nullable=True)
+    # Account lockout fields
+    failed_login_attempts = Column(Integer, default=0)
+    locked_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     

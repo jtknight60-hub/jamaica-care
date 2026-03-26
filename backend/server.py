@@ -538,13 +538,44 @@ async def login(data: UserLogin, request: Request, db: AsyncSession = Depends(ge
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is deactivated")
     
+    # Check if account is locked due to failed login attempts
+    if user.locked_until and user.locked_until > datetime.utcnow():
+        remaining_minutes = int((user.locked_until - datetime.utcnow()).total_seconds() / 60) + 1
+        log_security_event('account_locked_login_attempt', request, {'email': data.email})
+        raise HTTPException(
+            status_code=423, 
+            detail=f"Account is locked due to too many failed login attempts. Please reset your password or try again in {remaining_minutes} minute(s)."
+        )
+    
     if not user.password or not bcrypt.checkpw(data.password.encode(), user.password.encode()):
         brute_force_protection.record_failure(client_ip)
-        log_security_event('failed_login', request, {'email': data.email})
-        raise HTTPException(status_code=401, detail="Invalid password")
+        
+        # Increment failed login attempts
+        user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+        
+        # Lock account after 3 failed attempts
+        if user.failed_login_attempts >= 3:
+            user.locked_until = datetime.utcnow() + timedelta(minutes=30)  # Lock for 30 minutes
+            await db.commit()
+            log_security_event('account_locked', request, {'email': data.email, 'failed_attempts': user.failed_login_attempts})
+            raise HTTPException(
+                status_code=423, 
+                detail="Account has been locked after 3 failed login attempts. Please reset your password to unlock your account."
+            )
+        
+        await db.commit()
+        remaining_attempts = 3 - user.failed_login_attempts
+        log_security_event('failed_login', request, {'email': data.email, 'failed_attempts': user.failed_login_attempts})
+        raise HTTPException(status_code=401, detail=f"Invalid password. {remaining_attempts} attempt(s) remaining before account lockout.")
     
     # Clear brute force on successful login
     brute_force_protection.clear(client_ip)
+    
+    # Reset failed login attempts on successful login
+    if user.failed_login_attempts > 0 or user.locked_until:
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        await db.commit()
     
     is_premium = await check_user_premium(user.id, db)
     token = create_token(user.id, user.role)
@@ -620,9 +651,12 @@ async def reset_password(token: str, data: ResetPasswordRequest, db: AsyncSessio
     hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
     user.password = hashed
     user.reset_token = None
+    # Unlock account on password reset
+    user.failed_login_attempts = 0
+    user.locked_until = None
     await db.commit()
     
-    return {"message": "Password updated successfully"}
+    return {"message": "Password updated successfully. Your account has been unlocked."}
 
 # Change Password (for logged-in users)
 class ChangePasswordRequest(BaseModel):

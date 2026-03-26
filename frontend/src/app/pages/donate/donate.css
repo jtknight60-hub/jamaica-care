@@ -70,8 +70,8 @@
   gap: 1rem;
 }
 
-.btn-stripe {
-  background: linear-gradient(135deg, #635bff 0%, #7c3aed 100%);
+.btn-wipay {
+  background: linear-gradient(135deg, #009b3a 0%, #00c853 100%);
   border: none;
   color: white;
   font-weight: 600;
@@ -79,8 +79,8 @@
   padding: 1rem 2rem;
 }
 
-.btn-stripe:hover {
-  background: linear-gradient(135deg, #5046e5 0%, #6d28d9 100%);
+.btn-wipay:hover {
+  background: linear-gradient(135deg, #007a2e 0%, #00a844 100%);
   color: white;
 }
 

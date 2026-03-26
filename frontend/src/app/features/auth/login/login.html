@@ -5,8 +5,13 @@
       <p class="muted text-center">Sign in to manage requests and volunteer responses.</p>
 
       <!-- Error Message - Moved to top for visibility -->
-      <div *ngIf="errorMessage" class="alert alert-danger mb-3" data-testid="error-message">
+      <div *ngIf="errorMessage" class="alert mb-3" [ngClass]="{'alert-danger': !isAccountLocked, 'alert-warning': isAccountLocked}" data-testid="error-message">
         <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage }}
+        <div *ngIf="isAccountLocked" class="mt-2">
+          <a routerLink="/forgot-password" class="alert-link fw-bold">
+            <i class="fas fa-key me-1"></i>Reset your password to unlock your account
+          </a>
+        </div>
       </div>
 
       <!-- Google Login Button -->

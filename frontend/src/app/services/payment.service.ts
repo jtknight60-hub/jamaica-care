@@ -16,9 +16,9 @@ export interface PaymentPlansResponse {
   providers: string[];
 }
 
-export interface StripeCheckoutResponse {
+export interface WiPayCheckoutResponse {
   url: string;
-  session_id: string;
+  transaction_id: string;
 }
 
 export interface PayPalOrderResponse {
@@ -64,17 +64,17 @@ export class PaymentService {
     return this.http.get<PaymentPlansResponse>(`${this.apiUrl}/payments/plans`);
   }
 
-  // Stripe
-  createStripeCheckout(planId: string): Observable<StripeCheckoutResponse> {
-    return this.http.post<StripeCheckoutResponse>(`${this.apiUrl}/payments/stripe/checkout`, {
+  // WiPay (Caribbean payment gateway)
+  createWiPayCheckout(planId: string): Observable<WiPayCheckoutResponse> {
+    return this.http.post<WiPayCheckoutResponse>(`${this.apiUrl}/payments/wipay/checkout`, {
       plan_id: planId,
-      provider: 'stripe',
+      provider: 'wipay',
       origin_url: window.location.origin
     });
   }
 
-  checkStripeStatus(sessionId: string): Observable<PaymentStatusResponse> {
-    return this.http.get<PaymentStatusResponse>(`${this.apiUrl}/payments/stripe/status/${sessionId}`);
+  checkWiPayStatus(transactionId: string): Observable<PaymentStatusResponse> {
+    return this.http.get<PaymentStatusResponse>(`${this.apiUrl}/payments/wipay/status/${transactionId}`);
   }
 
   // PayPal
@@ -99,7 +99,7 @@ export class PaymentService {
     message?: string;
     is_anonymous?: boolean;
     provider: string;
-  }): Observable<StripeCheckoutResponse | PayPalOrderResponse> {
+  }): Observable<WiPayCheckoutResponse | PayPalOrderResponse> {
     return this.http.post<any>(`${this.apiUrl}/payments/donate`, {
       ...data,
       origin_url: window.location.origin
@@ -107,8 +107,8 @@ export class PaymentService {
   }
 
   // Feature Request
-  featureRequest(requestId: string, provider: string): Observable<StripeCheckoutResponse> {
-    return this.http.post<StripeCheckoutResponse>(`${this.apiUrl}/payments/feature-request`, {
+  featureRequest(requestId: string, provider: string): Observable<WiPayCheckoutResponse> {
+    return this.http.post<WiPayCheckoutResponse>(`${this.apiUrl}/payments/feature-request`, {
       request_id: requestId,
       provider,
       origin_url: window.location.origin
