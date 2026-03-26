@@ -12,6 +12,7 @@
           placeholder="Title"
           [(ngModel)]="form.title"
           name="title"
+          data-testid="request-title-input"
         />
       </div>
       <div class="mb-3">
@@ -21,9 +22,55 @@
           placeholder="Describe what you need"
           [(ngModel)]="form.description"
           name="description"
+          data-testid="request-description-input"
         ></textarea>
       </div>
-      <button class="btn btn-primary" (click)="createRequest()">Submit Request</button>
+      
+      <!-- Category Selection -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Category</label>
+        <div class="category-grid">
+          <button 
+            *ngFor="let cat of categories" 
+            type="button"
+            class="category-btn"
+            [class.selected]="form.category === cat.id"
+            (click)="form.category = cat.id"
+            [style.--cat-color]="cat.color"
+            [attr.data-testid]="'category-' + cat.id"
+          >
+            <i class="fas {{cat.icon}}"></i>
+            <span>{{cat.name}}</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Urgency Selection -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Urgency Level</label>
+        <div class="urgency-options">
+          <label 
+            *ngFor="let level of urgencyLevels" 
+            class="urgency-option"
+            [class.selected]="form.urgency === level.id"
+            [style.--urgency-color]="level.color"
+          >
+            <input 
+              type="radio" 
+              name="urgency" 
+              [value]="level.id"
+              [(ngModel)]="form.urgency"
+              [attr.data-testid]="'urgency-' + level.id"
+            />
+            <div class="urgency-content">
+              <span class="urgency-name">{{level.name}}</span>
+              <span class="urgency-desc">{{level.description}}</span>
+            </div>
+          </label>
+        </div>
+      </div>
+      
+      <button class="btn btn-primary" (click)="createRequest()" data-testid="submit-request-btn">Submit Request</button>
     </div>
 
     <div *ngIf="isLoading" class="alert alert-info">Loading requests...</div>
@@ -35,7 +82,8 @@
             <tr>
               <th *ngIf="isVolunteer || isAdmin">Requester</th>
               <th>Title</th>
-              <th>Description</th>
+              <th>Category</th>
+              <th>Urgency</th>
               <th>Status</th>
               <th *ngIf="isUser">Actions</th>
             </tr>
@@ -44,8 +92,26 @@
             <tr *ngFor="let req of requests">
               <td *ngIf="isVolunteer || isAdmin">{{ req.User?.name || 'Unknown' }}</td>
               <td>{{ req.title }}</td>
-              <td>{{ req.description }}</td>
-              <td>{{ req.status }}</td>
+              <td>
+                <span *ngIf="req.category" class="badge" [style.background]="getCategoryById(req.category)?.color || '#64748b'">
+                  <i class="fas {{getCategoryById(req.category)?.icon}} me-1"></i>
+                  {{getCategoryById(req.category)?.name || req.category}}
+                </span>
+                <span *ngIf="!req.category" class="text-muted">-</span>
+              </td>
+              <td>
+                <span class="badge urgency-badge" [style.background]="getUrgencyById(req.urgency)?.color || '#eab308'">
+                  {{getUrgencyById(req.urgency)?.name || req.urgency || 'Medium'}}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="{
+                  'bg-warning': req.status === 'pending',
+                  'bg-primary': req.status === 'accepted',
+                  'bg-success': req.status === 'completed',
+                  'bg-secondary': req.status === 'cancelled'
+                }">{{ req.status }}</span>
+              </td>
               <td *ngIf="isUser">
                 <button class="btn btn-sm btn-outline-danger" (click)="deleteRequest(req)" [disabled]="isDeleting">
                   <span *ngIf="isDeleting" class="spinner-border spinner-border-sm me-1"></span>

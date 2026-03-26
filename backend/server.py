@@ -29,7 +29,8 @@ from database import get_db, engine
 from models import (
     Base, User, Request as HelpRequest, Offer, ChatMessage,
     Subscription, PaymentTransaction, Donation, PAYMENT_PLANS, TRANSACTION_FEE_PERCENT,
-    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation, Review
+    JAMAICA_PARISHES, VolunteerStats, POINT_VALUES, BADGES, LEVEL_THRESHOLDS, VolunteerLocation, Review,
+    REQUEST_CATEGORIES, URGENCY_LEVELS
 )
 from email_service import (
     send_welcome_email,
@@ -266,6 +267,8 @@ class RequestCreate(BaseModel):
     parish: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    category: Optional[str] = None  # medical, transport, shopping, companionship, household, financial, education, other
+    urgency: Optional[str] = 'medium'  # low, medium, high, critical
 
 class RequestUpdate(BaseModel):
     title: Optional[str] = None
@@ -275,6 +278,8 @@ class RequestUpdate(BaseModel):
     parish: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    category: Optional[str] = None
+    urgency: Optional[str] = None
 
 class OfferCreate(BaseModel):
     request_id: str
@@ -1268,6 +1273,16 @@ async def get_nearby_volunteers(
 
 # ============== REQUESTS ENDPOINTS ==============
 
+@app.get("/api/requests/categories")
+async def get_request_categories():
+    """Get available request categories"""
+    return {"categories": REQUEST_CATEGORIES}
+
+@app.get("/api/requests/urgency-levels")
+async def get_urgency_levels():
+    """Get available urgency levels"""
+    return {"urgency_levels": URGENCY_LEVELS}
+
 @app.post("/api/requests")
 async def create_request(data: RequestCreate, request: Request, background_tasks: BackgroundTasks, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     help_request = HelpRequest(
@@ -1277,6 +1292,8 @@ async def create_request(data: RequestCreate, request: Request, background_tasks
         parish=data.parish,
         latitude=data.latitude,
         longitude=data.longitude,
+        category=data.category,
+        urgency=data.urgency or 'medium',
         user_id=current_user.id
     )
     
@@ -1323,6 +1340,8 @@ async def create_request(data: RequestCreate, request: Request, background_tasks
         "parish": help_request.parish,
         "latitude": help_request.latitude,
         "longitude": help_request.longitude,
+        "category": help_request.category,
+        "urgency": help_request.urgency,
         "user_id": help_request.user_id,
         "created_at": help_request.created_at.isoformat() if help_request.created_at else None
     }

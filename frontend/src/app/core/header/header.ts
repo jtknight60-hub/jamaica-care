@@ -1,10 +1,11 @@
 import { CommonModule, TitleCasePipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
+import { ThemeService } from '../../services/theme.service';
 import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell';
 
 @Component({
@@ -18,6 +19,8 @@ export class HeaderComponent implements OnInit {
   user: any = null;
   searchTerm = '';
   searchResults: Array<{ label: string; path: string }> = [];
+  
+  themeService = inject(ThemeService);
 
   constructor(
     private router: Router,
@@ -106,5 +109,13 @@ export class HeaderComponent implements OnInit {
     if (!this.user || !this.user.name) return '';
     const nameParts = this.user.name.trim().split(' ');
     return nameParts[0] || this.user.name;
+  }
+  
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
+  }
+  
+  isDarkMode(): boolean {
+    return this.themeService.isDarkMode();
   }
 }

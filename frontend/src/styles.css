@@ -2,7 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* Light Theme Variables (Default) */
+:root,
+[data-theme="light"] {
   --brand-blue: #3b82f6;
   --brand-cyan: #06b6d4;
   --brand-green: #10b981;
@@ -10,6 +12,25 @@
   --brand-muted: #64748b;
   --brand-bg: #f8fafc;
   --brand-surface: #ffffff;
+  --brand-border: #e2e8f0;
+  --brand-card-shadow: rgba(15, 23, 42, 0.08);
+  --brand-text-secondary: #475569;
+  --brand-header-bg: linear-gradient(90deg, var(--brand-blue), var(--brand-cyan));
+}
+
+/* Dark Theme Variables */
+[data-theme="dark"] {
+  --brand-blue: #60a5fa;
+  --brand-cyan: #22d3ee;
+  --brand-green: #34d399;
+  --brand-ink: #f1f5f9;
+  --brand-muted: #94a3b8;
+  --brand-bg: #0f172a;
+  --brand-surface: #1e293b;
+  --brand-border: #334155;
+  --brand-card-shadow: rgba(0, 0, 0, 0.3);
+  --brand-text-secondary: #cbd5e1;
+  --brand-header-bg: linear-gradient(90deg, #1e3a8a, #164e63);
 }
 
 * {
@@ -227,3 +248,167 @@ section.page-shell,
 .muted {
   color: var(--brand-muted);
 }
+
+/* ============================================
+   DARK MODE SPECIFIC STYLES
+   ============================================ */
+
+/* Cards and Panels in Dark Mode */
+[data-theme="dark"] .panel,
+[data-theme="dark"] .card,
+[data-theme="dark"] .donation-card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .review-card {
+  background: var(--brand-surface);
+  border-color: var(--brand-border);
+  color: var(--brand-ink);
+}
+
+/* Form controls in Dark Mode */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: #1e293b;
+  border-color: var(--brand-border);
+  color: var(--brand-ink);
+}
+
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+  background-color: #1e293b;
+  border-color: var(--brand-blue);
+  color: var(--brand-ink);
+}
+
+[data-theme="dark"] .form-control::placeholder {
+  color: #64748b;
+}
+
+/* Tables in Dark Mode */
+[data-theme="dark"] .table {
+  color: var(--brand-ink);
+}
+
+[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="dark"] .table > :not(caption) > * > * {
+  background-color: transparent;
+  border-bottom-color: var(--brand-border);
+}
+
+/* Alerts in Dark Mode */
+[data-theme="dark"] .alert-danger {
+  background-color: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .alert-success {
+  background-color: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.3);
+  color: #86efac;
+}
+
+[data-theme="dark"] .alert-warning {
+  background-color: rgba(234, 179, 8, 0.15);
+  border-color: rgba(234, 179, 8, 0.3);
+  color: #fde047;
+}
+
+[data-theme="dark"] .alert-info {
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #93c5fd;
+}
+
+/* Modal backdrop in Dark Mode */
+[data-theme="dark"] .modal-backdrop,
+[data-theme="dark"] .modal-content {
+  background-color: var(--brand-surface);
+}
+
+/* Dropdown menus in Dark Mode */
+[data-theme="dark"] .dropdown-menu {
+  background-color: var(--brand-surface);
+  border-color: var(--brand-border);
+}
+
+[data-theme="dark"] .dropdown-item {
+  color: var(--brand-ink);
+}
+
+[data-theme="dark"] .dropdown-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Text colors in Dark Mode */
+[data-theme="dark"] .text-muted {
+  color: var(--brand-muted) !important;
+}
+
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6 {
+  color: var(--brand-ink);
+}
+
+/* Badge colors in Dark Mode */
+[data-theme="dark"] .badge {
+  opacity: 0.9;
+}
+
+/* Links in Dark Mode */
+[data-theme="dark"] a:not(.btn):not(.nav-link) {
+  color: var(--brand-blue);
+}
+
+/* Specific page backgrounds */
+[data-theme="dark"] .donate-page,
+[data-theme="dark"] .home-page,
+[data-theme="dark"] .user-dashboard,
+[data-theme="dark"] .volunteer-dashboard,
+[data-theme="dark"] .admin-dashboard {
+  background: var(--brand-bg);
+}
+
+/* Theme toggle animation */
+.theme-toggle-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.theme-toggle-btn i {
+  font-size: 1.1rem;
+  color: white;
+  transition: transform 0.3s ease;
+}
+
+[data-theme="dark"] .theme-toggle-btn {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+

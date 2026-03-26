@@ -76,6 +76,18 @@
             <i class="fas fa-heart me-1"></i>Donate
           </a>
         </li>
+        
+        <!-- Dark Mode Toggle -->
+        <li class="nav-item">
+          <button 
+            class="theme-toggle-btn" 
+            (click)="toggleTheme()"
+            [title]="isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            data-testid="theme-toggle-btn"
+          >
+            <i class="fas" [ngClass]="isDarkMode() ? 'fa-sun' : 'fa-moon'"></i>
+          </button>
+        </li>
 
         <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">
           <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/login">Login</a>

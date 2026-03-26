@@ -23,6 +23,26 @@ PAYMENT_PLANS = {
 
 TRANSACTION_FEE_PERCENT = 5.0  # 5% fee on completed requests
 
+# Request Categories
+REQUEST_CATEGORIES = [
+    {'id': 'medical', 'name': 'Medical Assistance', 'icon': 'fa-heartbeat', 'color': '#ef4444'},
+    {'id': 'transport', 'name': 'Transportation', 'icon': 'fa-car', 'color': '#3b82f6'},
+    {'id': 'shopping', 'name': 'Shopping & Errands', 'icon': 'fa-shopping-cart', 'color': '#10b981'},
+    {'id': 'companionship', 'name': 'Companionship', 'icon': 'fa-users', 'color': '#8b5cf6'},
+    {'id': 'household', 'name': 'Household Help', 'icon': 'fa-home', 'color': '#f59e0b'},
+    {'id': 'financial', 'name': 'Financial Support', 'icon': 'fa-hand-holding-usd', 'color': '#06b6d4'},
+    {'id': 'education', 'name': 'Education & Training', 'icon': 'fa-graduation-cap', 'color': '#ec4899'},
+    {'id': 'other', 'name': 'Other', 'icon': 'fa-ellipsis-h', 'color': '#64748b'},
+]
+
+# Urgency Levels
+URGENCY_LEVELS = [
+    {'id': 'low', 'name': 'Low Priority', 'description': 'Can wait a few days', 'color': '#22c55e'},
+    {'id': 'medium', 'name': 'Medium Priority', 'description': 'Within 24-48 hours', 'color': '#eab308'},
+    {'id': 'high', 'name': 'High Priority', 'description': 'Needed today', 'color': '#f97316'},
+    {'id': 'critical', 'name': 'Critical/Emergency', 'description': 'Immediate assistance needed', 'color': '#ef4444'},
+]
+
 # Jamaica Parishes
 JAMAICA_PARISHES = [
     {'id': 'kingston', 'name': 'Kingston', 'region': 'Surrey'},
@@ -83,6 +103,9 @@ class Request(Base):
     parish = Column(String(50), nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
+    # New fields for categories and urgency
+    category = Column(String(50), nullable=True)  # medical, transport, shopping, companionship, household, other
+    urgency = Column(Enum('low', 'medium', 'high', 'critical', name='urgency_level'), default='medium')
     user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)

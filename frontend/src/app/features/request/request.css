@@ -1,0 +1,129 @@
+/* Category Selection Grid */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.category-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.85rem;
+}
+
+.category-btn i {
+  font-size: 1.3rem;
+  color: var(--cat-color, #64748b);
+}
+
+.category-btn span {
+  color: #475569;
+  text-align: center;
+  font-weight: 500;
+}
+
+.category-btn:hover {
+  border-color: var(--cat-color, #3b82f6);
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.category-btn.selected {
+  border-color: var(--cat-color, #3b82f6);
+  background: var(--cat-color, #3b82f6);
+}
+
+.category-btn.selected i,
+.category-btn.selected span {
+  color: white;
+}
+
+/* Urgency Selection */
+.urgency-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.urgency-option {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.urgency-option input {
+  margin-right: 12px;
+  margin-top: 4px;
+  accent-color: var(--urgency-color, #eab308);
+}
+
+.urgency-option:hover {
+  border-color: var(--urgency-color, #eab308);
+  background: rgba(234, 179, 8, 0.05);
+}
+
+.urgency-option.selected {
+  border-color: var(--urgency-color, #eab308);
+  background: color-mix(in srgb, var(--urgency-color, #eab308) 10%, white);
+}
+
+.urgency-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.urgency-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.urgency-desc {
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+/* Badge styling */
+.urgency-badge {
+  color: white;
+  font-weight: 500;
+}
+
+/* Dark mode support */
+[data-theme="dark"] .category-btn {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .category-btn span {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .urgency-option {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .urgency-name {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .urgency-desc {
+  color: #94a3b8;
+}
+
+@media (max-width: 576px) {
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
