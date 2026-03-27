@@ -1,0 +1,242 @@
+.corporate-pricing {
+  padding: 40px 0 60px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+}
+
+:host-context([data-theme="dark"]) .corporate-pricing {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+
+.corporate-pricing .container {
+  max-width: 1100px;
+}
+
+.pricing-header h1 {
+  font-weight: 800;
+  font-size: 2.5rem;
+}
+
+/* Billing Toggle */
+.billing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  font-weight: 500;
+}
+
+.billing-toggle span {
+  color: #64748b;
+}
+
+.billing-toggle span.active {
+  color: #1e293b;
+}
+
+:host-context([data-theme="dark"]) .billing-toggle span.active {
+  color: #f1f5f9;
+}
+
+.save-badge {
+  background: #10b981;
+  color: white;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 5px;
+}
+
+.switch {
+  position: relative;
+  width: 50px;
+  height: 26px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #e2e8f0;
+  border-radius: 26px;
+  transition: 0.3s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+input:checked + .slider {
+  background: #3b82f6;
+}
+
+input:checked + .slider:before {
+  transform: translateX(24px);
+}
+
+/* Pricing Cards */
+.pricing-card {
+  background: white;
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+:host-context([data-theme="dark"]) .pricing-card {
+  background: #1e293b;
+}
+
+.pricing-card:hover {
+  transform: translateY(-5px);
+}
+
+.pricing-card.popular {
+  border: 2px solid #3b82f6;
+  box-shadow: 0 10px 40px rgba(59, 130, 246, 0.2);
+}
+
+.popular-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: white;
+  padding: 5px 20px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.plan-header {
+  margin-bottom: 20px;
+}
+
+.plan-header h3 {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.plan-description {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.plan-price {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.plan-price .currency {
+  font-size: 1.2rem;
+  color: #64748b;
+}
+
+.plan-price .amount {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+:host-context([data-theme="dark"]) .plan-price .amount {
+  color: #f1f5f9;
+}
+
+.plan-price .period {
+  color: #64748b;
+}
+
+.billed-note {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+.features-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 30px;
+  flex-grow: 1;
+}
+
+.features-list li {
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.95rem;
+}
+
+:host-context([data-theme="dark"]) .features-list li {
+  border-color: #334155;
+}
+
+.features-list li:last-child {
+  border-bottom: none;
+}
+
+/* FAQ */
+.faq-section {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+:host-context([data-theme="dark"]) .faq-section {
+  background: #1e293b;
+}
+
+.faq-item {
+  margin-bottom: 20px;
+}
+
+.faq-item h5 {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.faq-item p {
+  color: #64748b;
+  margin: 0;
+}
+
+/* CTA */
+.contact-cta {
+  padding: 40px;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  border-radius: 20px;
+}
+
+:host-context([data-theme="dark"]) .contact-cta {
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+}

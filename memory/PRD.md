@@ -8,19 +8,18 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL) - **MODULAR ROUTER ARCHITECTURE**
 - **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
 - **Payments**: PayPal + WiPay (Caribbean gateway - MOCKED)
-- **Auth**: JWT + Direct Google OAuth + Direct Facebook OAuth (No Emergent Auth)
+- **Auth**: JWT + Direct Google OAuth + Direct Facebook OAuth
 - **Maps**: Google Maps API (loaded on-demand)
 - **Email**: SendGrid (WORKING - using noreply@jamaica-care.com)
-- **Domain**: jamaica-care.com (for production)
 - **Security**: RLS, Rate Limiting, Brute Force Protection, Account Lockout
 - **Notifications**: Push Notifications (Web Push API), WebSockets
 
 ## What's Been Implemented (March 2026)
 
 ### Core Features
-- [x] Profile pictures & avatar upload with image cropper
+- [x] Profile pictures & avatar upload
 - [x] Parish-based volunteer matching (14 Jamaica parishes)
-- [x] Volunteer verification badges
+- [x] Volunteer verification badges with incentives
 - [x] Legal pages (Terms, Privacy, Disclaimers)
 - [x] Real-time notifications (WebSocket)
 - [x] Leaderboard & gamification
@@ -30,125 +29,140 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] AI chatbot
 - [x] PayPal payments/donations
 - [x] Google & Facebook OAuth social login
-- [x] Contact form with Jamaican theme
-- [x] **SendGrid email integration (WORKING)**
+- [x] SendGrid email integration
 - [x] Real-time Volunteer Location Tracking
-- [x] Review System (Users can review Volunteers and vice versa)
+- [x] Review System
 
 ### Security Features
-- [x] Row Level Security (RLS) policies for all 9 tables
+- [x] Row Level Security (RLS) policies
 - [x] Rate limiting on API endpoints
 - [x] Brute force protection on login
 - [x] Password strength validation
-- [x] Input sanitization (XSS/SQL injection prevention)
-- [x] **Account Lockout after 3 failed login attempts** (30-min lock, must reset to unlock)
+- [x] Account Lockout after 3 failed attempts
 
-### Features Added (March 26-27, 2026)
-- [x] **Stripe → WiPay Migration** - Caribbean payment gateway UI ready
-- [x] **Dark Mode Toggle** - Comprehensive CSS support, saves preference to localStorage
-- [x] **Request Categories** - 8 categories (Medical, Transport, Shopping, etc.)
-- [x] **Request Urgency Levels** - 4 levels (Low, Medium, High, Critical)
-- [x] **In-App Messaging** - Direct chat between users and volunteers with email notifications
-- [x] **Volunteer Availability Calendar** - Weekly schedule management
-- [x] **Request History Export** - CSV and JSON export
-- [x] **Multi-language Support** - English + Jamaican Patois toggle
-- [x] **Volunteer Background Check** - Document upload, references, admin approval
-- [x] **Email Verification Flow** - Verification email on signup with 24-hour expiry
-- [x] **BACKEND REFACTORING** - Split monolithic server.py into modular routers
-- [x] **7-Point UI/UX Checklist** - All items completed
-- [x] **Social Media Links** - Twitter (x.com/JamaicaCare) and Instagram (instagram.com/jamaicacare8) added to footer
-- [x] **Volunteer Verification Incentives** - Prominent verified badge with tooltip, incentive banner for non-verified volunteers showing benefits
+### Corporate Volunteer Programs (NEW - March 27, 2026)
+Complete corporate volunteering solution for businesses:
 
-### Volunteer Verification Incentives Feature (NEW)
-- Verified volunteers get a golden "Verified" badge with shield icon
-- Badge has a hover tooltip explaining what verification includes (Background Check, Training Course, Identity Verification)
-- Non-verified volunteers see an incentive banner with benefits: Higher visibility, More requests, 2x Points, User trust
-- Mini verified badge appears next to volunteer names in user's request table
-- Clear CTA button to start the verification process
+**Company Management:**
+- [x] Company self-registration with admin verification workflow
+- [x] Company profile with logo, industry, size, address
+- [x] Company status tracking (pending, verified, rejected, suspended)
 
-### Social Media Links
+**Employee Management:**
+- [x] Invite code system for employees to join
+- [x] Role-based access (admin, manager, member)
+- [x] Member directory with volunteer stats
+- [x] Role management (promote/demote members)
+
+**Team Events:**
+- [x] Create and manage group volunteer events
+- [x] Event registration for members
+- [x] Event categories aligned with help requests
+- [x] Track participation and hours
+
+**Dashboard & Analytics:**
+- [x] Corporate dashboard with key metrics
+- [x] Top volunteers ranking
+- [x] Upcoming events overview
+- [x] Total volunteer hours, requests helped, member count
+
+**CSR Reports:**
+- [x] Generate CSR (Corporate Social Responsibility) reports
+- [x] Export as JSON or CSV
+- [x] Period-based reporting
+- [x] Top contributor breakdown
+
+**Company Leaderboard:**
+- [x] Public leaderboard ranking companies by impact
+- [x] Podium display for top 3 companies
+- [x] Full ranking table
+
+**Pricing Plans:**
+- [x] 3-tier pricing (Starter, Business, Enterprise)
+- [x] Monthly/Yearly billing toggle
+- [x] Feature comparison
+- [x] FAQ section
+
+### Social Media Integration
 - Twitter/X: https://x.com/JamaicaCare
 - Instagram: https://www.instagram.com/jamaicacare8/
-- Facebook: https://www.facebook.com/jamaicacare (existing)
+- Facebook: https://www.facebook.com/jamaicacare
 
-### New Database Tables
-- `conversations` - In-app messaging
-- `messages` - Individual messages
-- `volunteer_availability` - Weekly schedule slots
-- `background_checks` - Volunteer verification documents
-- `email_verifications` - Email verification tokens
-- `community_stories` - User-submitted community stories/blog
+### New Database Tables (Corporate)
+- `companies` - Company profiles and verification status
+- `company_members` - User-company relationships with roles
+- `company_invites` - Invite codes for employee onboarding
+- `team_events` - Group volunteer events
+- `team_event_participants` - Event registrations
+- `corporate_plans` - Pricing tiers
 
-### New API Endpoints
-- `POST /api/messages` - Send a message
-- `GET /api/messages/conversations` - List conversations
-- `GET /api/messages/conversation/{id}` - Get conversation messages
-- `GET/POST /api/volunteer/availability` - Manage availability
-- `GET/POST /api/volunteer/background-check` - Manage background check
-- `GET /api/admin/background-checks` - Admin view all checks
-- `PUT /api/admin/background-checks/{id}` - Approve/reject
-- `POST /api/auth/resend-verification` - Resend verification email
-- `GET /api/auth/verify-email/{token}` - Verify email
-- `GET /api/requests/export` - Export history (CSV/JSON)
-- `GET /api/translations/{lang}` - Get translations
-- `PUT /api/user/language` - Set language preference
-- `GET /api/community/stories` - Get community stories
-- `POST /api/community/stories` - Submit community story
+### New API Endpoints (Corporate)
+- `POST /api/corporate/register` - Register company
+- `GET /api/corporate/my-company` - Get user's company
+- `PUT /api/corporate/company` - Update company details
+- `POST /api/corporate/invites` - Create invite code
+- `GET /api/corporate/invites` - List invites
+- `POST /api/corporate/join/{code}` - Join with invite
+- `GET /api/corporate/members` - List members
+- `PUT /api/corporate/members/{id}/role` - Update role
+- `POST /api/corporate/events` - Create event
+- `GET /api/corporate/events` - List events
+- `POST /api/corporate/events/{id}/register` - Register for event
+- `GET /api/corporate/dashboard` - Dashboard data
+- `GET /api/corporate/reports/csr` - CSR report
+- `GET /api/corporate/leaderboard` - Company rankings
+- `GET /api/corporate/plans` - Pricing plans
+- Admin: `GET/PUT /api/admin/companies` - Company verification
+
+### New Frontend Routes (Corporate)
+- `/corporate` - Corporate dashboard (requires auth)
+- `/corporate/register` - Company registration
+- `/corporate/join` - Join with invite code
+- `/corporate/join/:code` - Direct join link
+- `/corporate/leaderboard` - Public leaderboard
+- `/corporate/pricing` - Pricing plans (public)
 
 ## Prioritized Backlog
 
 ### P0 - Critical (ALL DONE)
-- [x] SendGrid sender verification
-- [x] Account lockout security
-- [x] Dark mode (with comprehensive CSS support)
-- [x] Request categories & urgency
+- [x] All core platform features
+- [x] Security features
 - [x] 7-point UI/UX checklist
-- [x] Social media links
-- [x] Volunteer verification incentives
+- [x] Corporate Volunteer Programs
 
 ### P1 - Awaiting Credentials
 - [ ] **WiPay Payment Integration** - UI ready, needs Merchant ID & API Key
-- [ ] SMS Notifications (Twilio) - Alert users when volunteers respond
+- [ ] SMS Notifications (Twilio)
 
 ### P2 - Future Enhancements
 - [ ] Native mobile app (React Native/Flutter)
-- [ ] Corporate Volunteer Programs
 - [ ] Physical SOS button (IoT)
 
 ## Test Credentials
-- **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
+- **Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
 - **Test User**: test_user_login@test.com / testpass123
 
-## Backend Architecture (REFACTORED)
+## Backend Architecture
 ```
 /app/backend/
 ├── routes/
-│   ├── auth.py        # Authentication endpoints
-│   ├── users.py       # User management
-│   ├── requests.py    # Help requests CRUD (now includes volunteer info)
-│   ├── offers.py      # Volunteer offers
-│   ├── messages.py    # In-app messaging
-│   ├── volunteers.py  # Volunteer-specific endpoints
-│   ├── reviews.py     # Review system
-│   ├── admin.py       # Admin dashboard
-│   ├── community.py   # Community stories/blog
-│   └── misc.py        # Translations, health check
-├── schemas/           # Pydantic schemas
-├── utils/             # Helper functions
-├── models.py          # SQLAlchemy models
-├── server.py          # Main entry (~180 lines)
-└── server_backup.py   # Legacy monolith (reference only)
+│   ├── auth.py
+│   ├── users.py
+│   ├── requests.py
+│   ├── offers.py
+│   ├── messages.py
+│   ├── volunteers.py
+│   ├── reviews.py
+│   ├── admin.py
+│   ├── community.py
+│   └── corporate.py (NEW)
+├── models.py
+├── models_corporate.py (NEW)
+└── server.py
 ```
 
 ## Key Files Reference
-- `/app/backend/server.py` - Main API entry point
-- `/app/backend/routes/*` - All API endpoints
-- `/app/backend/models.py` - All database models
-- `/app/backend/email_service.py` - Email functions
-- `/app/frontend/src/app/features/volunteer/volunteer-dashboard/` - Volunteer UI with verification incentives
-- `/app/frontend/src/app/features/user/user-dashboard/` - User UI with volunteer verified badge
-- `/app/frontend/src/app/features/messages/` - In-app messaging
-- `/app/frontend/src/app/features/community/` - Community hub
-- `/app/frontend/src/app/shared/components/notification-bell/` - Notifications
-- `/app/frontend/src/app/core/footer/footer.html` - Social media links
-- `/app/frontend/src/styles.css` - Dark mode global styles
+- `/app/backend/routes/corporate.py` - Corporate API endpoints
+- `/app/backend/models_corporate.py` - Corporate database models
+- `/app/frontend/src/app/features/corporate/` - Corporate frontend components
+- `/app/frontend/src/app/services/corporate.service.ts` - Corporate API service

@@ -1,0 +1,50 @@
+.corporate-join {
+  padding: 60px 0;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+  display: flex;
+  align-items: center;
+}
+
+:host-context([data-theme="dark"]) .corporate-join {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+
+.join-card {
+  max-width: 450px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+}
+
+:host-context([data-theme="dark"]) .join-card {
+  background: #1e293b;
+}
+
+.join-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.join-icon {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+
+.join-icon i {
+  font-size: 2rem;
+  color: white;
+}
+
+.join-header h2 {
+  font-weight: 700;
+  margin-bottom: 10px;
+}

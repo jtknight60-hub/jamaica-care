@@ -16,6 +16,7 @@ load_dotenv(Path(__file__).parent / '.env')
 
 from database import engine
 from models import Base
+from models_corporate import Company, CompanyMember, CompanyInvite, TeamEvent, TeamEventParticipant, CorporatePlan
 from security import add_security_headers, SECURITY_HEADERS
 
 # Import all routers
@@ -31,6 +32,7 @@ from routes import (
     misc_router
 )
 from routes.community import router as community_router
+from routes.corporate import router as corporate_router
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -101,6 +103,7 @@ app.include_router(reviews_router)
 app.include_router(admin_router)
 app.include_router(misc_router)
 app.include_router(community_router)
+app.include_router(corporate_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============

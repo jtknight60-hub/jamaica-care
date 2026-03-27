@@ -268,3 +268,104 @@ async def update_background_check(
     await db.commit()
     
     return {"success": True, "status": check.status}
+
+
+# ============== COMPANY VERIFICATION (ADMIN) ==============
+
+@router.get("/companies")
+async def get_all_companies(
+    status: str = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all companies (admin only)"""
+    require_admin(current_user)
+    
+    from models_corporate import Company
+    
+    query = select(Company).order_by(Company.created_at.desc())
+    if status:
+        query = query.where(Company.status == status)
+    
+    result = await db.execute(query)
+    companies = result.scalars().all()
+    
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "email": c.email,
+            "phone": c.phone,
+            "website": c.website,
+            "industry": c.industry,
+            "size": c.size,
+            "parish": c.parish,
+            "status": c.status,
+            "total_members": c.total_members,
+            "total_volunteer_hours": c.total_volunteer_hours,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+            "verified_at": c.verified_at.isoformat() if c.verified_at else None
+        }
+        for c in companies
+    ]
+
+
+@router.put("/companies/{company_id}/verify")
+async def verify_company(
+    company_id: str,
+    action: str,  # 'approve' or 'reject'
+    reason: str = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Verify or reject a company (admin only)"""
+    require_admin(current_user)
+    
+    from models_corporate import Company
+    from datetime import datetime, timezone
+    
+    result = await db.execute(select(Company).where(Company.id == company_id))
+    company = result.scalar_one_or_none()
+    
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+    
+    if action == 'approve':
+        company.status = 'verified'
+        company.verified_at = datetime.now(timezone.utc)
+        company.verified_by = current_user.id
+        company.rejection_reason = None
+        message = f"Company '{company.name}' has been verified"
+    elif action == 'reject':
+        company.status = 'rejected'
+        company.rejection_reason = reason
+        message = f"Company '{company.name}' has been rejected"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid action. Use 'approve' or 'reject'")
+    
+    await db.commit()
+    
+    return {"success": True, "message": message, "status": company.status}
+
+
+@router.put("/companies/{company_id}/suspend")
+async def suspend_company(
+    company_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Suspend a company (admin only)"""
+    require_admin(current_user)
+    
+    from models_corporate import Company
+    
+    result = await db.execute(select(Company).where(Company.id == company_id))
+    company = result.scalar_one_or_none()
+    
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+    
+    company.status = 'suspended'
+    await db.commit()
+    
+    return {"success": True, "message": f"Company '{company.name}' has been suspended"}

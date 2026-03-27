@@ -237,4 +237,33 @@ export const routes: Routes = [
     path: 'verify-email/:token',
     loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
   },
+  // Corporate Volunteer Program
+  {
+    path: 'corporate',
+    loadComponent: () => import('./features/corporate/corporate-dashboard/corporate-dashboard').then((m) => m.CorporateDashboardComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'corporate/register',
+    loadComponent: () => import('./features/corporate/corporate-register/corporate-register').then((m) => m.CorporateRegisterComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'corporate/join',
+    loadComponent: () => import('./features/corporate/corporate-join/corporate-join').then((m) => m.CorporateJoinComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'corporate/join/:code',
+    loadComponent: () => import('./features/corporate/corporate-join/corporate-join').then((m) => m.CorporateJoinComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'corporate/leaderboard',
+    loadComponent: () => import('./features/corporate/corporate-leaderboard/corporate-leaderboard').then((m) => m.CorporateLeaderboardComponent),
+  },
+  {
+    path: 'corporate/pricing',
+    loadComponent: () => import('./features/corporate/corporate-pricing/corporate-pricing').then((m) => m.CorporatePricingComponent),
+  },
 ];

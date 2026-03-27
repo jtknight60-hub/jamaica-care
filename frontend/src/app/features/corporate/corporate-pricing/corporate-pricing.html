@@ -1,0 +1,112 @@
+<section class="page-shell corporate-pricing">
+  <div class="container">
+    <div class="pricing-header text-center mb-5">
+      <h1 class="mb-3">Corporate Volunteer Plans</h1>
+      <p class="lead text-muted">Choose the right plan for your organization's CSR goals</p>
+      
+      <div class="billing-toggle mt-4">
+        <span [class.active]="!isYearly">Monthly</span>
+        <label class="switch">
+          <input type="checkbox" [(ngModel)]="isYearly">
+          <span class="slider"></span>
+        </label>
+        <span [class.active]="isYearly">Yearly <span class="save-badge">Save 17%</span></span>
+      </div>
+    </div>
+    
+    <div *ngIf="isLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+    
+    <div class="row g-4 justify-content-center" *ngIf="!isLoading">
+      <div class="col-lg-4" *ngFor="let plan of plans; let i = index">
+        <div class="pricing-card" [class.popular]="i === 1">
+          <div class="popular-badge" *ngIf="i === 1">Most Popular</div>
+          <div class="plan-header">
+            <h3>{{ plan.name }}</h3>
+            <p class="plan-description">{{ plan.description }}</p>
+          </div>
+          
+          <div class="plan-price">
+            <span class="currency">JMD</span>
+            <span class="amount">{{ (isYearly && plan.price_yearly ? plan.price_yearly / 12 : plan.price_monthly) | number:'1.0-0' }}</span>
+            <span class="period">/month</span>
+          </div>
+          
+          <div class="billed-note" *ngIf="isYearly && plan.price_yearly">
+            Billed {{ plan.price_yearly | number:'1.0-0' }} {{ plan.currency }} yearly
+          </div>
+          
+          <ul class="features-list">
+            <li *ngFor="let feature of plan.features">
+              <i class="fas fa-check text-success"></i>
+              {{ feature }}
+            </li>
+            <li *ngIf="plan.has_csr_reports">
+              <i class="fas fa-check text-success"></i>
+              CSR Reports & Analytics
+            </li>
+            <li *ngIf="plan.has_custom_branding">
+              <i class="fas fa-check text-success"></i>
+              Custom Company Branding
+            </li>
+            <li *ngIf="plan.has_api_access">
+              <i class="fas fa-check text-success"></i>
+              API Access
+            </li>
+            <li *ngIf="plan.has_dedicated_support">
+              <i class="fas fa-check text-success"></i>
+              Dedicated Account Manager
+            </li>
+          </ul>
+          
+          <a 
+            routerLink="/corporate/register" 
+            class="btn btn-lg w-100" 
+            [class.btn-primary]="i === 1"
+            [class.btn-outline-primary]="i !== 1"
+            data-testid="select-plan-btn"
+          >
+            Get Started
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <!-- FAQ -->
+    <div class="faq-section mt-5">
+      <h3 class="text-center mb-4">Frequently Asked Questions</h3>
+      <div class="row">
+        <div class="col-md-6">
+          <div class="faq-item">
+            <h5>Can I upgrade my plan later?</h5>
+            <p>Yes! You can upgrade your plan at any time. The difference will be prorated.</p>
+          </div>
+          <div class="faq-item">
+            <h5>Is there a free trial?</h5>
+            <p>We offer a 14-day free trial for the Starter plan. Contact us for enterprise trials.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="faq-item">
+            <h5>What payment methods do you accept?</h5>
+            <p>We accept credit cards, bank transfers, and WiPay for Caribbean payments.</p>
+          </div>
+          <div class="faq-item">
+            <h5>Can I cancel anytime?</h5>
+            <p>Yes, you can cancel your subscription at any time. No questions asked.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Contact CTA -->
+    <div class="contact-cta text-center mt-5">
+      <h4>Need a custom solution?</h4>
+      <p class="text-muted">Contact us for custom enterprise plans and partnerships</p>
+      <a routerLink="/contact" class="btn btn-outline-primary btn-lg">
+        <i class="fas fa-envelope me-2"></i>Contact Sales
+      </a>
+    </div>
+  </div>
+</section>
