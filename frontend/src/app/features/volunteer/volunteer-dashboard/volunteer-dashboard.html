@@ -12,17 +12,51 @@
           <i class="fas fa-graduation-cap me-1"></i>
           {{ user?.is_verified ? 'View Certificate' : 'Get Verified' }}
         </a>
-        <span *ngIf="user?.is_verified" class="badge bg-warning text-dark">
-          <i class="fas fa-check-circle me-1"></i>Verified
-        </span>
+        <!-- Prominent Verified Badge with Tooltip -->
+        <div *ngIf="user?.is_verified" class="verified-badge-container position-relative" data-testid="verified-badge">
+          <span class="verified-badge">
+            <i class="fas fa-shield-alt me-1"></i>
+            <i class="fas fa-check verified-check"></i>
+            Verified
+          </span>
+          <div class="verified-tooltip">
+            <strong>Verified Volunteer</strong>
+            <p>This badge shows you've completed:</p>
+            <ul>
+              <li><i class="fas fa-check text-success me-1"></i>Background Check</li>
+              <li><i class="fas fa-check text-success me-1"></i>Training Course</li>
+              <li><i class="fas fa-check text-success me-1"></i>Identity Verification</li>
+            </ul>
+            <small class="text-muted">Users trust verified volunteers more!</small>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Verification Notice for Non-Verified Volunteers -->
-    <div class="alert alert-info mb-4" *ngIf="!user?.is_verified">
-      <i class="fas fa-info-circle me-2"></i>
-      <strong>Become a Verified Volunteer!</strong> Complete our short training course to earn your badge and help more people.
-      <a routerLink="/volunteer-training" class="alert-link ms-2">Start Training →</a>
+    <!-- Verification Incentive Banner for Non-Verified Volunteers -->
+    <div class="verification-incentive-banner mb-4" *ngIf="!user?.is_verified">
+      <div class="incentive-content">
+        <div class="incentive-icon">
+          <i class="fas fa-shield-alt"></i>
+          <i class="fas fa-star incentive-star"></i>
+        </div>
+        <div class="incentive-text">
+          <h5 class="mb-1">Become a Verified Volunteer!</h5>
+          <p class="mb-2">Unlock these benefits by completing our verification process:</p>
+          <div class="incentive-benefits">
+            <span class="benefit-item"><i class="fas fa-eye text-primary me-1"></i>Higher visibility</span>
+            <span class="benefit-item"><i class="fas fa-users text-success me-1"></i>More requests</span>
+            <span class="benefit-item"><i class="fas fa-award text-warning me-1"></i>2x Points</span>
+            <span class="benefit-item"><i class="fas fa-heart text-danger me-1"></i>User trust</span>
+          </div>
+        </div>
+        <div class="incentive-cta">
+          <a routerLink="/background-check" class="btn btn-warning btn-lg">
+            <i class="fas fa-rocket me-1"></i>Get Verified Now
+          </a>
+          <small class="d-block mt-2 text-muted">Takes only 5 minutes</small>
+        </div>
+      </div>
     </div>
 
     <!-- Stats Summary -->

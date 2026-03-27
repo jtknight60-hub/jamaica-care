@@ -5,6 +5,11 @@
   min-height: 100vh;
 }
 
+/* Dark Mode for volunteer dashboard */
+:host-context([data-theme="dark"]) .volunteer-dashboard {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+
 .volunteer-dashboard .container {
   max-width: 1000px;
 }
@@ -56,6 +61,13 @@
   display: flex;
   flex-direction: column;
   cursor: pointer;
+}
+
+/* Dark mode for request cards */
+:host-context([data-theme="dark"]) .request-card {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
 }
 
 .request-card:hover {
@@ -122,6 +134,10 @@
   animation: fadeIn 0.2s ease;
 }
 
+:host-context([data-theme="dark"]) .request-details {
+  background: rgba(255, 255, 255, 0.05);
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -138,6 +154,10 @@
   -webkit-box-orient: vertical;
 }
 
+:host-context([data-theme="dark"]) .request-description {
+  color: #94a3b8;
+}
+
 .request-meta {
   display: flex;
   flex-wrap: wrap;
@@ -145,6 +165,10 @@
   margin-bottom: 12px;
   font-size: 0.85rem;
   color: #888;
+}
+
+:host-context([data-theme="dark"]) .request-meta {
+  color: #94a3b8;
 }
 
 .request-meta span {
@@ -160,6 +184,14 @@
 .request-status {
   font-size: 0.8rem;
   color: #999;
+}
+
+:host-context([data-theme="dark"]) .request-status {
+  color: #64748b;
+}
+
+:host-context([data-theme="dark"]) .request-header h5 {
+  color: #f1f5f9;
 }
 
 .request-actions {
@@ -280,4 +312,278 @@
   .tracking-content {
     justify-content: space-between;
   }
+}
+
+/* ============================================
+   VERIFICATION BADGE & INCENTIVE STYLES
+   ============================================ */
+
+/* Verified Badge with Tooltip */
+.verified-badge-container {
+  cursor: pointer;
+}
+
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #1a1a1a;
+  border-radius: 50px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+  position: relative;
+  animation: badgeGlow 2s ease-in-out infinite;
+}
+
+.verified-badge .verified-check {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #10b981;
+  color: white;
+  font-size: 0.6rem;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+}
+
+@keyframes badgeGlow {
+  0%, 100% { box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
+  50% { box-shadow: 0 4px 25px rgba(245, 158, 11, 0.6); }
+}
+
+.verified-tooltip {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 280px;
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+  z-index: 100;
+}
+
+.verified-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 20px;
+  width: 16px;
+  height: 16px;
+  background: white;
+  transform: rotate(45deg);
+}
+
+.verified-badge-container:hover .verified-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.verified-tooltip strong {
+  display: block;
+  font-size: 1rem;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.verified-tooltip p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.verified-tooltip ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px 0;
+}
+
+.verified-tooltip ul li {
+  font-size: 0.85rem;
+  color: #475569;
+  padding: 4px 0;
+}
+
+.verified-tooltip small {
+  font-size: 0.75rem;
+}
+
+/* Verification Incentive Banner */
+.verification-incentive-banner {
+  background: linear-gradient(135deg, #1e3a8a, #3b82f6 50%, #0ea5e9);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 10px 40px rgba(59, 130, 246, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+
+.verification-incentive-banner::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 200px;
+  height: 200px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+}
+
+.verification-incentive-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -30%;
+  left: -5%;
+  width: 150px;
+  height: 150px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+}
+
+.incentive-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.incentive-icon {
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.incentive-icon > .fa-shield-alt {
+  font-size: 2.5rem;
+  color: white;
+}
+
+.incentive-icon .incentive-star {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: 1.2rem;
+  color: #fbbf24;
+  animation: starPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes starPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+.incentive-text {
+  flex-grow: 1;
+  color: white;
+}
+
+.incentive-text h5 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.incentive-text p {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+.incentive-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.benefit-item {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 6px 12px;
+  border-radius: 50px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.incentive-cta {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.incentive-cta .btn {
+  white-space: nowrap;
+  padding: 12px 24px;
+  font-weight: 700;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.incentive-cta small {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Mobile responsive for incentive banner */
+@media (max-width: 768px) {
+  .incentive-content {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .incentive-benefits {
+    justify-content: center;
+  }
+  
+  .verified-tooltip {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+  }
+  
+  .verified-badge-container:hover .verified-tooltip {
+    transform: translateX(-50%) translateY(0);
+  }
+  
+  .verified-tooltip::before {
+    right: auto;
+    left: 50%;
+    margin-left: -8px;
+  }
+}
+
+/* Dark Mode Support for Verification */
+:host-context([data-theme="dark"]) .verified-tooltip {
+  background: #1e293b;
+}
+
+:host-context([data-theme="dark"]) .verified-tooltip::before {
+  background: #1e293b;
+}
+
+:host-context([data-theme="dark"]) .verified-tooltip strong {
+  color: #f1f5f9;
+}
+
+:host-context([data-theme="dark"]) .verified-tooltip p,
+:host-context([data-theme="dark"]) .verified-tooltip ul li {
+  color: #94a3b8;
 }

@@ -75,9 +75,18 @@
                 }">{{ req.status | titlecase }}</span>
               </td>
               <td>
-                <span *ngIf="req.volunteer_name" class="text-success">
-                  <i class="fas fa-user-check me-1"></i>{{ req.volunteer_name }}
-                </span>
+                <div class="d-flex align-items-center gap-1" *ngIf="req.volunteer_name">
+                  <i class="fas fa-user-check me-1 text-success"></i>
+                  <span class="text-success">{{ req.volunteer_name }}</span>
+                  <span 
+                    *ngIf="req.volunteer_is_verified" 
+                    class="verified-badge-mini" 
+                    title="Verified volunteer - Background checked & trained"
+                    data-testid="verified-volunteer-badge"
+                  >
+                    <i class="fas fa-shield-alt"></i>
+                  </span>
+                </div>
                 <span *ngIf="!req.volunteer_name" class="text-muted">—</span>
               </td>
               <td>{{ req.created_at | date:'short' }}</td>

@@ -2,6 +2,11 @@
   max-width: 1000px;
 }
 
+/* Dark mode for user dashboard */
+:host-context([data-theme="dark"]) .user-dashboard {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+
 .user-dashboard .stat-card {
   background: #ffffff;
   border-radius: 16px;
@@ -22,4 +27,31 @@
 .user-dashboard .request-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode support */
+:host-context([data-theme="dark"]) .user-dashboard .stat-card,
+:host-context([data-theme="dark"]) .user-dashboard .request-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+/* Verified Badge Mini (for table display) */
+.verified-badge-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #1a1a1a;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  cursor: help;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+}
+
+.verified-badge-mini:hover {
+  transform: scale(1.15);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.5);
 }

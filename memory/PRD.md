@@ -43,9 +43,9 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Input sanitization (XSS/SQL injection prevention)
 - [x] **Account Lockout after 3 failed login attempts** (30-min lock, must reset to unlock)
 
-### Features Added (March 26, 2026)
+### Features Added (March 26-27, 2026)
 - [x] **Stripe → WiPay Migration** - Caribbean payment gateway UI ready
-- [x] **Dark Mode Toggle** - Saves preference to localStorage, full CSS support
+- [x] **Dark Mode Toggle** - Comprehensive CSS support, saves preference to localStorage
 - [x] **Request Categories** - 8 categories (Medical, Transport, Shopping, etc.)
 - [x] **Request Urgency Levels** - 4 levels (Low, Medium, High, Critical)
 - [x] **In-App Messaging** - Direct chat between users and volunteers with email notifications
@@ -55,14 +55,21 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] **Volunteer Background Check** - Document upload, references, admin approval
 - [x] **Email Verification Flow** - Verification email on signup with 24-hour expiry
 - [x] **BACKEND REFACTORING** - Split monolithic server.py into modular routers
+- [x] **7-Point UI/UX Checklist** - All items completed
+- [x] **Social Media Links** - Twitter (x.com/JamaicaCare) and Instagram (instagram.com/jamaicacare8) added to footer
+- [x] **Volunteer Verification Incentives** - Prominent verified badge with tooltip, incentive banner for non-verified volunteers showing benefits
 
-### 7-Point UI/UX Checklist (COMPLETED - March 26, 2026)
-- [x] **Volunteer Request UI** - Expandable request cards with prominent Accept buttons
-- [x] **Messaging UI Buttons** - Message buttons in User/Volunteer dashboards
-- [x] **Request Completion Flow** - Mark Complete button triggers review modal
-- [x] **Notification Bell Enhancement** - Full request details with inline Accept button
-- [x] **Automated Accept Message** - Auto-sends message when volunteer accepts
-- [x] **Community Page** - YouTube disability awareness videos + community stories/blog
+### Volunteer Verification Incentives Feature (NEW)
+- Verified volunteers get a golden "Verified" badge with shield icon
+- Badge has a hover tooltip explaining what verification includes (Background Check, Training Course, Identity Verification)
+- Non-verified volunteers see an incentive banner with benefits: Higher visibility, More requests, 2x Points, User trust
+- Mini verified badge appears next to volunteer names in user's request table
+- Clear CTA button to start the verification process
+
+### Social Media Links
+- Twitter/X: https://x.com/JamaicaCare
+- Instagram: https://www.instagram.com/jamaicacare8/
+- Facebook: https://www.facebook.com/jamaicacare (existing)
 
 ### New Database Tables
 - `conversations` - In-app messaging
@@ -88,22 +95,16 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - `GET /api/community/stories` - Get community stories
 - `POST /api/community/stories` - Submit community story
 
-### New Frontend Routes
-- `/messages` - In-app messaging
-- `/messages/:conversationId` - Specific conversation
-- `/volunteer-calendar` - Availability calendar
-- `/background-check` - Background check application
-- `/verify-email/:token` - Email verification
-- `/community` - Community hub with videos and stories
-
 ## Prioritized Backlog
 
 ### P0 - Critical (ALL DONE)
 - [x] SendGrid sender verification
 - [x] Account lockout security
-- [x] Dark mode
+- [x] Dark mode (with comprehensive CSS support)
 - [x] Request categories & urgency
 - [x] 7-point UI/UX checklist
+- [x] Social media links
+- [x] Volunteer verification incentives
 
 ### P1 - Awaiting Credentials
 - [ ] **WiPay Payment Integration** - UI ready, needs Merchant ID & API Key
@@ -118,18 +119,13 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Ultimate Admin**: jamaicacare8@gmail.com / B0?dm3iJ@m@!CaE
 - **Test User**: test_user_login@test.com / testpass123
 
-## SendGrid Configuration (WORKING)
-- Sender: `noreply@jamaica-care.com`
-- Domain verified: `jamaica-care.com`
-- API Key configured in backend/.env
-
 ## Backend Architecture (REFACTORED)
 ```
 /app/backend/
 ├── routes/
 │   ├── auth.py        # Authentication endpoints
 │   ├── users.py       # User management
-│   ├── requests.py    # Help requests CRUD
+│   ├── requests.py    # Help requests CRUD (now includes volunteer info)
 │   ├── offers.py      # Volunteer offers
 │   ├── messages.py    # In-app messaging
 │   ├── volunteers.py  # Volunteer-specific endpoints
@@ -149,8 +145,10 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - `/app/backend/routes/*` - All API endpoints
 - `/app/backend/models.py` - All database models
 - `/app/backend/email_service.py` - Email functions
-- `/app/frontend/src/app/features/volunteer/volunteer-dashboard/` - Volunteer UI
-- `/app/frontend/src/app/features/user/user-dashboard/` - User UI
+- `/app/frontend/src/app/features/volunteer/volunteer-dashboard/` - Volunteer UI with verification incentives
+- `/app/frontend/src/app/features/user/user-dashboard/` - User UI with volunteer verified badge
 - `/app/frontend/src/app/features/messages/` - In-app messaging
 - `/app/frontend/src/app/features/community/` - Community hub
 - `/app/frontend/src/app/shared/components/notification-bell/` - Notifications
+- `/app/frontend/src/app/core/footer/footer.html` - Social media links
+- `/app/frontend/src/styles.css` - Dark mode global styles

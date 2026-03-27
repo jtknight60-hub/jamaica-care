@@ -156,7 +156,7 @@ async def get_requests_by_user(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Get requests by a specific user"""
+    """Get requests by a specific user with volunteer info"""
     # Only allow users to see their own requests, or admins/volunteers to see any
     if current_user.role == 'user' and current_user.id != user_id:
         raise HTTPException(status_code=403, detail="Not authorized")
@@ -164,13 +164,27 @@ async def get_requests_by_user(
     result = await db.execute(
         select(HelpRequest)
         .where(HelpRequest.user_id == user_id)
-        .options(selectinload(HelpRequest.user))
+        .options(
+            selectinload(HelpRequest.user),
+            selectinload(HelpRequest.offers).selectinload(Offer.user)
+        )
         .order_by(HelpRequest.created_at.desc())
     )
     requests = result.scalars().all()
     
-    return [
-        {
+    response = []
+    for r in requests:
+        # Find accepted offer (the volunteer)
+        accepted_offer = next((o for o in r.offers if o.status == 'accepted'), None)
+        volunteer_info = None
+        if accepted_offer and accepted_offer.user:
+            volunteer_info = {
+                "id": accepted_offer.user.id,
+                "name": accepted_offer.user.name,
+                "is_verified": accepted_offer.user.is_verified
+            }
+        
+        response.append({
             "id": r.id,
             "title": r.title,
             "description": r.description,
@@ -179,10 +193,13 @@ async def get_requests_by_user(
             "parish": r.parish,
             "category": r.category,
             "urgency": r.urgency,
-            "created_at": r.created_at.isoformat() if r.created_at else None
-        }
-        for r in requests
-    ]
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "volunteer_id": volunteer_info["id"] if volunteer_info else None,
+            "volunteer_name": volunteer_info["name"] if volunteer_info else None,
+            "volunteer_is_verified": volunteer_info["is_verified"] if volunteer_info else None
+        })
+    
+    return response
 
 
 @router.get("/parish/{parish_id}")
