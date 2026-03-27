@@ -47,6 +47,8 @@ export class MessagesComponent implements OnInit {
   isLoading = true;
   isSending = false;
   currentUserId = '';
+  pendingRecipientId: string | null = null;
+  pendingRequestId: string | null = null;
   
   ngOnInit(): void {
     this.auth.user$.subscribe(user => {
@@ -59,7 +61,74 @@ export class MessagesComponent implements OnInit {
     // Check if there's a conversation ID in the route
     this.route.params.subscribe(params => {
       if (params['conversationId']) {
-        this.selectConversation({ id: params['conversationId'] } as Conversation);
+        this.loadConversationById(params['conversationId']);
+      }
+    });
+    
+    // Check for userId query param to start new conversation
+    this.route.queryParams.subscribe(params => {
+      if (params['userId']) {
+        this.startOrContinueConversation(params['userId'], params['requestId']);
+      }
+    });
+  }
+  
+  loadConversationById(conversationId: string): void {
+    // First check if conversation is in the list
+    const existing = this.conversations.find(c => c.id === conversationId);
+    if (existing) {
+      this.selectConversation(existing);
+    } else {
+      // Load messages directly
+      this.loadMessages(conversationId);
+    }
+  }
+  
+  startOrContinueConversation(userId: string, requestId?: string): void {
+    // Check if we already have a conversation with this user
+    const existing = this.conversations.find(c => c.other_user.id === userId);
+    if (existing) {
+      this.selectConversation(existing);
+      return;
+    }
+    
+    // Get user info and create a temporary conversation entry
+    this.http.get<any>(`${environment.apiUrl}/users/${userId}`).subscribe({
+      next: (user) => {
+        // Create a temporary conversation object for the UI
+        const tempConv: Conversation = {
+          id: 'new',
+          other_user: {
+            id: userId,
+            name: user.name || 'User',
+            avatar_url: user.avatar_url || null
+          },
+          last_message: null,
+          last_message_at: null,
+          unread_count: 0
+        };
+        
+        this.selectedConversation = tempConv;
+        this.messages = [];
+        this.pendingRecipientId = userId;
+        this.pendingRequestId = requestId || null;
+      },
+      error: () => {
+        // User not found - create placeholder
+        this.selectedConversation = {
+          id: 'new',
+          other_user: {
+            id: userId,
+            name: 'User',
+            avatar_url: null
+          },
+          last_message: null,
+          last_message_at: null,
+          unread_count: 0
+        };
+        this.messages = [];
+        this.pendingRecipientId = userId;
+        this.pendingRequestId = requestId || null;
       }
     });
   }
@@ -98,20 +167,36 @@ export class MessagesComponent implements OnInit {
   }
   
   sendMessage(): void {
-    if (!this.newMessage.trim() || !this.selectedConversation) return;
+    if (!this.newMessage.trim()) return;
     
     this.isSending = true;
     const content = this.newMessage;
     this.newMessage = '';
     
-    // Get recipient ID from the conversation
-    const recipientId = this.selectedConversation.other_user.id;
+    // Determine recipient ID - either from existing conversation or pending new one
+    let recipientId: string;
+    if (this.pendingRecipientId) {
+      recipientId = this.pendingRecipientId;
+    } else if (this.selectedConversation) {
+      recipientId = this.selectedConversation.other_user.id;
+    } else {
+      this.isSending = false;
+      return;
+    }
     
-    this.http.post<any>(`${environment.apiUrl}/messages`, {
+    const payload: any = {
       recipient_id: recipientId,
       content: content
-    }).subscribe({
+    };
+    
+    // Include request_id if starting new conversation from a request
+    if (this.pendingRequestId) {
+      payload.request_id = this.pendingRequestId;
+    }
+    
+    this.http.post<any>(`${environment.apiUrl}/messages`, payload).subscribe({
       next: (res) => {
+        // Add message to UI
         this.messages.push({
           id: res.id,
           sender_id: this.currentUserId,
@@ -120,6 +205,20 @@ export class MessagesComponent implements OnInit {
           created_at: res.created_at,
           is_mine: true
         });
+        
+        // If this was a new conversation, update the conversation list
+        if (this.pendingRecipientId && res.conversation_id) {
+          this.pendingRecipientId = null;
+          this.pendingRequestId = null;
+          
+          if (this.selectedConversation) {
+            this.selectedConversation.id = res.conversation_id;
+          }
+          
+          // Reload conversations to get the new one in the list
+          this.loadConversations();
+        }
+        
         this.isSending = false;
         setTimeout(() => this.scrollToBottom(), 100);
       },

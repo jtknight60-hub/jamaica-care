@@ -76,12 +76,26 @@
               <span><i class="fas fa-map-marker-alt me-1"></i>{{ req.parish ? (req.parish | titlecase) : 'Not specified' }}</span>
               <span><i class="fas fa-user me-1"></i>{{ req.user_name || 'User' }}</span>
             </div>
+            <!-- Category & Urgency badges -->
+            <div class="request-badges mb-2" *ngIf="req.category || req.urgency">
+              <span class="badge bg-info text-dark me-1" *ngIf="req.category">
+                <i class="fas fa-tag me-1"></i>{{ req.category | titlecase }}
+              </span>
+              <span class="badge" [ngClass]="{
+                'bg-secondary': req.urgency === 'low',
+                'bg-warning text-dark': req.urgency === 'medium',
+                'bg-orange': req.urgency === 'high',
+                'bg-danger': req.urgency === 'critical'
+              }" *ngIf="req.urgency">
+                <i class="fas fa-exclamation-circle me-1"></i>{{ req.urgency | titlecase }}
+              </span>
+            </div>
             <div class="request-actions">
               <button class="btn btn-success btn-sm" (click)="completeRequest(req)" data-testid="complete-request-btn">
                 <i class="fas fa-check-double me-1"></i>Mark Complete
               </button>
-              <button class="btn btn-outline-primary btn-sm" (click)="contactUser(req)" data-testid="contact-user-btn">
-                <i class="fas fa-comment me-1"></i>Contact
+              <button class="btn btn-primary btn-sm" (click)="openMessaging(req)" data-testid="message-user-btn">
+                <i class="fas fa-comment-dots me-1"></i>Message
               </button>
               <button class="btn btn-outline-danger btn-sm" (click)="cancelAcceptance(req)" data-testid="cancel-acceptance-btn">
                 <i class="fas fa-times me-1"></i>Cancel
@@ -111,25 +125,53 @@
       
       <div class="row g-3" *ngIf="filteredRequests.length > 0">
         <div class="col-md-6" *ngFor="let req of filteredRequests">
-          <div class="request-card" [class.featured]="req.is_featured">
-            <div class="request-header">
+          <div class="request-card" [class.featured]="req.is_featured" [class.expanded]="expandedRequestId === req.id">
+            <div class="request-header" (click)="toggleRequestDetails(req)">
               <h5 class="mb-0">{{ req.title }}</h5>
-              <span class="badge bg-warning text-dark" *ngIf="req.is_featured">
-                <i class="fas fa-star me-1"></i>Featured
-              </span>
+              <div class="d-flex gap-2 align-items-center">
+                <span class="badge bg-warning text-dark" *ngIf="req.is_featured">
+                  <i class="fas fa-star me-1"></i>Featured
+                </span>
+                <i class="fas" [ngClass]="expandedRequestId === req.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </div>
             </div>
-            <p class="request-description">{{ req.description }}</p>
-            <div class="request-meta">
-              <span><i class="fas fa-map-marker-alt me-1"></i>{{ req.parish ? (req.parish | titlecase) : 'Not specified' }}</span>
-              <span *ngIf="req.budget"><i class="fas fa-dollar-sign me-1"></i>{{ req.budget | currency:'JMD' }}</span>
+            
+            <!-- Collapsed view - always visible -->
+            <div class="request-summary">
+              <div class="request-meta">
+                <span><i class="fas fa-map-marker-alt me-1"></i>{{ req.parish ? (req.parish | titlecase) : 'Not specified' }}</span>
+                <span><i class="fas fa-clock me-1"></i>{{ formatTimeAgo(req.created_at) }}</span>
+              </div>
+              <!-- Category & Urgency badges -->
+              <div class="request-badges mt-2" *ngIf="req.category || req.urgency">
+                <span class="badge bg-info text-dark me-1" *ngIf="req.category">
+                  <i class="fas fa-tag me-1"></i>{{ req.category | titlecase }}
+                </span>
+                <span class="badge" [ngClass]="{
+                  'bg-secondary': req.urgency === 'low',
+                  'bg-warning text-dark': req.urgency === 'medium',
+                  'bg-orange': req.urgency === 'high',
+                  'bg-danger': req.urgency === 'critical'
+                }" *ngIf="req.urgency">
+                  {{ req.urgency | titlecase }}
+                </span>
+              </div>
             </div>
-            <p class="request-status small text-muted mb-2">
-              <i class="fas fa-clock me-1"></i>Posted {{ formatTimeAgo(req.created_at) }}
-            </p>
-            <div class="request-actions">
+            
+            <!-- Expanded view - full details -->
+            <div class="request-details" *ngIf="expandedRequestId === req.id">
+              <p class="request-description">{{ req.description }}</p>
+              <div class="request-meta">
+                <span *ngIf="req.budget"><i class="fas fa-dollar-sign me-1"></i>{{ req.budget | currency:'JMD' }}</span>
+                <span *ngIf="req.user_name"><i class="fas fa-user me-1"></i>{{ req.user_name }}</span>
+              </div>
+            </div>
+            
+            <!-- Action buttons - always visible -->
+            <div class="request-actions mt-3">
               <button 
-                class="btn btn-success" 
-                (click)="acceptRequest(req)" 
+                class="btn btn-success btn-lg flex-grow-1" 
+                (click)="acceptRequest(req); $event.stopPropagation()" 
                 [disabled]="!user?.is_verified || isAccepting"
                 data-testid="accept-request-btn">
                 <span *ngIf="isAccepting && acceptingRequestId === req.id">
@@ -140,8 +182,11 @@
                   {{ user?.is_verified ? 'Accept & Help' : 'Get Verified First' }}
                 </span>
               </button>
-              <button class="btn btn-outline-secondary btn-sm" (click)="viewDetails(req)" data-testid="view-details-btn">
-                <i class="fas fa-info-circle me-1"></i>Details
+              <button 
+                class="btn btn-outline-primary" 
+                (click)="toggleRequestDetails(req); $event.stopPropagation()" 
+                data-testid="view-details-btn">
+                <i class="fas" [ngClass]="expandedRequestId === req.id ? 'fa-compress' : 'fa-expand'"></i>
               </button>
             </div>
           </div>

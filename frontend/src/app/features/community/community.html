@@ -11,74 +11,240 @@
       </div>
     </div>
 
+    <!-- Disability Awareness Videos -->
     <div class="panel mt-4">
-      <h3 class="mb-3">Funding Podcast Series</h3>
-      <p class="muted">
-        These episodes highlight our mission, community stories, and ways to contribute to funding
-        disability support programs.
+      <h3 class="mb-3"><i class="fas fa-play-circle me-2 text-danger"></i>Disability Awareness Videos</h3>
+      <p class="text-muted mb-4">
+        Learn about disability rights, accessibility, and how we can build a more inclusive Jamaica.
       </p>
       <div class="row g-3">
         <div class="col-lg-4">
           <div class="video-card">
             <iframe
-              src="https://www.youtube.com/embed/VIDEO_ID_1"
-              title="Community Podcast Episode 1"
+              src="https://www.youtube.com/embed/kNw8V_Fkw28"
+              title="Disability Rights 101"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen
             ></iframe>
-            <p class="mt-2">Episode 1: Building inclusive funding models.</p>
+            <div class="video-info mt-2">
+              <h6 class="mb-1">What is Disability?</h6>
+              <p class="small text-muted mb-0">UN Convention on the Rights of Persons with Disabilities explained</p>
+            </div>
           </div>
         </div>
         <div class="col-lg-4">
           <div class="video-card">
             <iframe
-              src="https://www.youtube.com/embed/VIDEO_ID_2"
-              title="Community Podcast Episode 2"
+              src="https://www.youtube.com/embed/MYPVQccHhAQ"
+              title="Inclusive Society"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen
             ></iframe>
-            <p class="mt-2">Episode 2: Volunteer impact stories.</p>
+            <div class="video-info mt-2">
+              <h6 class="mb-1">Building Inclusive Communities</h6>
+              <p class="small text-muted mb-0">How accessibility benefits everyone in society</p>
+            </div>
           </div>
         </div>
         <div class="col-lg-4">
           <div class="video-card">
             <iframe
-              src="https://www.youtube.com/embed/VIDEO_ID_3"
-              title="Community Podcast Episode 3"
+              src="https://www.youtube.com/embed/1PllUqX_FX0"
+              title="Supporting People with Disabilities"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen
             ></iframe>
-            <p class="mt-2">Episode 3: Sponsorship and fundraising.</p>
+            <div class="video-info mt-2">
+              <h6 class="mb-1">Volunteer Impact Stories</h6>
+              <p class="small text-muted mb-0">Real stories of how volunteers make a difference</p>
+            </div>
           </div>
         </div>
       </div>
-      <p class="muted mt-3">
-        Replace the VIDEO_ID placeholders with your YouTube podcast IDs.
-      </p>
     </div>
 
+    <!-- Community Stories / Blog Section -->
     <div class="panel mt-4">
-      <h3 class="mb-3">Ways to Support</h3>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0"><i class="fas fa-book-open me-2 text-primary"></i>Community Stories</h3>
+        <button 
+          class="btn btn-primary btn-sm" 
+          (click)="showStoryForm = !showStoryForm"
+          *ngIf="isLoggedIn"
+          data-testid="share-story-btn">
+          <i class="fas fa-plus me-1"></i>Share Your Story
+        </button>
+      </div>
+      
+      <!-- Story Submission Form -->
+      <div *ngIf="showStoryForm" class="story-form mb-4 p-3 bg-light rounded">
+        <h5 class="mb-3">Share Your Experience</h5>
+        <div class="mb-3">
+          <input 
+            type="text" 
+            class="form-control" 
+            placeholder="Story Title" 
+            [(ngModel)]="newStory.title"
+            data-testid="story-title-input"
+          />
+        </div>
+        <div class="mb-3">
+          <textarea 
+            class="form-control" 
+            rows="4" 
+            placeholder="Tell us about your experience with Jamaica Care..."
+            [(ngModel)]="newStory.content"
+            data-testid="story-content-input"
+          ></textarea>
+        </div>
+        <div class="mb-3">
+          <select class="form-select" [(ngModel)]="newStory.category" data-testid="story-category-select">
+            <option value="">Select Category</option>
+            <option value="volunteer">Volunteer Experience</option>
+            <option value="user">User Story</option>
+            <option value="impact">Impact Story</option>
+            <option value="awareness">Disability Awareness</option>
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button 
+            class="btn btn-success" 
+            (click)="submitStory()"
+            [disabled]="isSubmittingStory || !newStory.title || !newStory.content"
+            data-testid="submit-story-btn">
+            <i class="fas fa-paper-plane me-1" *ngIf="!isSubmittingStory"></i>
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="isSubmittingStory"></span>
+            Submit Story
+          </button>
+          <button class="btn btn-outline-secondary" (click)="showStoryForm = false">Cancel</button>
+        </div>
+        <div *ngIf="storyMessage" class="alert mt-3" [ngClass]="storyMessage.includes('success') ? 'alert-success' : 'alert-danger'">
+          {{ storyMessage }}
+        </div>
+      </div>
+      
+      <!-- Stories List -->
+      <div *ngIf="isLoadingStories" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+      
+      <div *ngIf="!isLoadingStories && stories.length === 0" class="text-center py-4 text-muted">
+        <i class="fas fa-feather-alt fa-3x mb-3"></i>
+        <p>No stories yet. Be the first to share your experience!</p>
+      </div>
+      
+      <div class="row g-3" *ngIf="!isLoadingStories && stories.length > 0">
+        <div class="col-md-6" *ngFor="let story of stories">
+          <div class="story-card">
+            <div class="story-header">
+              <span class="badge" [ngClass]="{
+                'bg-success': story.category === 'volunteer',
+                'bg-primary': story.category === 'user',
+                'bg-warning text-dark': story.category === 'impact',
+                'bg-info': story.category === 'awareness'
+              }">{{ story.category | titlecase }}</span>
+              <small class="text-muted">{{ story.created_at | date:'mediumDate' }}</small>
+            </div>
+            <h5 class="story-title">{{ story.title }}</h5>
+            <p class="story-content">{{ story.content | slice:0:200 }}{{ story.content.length > 200 ? '...' : '' }}</p>
+            <div class="story-footer">
+              <span class="author">
+                <i class="fas fa-user-circle me-1"></i>{{ story.author_name || 'Anonymous' }}
+              </span>
+              <button class="btn btn-sm btn-link" (click)="expandStory(story)" *ngIf="story.content.length > 200">
+                Read More
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ways to Support -->
+    <div class="panel mt-4">
+      <h3 class="mb-3"><i class="fas fa-heart me-2 text-danger"></i>Ways to Support</h3>
       <div class="row g-3">
         <div class="col-md-4">
           <div class="support-card">
+            <div class="support-icon bg-success">
+              <i class="fas fa-hand-holding-heart"></i>
+            </div>
             <h5>Become a Sponsor</h5>
-            <p class="muted">Support a full month of volunteer assistance for users in need.</p>
+            <p class="text-muted">Support a full month of volunteer assistance for users in need.</p>
+            <a routerLink="/donate" class="btn btn-outline-success btn-sm">Donate Now</a>
           </div>
         </div>
         <div class="col-md-4">
           <div class="support-card">
+            <div class="support-icon bg-primary">
+              <i class="fas fa-calendar-alt"></i>
+            </div>
             <h5>Host a Fundraiser</h5>
-            <p class="muted">Work with Jamaica Care to organize local funding events.</p>
+            <p class="text-muted">Work with Jamaica Care to organize local funding events.</p>
+            <a routerLink="/contact" class="btn btn-outline-primary btn-sm">Contact Us</a>
           </div>
         </div>
         <div class="col-md-4">
           <div class="support-card">
+            <div class="support-icon bg-warning">
+              <i class="fas fa-share-alt"></i>
+            </div>
             <h5>Spread the Word</h5>
-            <p class="muted">Share our story and invite others to join the community.</p>
+            <p class="text-muted">Share our story and invite others to join the community.</p>
+            <button class="btn btn-outline-warning btn-sm" (click)="shareOnSocial()">Share</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Community Stats -->
+    <div class="panel mt-4 stats-panel">
+      <h3 class="mb-4 text-center"><i class="fas fa-chart-line me-2"></i>Our Impact</h3>
+      <div class="row text-center">
+        <div class="col-6 col-md-3 mb-3">
+          <div class="stat-item">
+            <span class="stat-number">500+</span>
+            <span class="stat-label">Users Helped</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="stat-item">
+            <span class="stat-number">200+</span>
+            <span class="stat-label">Volunteers</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="stat-item">
+            <span class="stat-number">14</span>
+            <span class="stat-label">Parishes Covered</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+          <div class="stat-item">
+            <span class="stat-number">1000+</span>
+            <span class="stat-label">Requests Fulfilled</span>
           </div>
         </div>
       </div>
     </div>
   </div>
 </section>
+
+<!-- Story Modal -->
+<div class="modal fade" id="storyModal" tabindex="-1" *ngIf="selectedStory">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ selectedStory!.title }}</h5>
+        <button type="button" class="btn-close" (click)="selectedStory = null"></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ selectedStory!.content }}</p>
+        <hr>
+        <small class="text-muted">
+          By {{ selectedStory!.author_name || 'Anonymous' }} · {{ selectedStory!.created_at | date:'longDate' }}
+        </small>
+      </div>
+    </div>
+  </div>
+</div>

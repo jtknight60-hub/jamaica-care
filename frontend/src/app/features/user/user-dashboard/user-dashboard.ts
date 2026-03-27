@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { GoogleMap, MapMarker } from '@angular/google-maps';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
@@ -67,6 +67,7 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
     private helpRequestService: HelpRequestService,
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -335,6 +336,46 @@ export class UserDashboardComponent implements OnInit, OnDestroy {
 
   onReviewSubmitted(review: any): void {
     console.log('Review submitted:', review);
-    // Update UI if needed
+    // Mark request as reviewed locally
+    const req = this.myRequests.find(r => r.id === this.reviewRequestId);
+    if (req) {
+      req.reviewed = true;
+    }
+    this.loadMyRequests();
+  }
+
+  // Mark request as complete
+  markRequestComplete(request: any): void {
+    if (!confirm('Mark this request as completed? You\'ll be able to leave a review for the volunteer.')) {
+      return;
+    }
+    
+    this.http.put(`${environment.apiUrl}/requests/${request.id}`, {
+      status: 'completed'
+    }).subscribe({
+      next: () => {
+        // Update local state
+        request.status = 'completed';
+        this.cdr.detectChanges();
+        
+        // Open review modal for the volunteer
+        if (request.volunteer_id) {
+          this.reviewVolunteerId = request.volunteer_id;
+          this.reviewVolunteerName = request.volunteer_name || 'Volunteer';
+          this.reviewRequestId = request.id;
+          this.showReviewModal = true;
+        }
+      },
+      error: () => {
+        alert('Failed to mark request as complete. Please try again.');
+      }
+    });
+  }
+
+  // Open messaging with volunteer
+  openMessaging(request: any): void {
+    if (request.volunteer_id) {
+      this.router.navigate(['/messages'], { queryParams: { userId: request.volunteer_id, requestId: request.id } });
+    }
   }
 }

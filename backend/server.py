@@ -30,6 +30,7 @@ from routes import (
     admin_router,
     misc_router
 )
+from routes.community import router as community_router
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -99,6 +100,7 @@ app.include_router(volunteers_router)
 app.include_router(reviews_router)
 app.include_router(admin_router)
 app.include_router(misc_router)
+app.include_router(community_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============

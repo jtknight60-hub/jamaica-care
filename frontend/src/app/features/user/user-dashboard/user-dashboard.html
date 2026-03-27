@@ -57,6 +57,7 @@
             <tr>
               <th>Title</th>
               <th>Status</th>
+              <th>Volunteer</th>
               <th>Created</th>
               <th>Actions</th>
             </tr>
@@ -66,15 +67,43 @@
               <td>{{ req.title }}</td>
               <td>
                 <span class="badge" [ngClass]="{
-                  'bg-warning': req.status === 'open',
-                  'bg-info': req.status === 'in_progress',
+                  'bg-warning text-dark': req.status === 'pending',
+                  'bg-info': req.status === 'accepted',
+                  'bg-primary': req.status === 'in_progress',
                   'bg-success': req.status === 'completed',
                   'bg-secondary': req.status === 'cancelled'
-                }">{{ req.status }}</span>
+                }">{{ req.status | titlecase }}</span>
+              </td>
+              <td>
+                <span *ngIf="req.volunteer_name" class="text-success">
+                  <i class="fas fa-user-check me-1"></i>{{ req.volunteer_name }}
+                </span>
+                <span *ngIf="!req.volunteer_name" class="text-muted">—</span>
               </td>
               <td>{{ req.created_at | date:'short' }}</td>
               <td>
                 <div class="btn-group btn-group-sm">
+                  <!-- Mark Complete button for accepted/in_progress requests -->
+                  <button 
+                    *ngIf="(req.status === 'accepted' || req.status === 'in_progress') && req.volunteer_id" 
+                    class="btn btn-success" 
+                    (click)="markRequestComplete(req)"
+                    title="Mark as Complete"
+                    data-testid="mark-complete-btn"
+                  >
+                    <i class="fas fa-check-double"></i>
+                  </button>
+                  <!-- Message volunteer button -->
+                  <button 
+                    *ngIf="req.volunteer_id" 
+                    class="btn btn-primary" 
+                    (click)="openMessaging(req)"
+                    title="Message Volunteer"
+                    data-testid="message-volunteer-btn"
+                  >
+                    <i class="fas fa-comment-dots"></i>
+                  </button>
+                  <!-- Review button for completed requests -->
                   <button 
                     *ngIf="req.status === 'completed' && req.volunteer_id && !req.reviewed" 
                     class="btn btn-outline-warning" 
@@ -87,7 +116,7 @@
                   <button 
                     class="btn btn-outline-danger" 
                     (click)="deleteRequest(req)" 
-                    [disabled]="deletingRequestId === req.id || req.status === 'in_progress'"
+                    [disabled]="deletingRequestId === req.id || req.status === 'in_progress' || req.status === 'accepted'"
                     title="Delete request"
                   >
                     <span *ngIf="deletingRequestId === req.id" class="spinner-border spinner-border-sm"></span>

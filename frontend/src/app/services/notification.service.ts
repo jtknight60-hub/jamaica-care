@@ -13,6 +13,15 @@ export interface Notification {
   created_at: string;
   link?: string;
   data?: any;
+  request_id?: string;
+  request_details?: {
+    title: string;
+    description?: string;
+    parish?: string;
+    category?: string;
+    urgency?: string;
+  };
+  action_taken?: string;
 }
 
 export interface NotificationsResponse {

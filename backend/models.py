@@ -343,3 +343,20 @@ class EmailVerification(Base):
     created_at = Column(DateTime, default=utc_now)
     
     user = relationship('User', backref='email_verifications')
+
+
+# ============== COMMUNITY STORIES ==============
+class CommunityStory(Base):
+    __tablename__ = 'community_stories'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    title = Column(String(255), nullable=False)
+    content = Column(Text, nullable=False)
+    category = Column(String(50), default='general')  # volunteer, user, impact, awareness
+    author_id = Column(String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    author_name = Column(String(255), nullable=True)
+    is_approved = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    author = relationship('User', backref='stories')

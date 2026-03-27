@@ -1,8 +1,10 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { NotificationService, Notification } from '../../../services/notification.service';
 import { AuthService } from '../../../services/auth.service';
+import { environment } from '../../../environments/environment';
 import { Subscription } from 'rxjs';
 
 @Component({
@@ -38,27 +40,75 @@ import { Subscription } from 'rxjs';
           </button>
         </div>
         
-        <div class="notification-body" style="max-height: 400px; overflow-y: auto;">
+        <div class="notification-body" style="max-height: 450px; overflow-y: auto;">
           <div *ngIf="notifications.length === 0" class="text-center text-muted py-4">
             <i class="fas fa-bell-slash fa-2x mb-2"></i>
             <p class="mb-0">No notifications yet</p>
           </div>
           
-          <a 
+          <div 
             *ngFor="let notif of notifications.slice(0, 10)" 
-            class="dropdown-item notification-item d-flex gap-3 py-3"
-            [class.unread]="!notif.read"
-            [routerLink]="notif.link || '/'"
-            (click)="markAsRead(notif)">
-            <div class="notification-icon">
-              <i class="fas" [ngClass]="getIconClass(notif.type)"></i>
+            class="notification-item"
+            [class.unread]="!notif.read">
+            
+            <!-- Header row with icon, title, time -->
+            <div class="notification-row d-flex gap-3 py-3 px-3">
+              <div class="notification-icon">
+                <i class="fas" [ngClass]="getIconClass(notif.type)"></i>
+              </div>
+              <div class="notification-content flex-grow-1">
+                <p class="mb-1 fw-semibold">{{ notif.title }}</p>
+                <p class="mb-1 small text-muted">{{ notif.message }}</p>
+                
+                <!-- Request details for offer/request notifications -->
+                <div *ngIf="notif.request_details" class="request-preview mt-2 p-2 bg-light rounded">
+                  <div class="d-flex justify-content-between align-items-start mb-1">
+                    <span class="fw-medium small">{{ notif.request_details.title }}</span>
+                    <span class="badge bg-warning text-dark small" *ngIf="notif.request_details.urgency">
+                      {{ notif.request_details.urgency | titlecase }}
+                    </span>
+                  </div>
+                  <p class="small text-muted mb-1" *ngIf="notif.request_details.description">
+                    {{ notif.request_details.description | slice:0:80 }}{{ notif.request_details.description.length > 80 ? '...' : '' }}
+                  </p>
+                  <div class="d-flex gap-2 align-items-center small text-muted">
+                    <span *ngIf="notif.request_details.parish">
+                      <i class="fas fa-map-marker-alt me-1"></i>{{ notif.request_details.parish | titlecase }}
+                    </span>
+                    <span *ngIf="notif.request_details.category">
+                      <i class="fas fa-tag me-1"></i>{{ notif.request_details.category | titlecase }}
+                    </span>
+                  </div>
+                </div>
+                
+                <small class="text-muted">{{ getTimeAgo(notif.created_at) }}</small>
+                
+                <!-- Action buttons for volunteers on request notifications -->
+                <div *ngIf="isVolunteer && notif.type === 'request' && notif.request_id && !notif.action_taken" class="mt-2 d-flex gap-2">
+                  <button 
+                    class="btn btn-sm btn-success"
+                    (click)="acceptRequestFromNotification(notif); $event.stopPropagation()"
+                    [disabled]="processingNotifId === notif.id"
+                    data-testid="notif-accept-btn">
+                    <i class="fas fa-hand-holding-heart me-1" *ngIf="processingNotifId !== notif.id"></i>
+                    <i class="fas fa-spinner fa-spin me-1" *ngIf="processingNotifId === notif.id"></i>
+                    Accept & Help
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="viewRequestDetails(notif); $event.stopPropagation()"
+                    data-testid="notif-view-btn">
+                    <i class="fas fa-eye me-1"></i>View
+                  </button>
+                </div>
+                
+                <!-- Action taken badge -->
+                <div *ngIf="notif.action_taken" class="mt-2">
+                  <span class="badge bg-success"><i class="fas fa-check me-1"></i>{{ notif.action_taken }}</span>
+                </div>
+              </div>
             </div>
-            <div class="notification-content flex-grow-1">
-              <p class="mb-1 fw-semibold">{{ notif.title }}</p>
-              <p class="mb-1 small text-muted">{{ notif.message }}</p>
-              <small class="text-muted">{{ getTimeAgo(notif.created_at) }}</small>
-            </div>
-          </a>
+          </div>
         </div>
         
         <div class="notification-footer border-top px-3 py-2 text-center" *ngIf="notifications.length > 0">
@@ -88,7 +138,7 @@ import { Subscription } from 'rxjs';
     }
     
     .notification-dropdown {
-      width: 360px;
+      width: 400px;
       border-radius: 12px;
       border: none;
     }
@@ -129,6 +179,10 @@ import { Subscription } from 'rxjs';
       color: #3b82f6;
     }
     
+    .request-preview {
+      border-left: 3px solid #fbbf24;
+    }
+    
     .push-permission-banner {
       position: fixed;
       bottom: 20px;
@@ -148,7 +202,7 @@ import { Subscription } from 'rxjs';
     
     @media (max-width: 576px) {
       .notification-dropdown {
-        width: 300px;
+        width: 320px;
       }
     }
   `]
@@ -157,17 +211,23 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
   private notificationService = inject(NotificationService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
+  private http = inject(HttpClient);
   
   notifications: Notification[] = [];
   unreadCount = 0;
   isLoggedIn: boolean;
+  isVolunteer: boolean = false;
   showPermissionBanner = false;
+  processingNotifId: string | null = null;
   
   private subscriptions: Subscription[] = [];
 
   constructor() {
     // Initialize isLoggedIn in constructor to avoid NG0100 error
     this.isLoggedIn = this.authService.isLoggedIn();
+    const user = this.authService.getUser();
+    this.isVolunteer = user?.role === 'volunteer' || user?.role === 'admin';
   }
 
   ngOnInit() {
@@ -219,6 +279,43 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
     this.notificationService.markAllAsRead().subscribe(() => {
       this.notificationService.loadNotifications();
     });
+  }
+
+  acceptRequestFromNotification(notif: Notification): void {
+    if (!notif.request_id) return;
+    
+    this.processingNotifId = notif.id;
+    
+    this.http.post(`${environment.apiUrl}/offers`, {
+      request_id: notif.request_id,
+      message: 'I would like to help with this request.'
+    }).subscribe({
+      next: () => {
+        notif.action_taken = 'Accepted';
+        this.markAsRead(notif);
+        this.processingNotifId = null;
+        this.cdr.detectChanges();
+        
+        // Navigate to volunteer dashboard
+        this.router.navigate(['/volunteer-dashboard']);
+      },
+      error: (err) => {
+        this.processingNotifId = null;
+        if (err.status === 409) {
+          notif.action_taken = 'Already offered';
+        } else {
+          alert('Failed to accept request. Please try again.');
+        }
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  viewRequestDetails(notif: Notification): void {
+    if (notif.request_id) {
+      this.markAsRead(notif);
+      this.router.navigate(['/request-details', notif.request_id]);
+    }
   }
 
   getIconClass(type: string): string {

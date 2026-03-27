@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
@@ -29,6 +29,7 @@ export class VolunteerDashboardComponent implements OnInit {
   filterParish = '';
   isAccepting = false;
   acceptingRequestId = '';
+  expandedRequestId: string | null = null;
   
   // Review modal state
   showReviewModal = false;
@@ -60,7 +61,8 @@ export class VolunteerDashboardComponent implements OnInit {
     private socketService: SocketService,
     private userService: UserService,
     private authService: AuthService,
-    private http: HttpClient
+    private http: HttpClient,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -117,6 +119,14 @@ export class VolunteerDashboardComponent implements OnInit {
     }
   }
 
+  toggleRequestDetails(request: any): void {
+    if (this.expandedRequestId === request.id) {
+      this.expandedRequestId = null;
+    } else {
+      this.expandedRequestId = request.id;
+    }
+  }
+
   acceptRequest(request: any): void {
     if (!this.user?.is_verified) return;
     
@@ -127,23 +137,61 @@ export class VolunteerDashboardComponent implements OnInit {
       requestId: request.id, 
       message: 'I would like to help with this request.' 
     }).subscribe({
-      next: () => {
+      next: (response: any) => {
         this.activeRequest = request;
         this.startTracking(request.user_id || request.userId);
         
-        // Move request to accepted list
-        this.myAcceptedRequests.push(request);
+        // Move request to accepted list with offer_id
+        const acceptedRequest = { ...request, offer_id: response.id };
+        this.myAcceptedRequests.push(acceptedRequest);
         this.requests = this.requests.filter(r => r.id !== request.id);
         this.filterRequests();
         
+        // Send automated message to user
+        this.sendAcceptanceMessage(request);
+        
         this.isAccepting = false;
         this.acceptingRequestId = '';
+        this.expandedRequestId = null;
+        
+        // Show success feedback
+        alert(`You've accepted "${request.title}"! The user has been notified.`);
       },
-      error: () => {
+      error: (err) => {
         this.isAccepting = false;
         this.acceptingRequestId = '';
+        if (err.status === 409) {
+          alert('You have already offered to help with this request.');
+        } else {
+          alert('Failed to accept request. Please try again.');
+        }
       }
     });
+  }
+
+  private sendAcceptanceMessage(request: any): void {
+    const userId = request.user_id || request.userId;
+    if (!userId) return;
+    
+    const volunteerName = this.user?.name || 'A volunteer';
+    const message = `Hi! ${volunteerName} has accepted your help request "${request.title}". Is your current location correct? I'm on my way to help you!`;
+    
+    this.http.post(`${environment.apiUrl}/messages`, {
+      recipient_id: userId,
+      content: message,
+      request_id: request.id
+    }).subscribe({
+      next: () => console.log('Acceptance message sent'),
+      error: (err) => console.error('Failed to send acceptance message', err)
+    });
+  }
+
+  openMessaging(request: any): void {
+    const userId = request.user_id || request.userId;
+    if (userId) {
+      // Navigate to messages and start/continue conversation with user
+      this.router.navigate(['/messages'], { queryParams: { userId: userId, requestId: request.id } });
+    }
   }
 
   completeRequest(request: any): void {
@@ -193,13 +241,8 @@ export class VolunteerDashboardComponent implements OnInit {
     }
   }
 
-  contactUser(request: any): void {
-    // Navigate to chat or show contact modal
-    window.location.href = `/chat/${request.user_id}`;
-  }
-
   viewDetails(request: any): void {
-    window.location.href = `/request/${request.id}`;
+    this.router.navigate(['/request-details', request.id]);
   }
 
   startTracking(roomId: string): void {

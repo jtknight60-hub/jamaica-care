@@ -55,6 +55,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
 }
 
 .request-card:hover {
@@ -72,6 +73,11 @@
   background: linear-gradient(135deg, #f1f8f2 0%, #ffffff 100%);
 }
 
+.request-card.expanded {
+  border-left-color: #3b82f6;
+  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.2);
+}
+
 .request-header {
   display: flex;
   justify-content: space-between;
@@ -86,6 +92,39 @@
   color: #333;
   margin: 0;
   line-height: 1.3;
+}
+
+.request-summary {
+  margin-bottom: 10px;
+}
+
+.request-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.request-badges .badge {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+}
+
+.bg-orange {
+  background-color: #f97316 !important;
+  color: white !important;
+}
+
+.request-details {
+  padding: 15px;
+  background: #f8fafc;
+  border-radius: 12px;
+  margin: 10px 0;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .request-description {
