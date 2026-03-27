@@ -1,10 +1,11 @@
 """
 Admin routes - user management, analytics, background check approval
 """
-from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException, Depends
+from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, HTTPException, Depends, Query
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from database import get_db
 from models import User, Request as HelpRequest, Offer, Donation, Subscription, BackgroundCheck
@@ -37,7 +38,7 @@ async def get_all_users(
             "name": u.name,
             "email": u.email,
             "role": u.role,
-            "is_active": u.is_active,
+            "is_active": u.is_active if u.is_active is not None else True,
             "is_verified": u.is_verified,
             "parish": u.parish,
             "created_at": u.created_at.isoformat() if u.created_at else None
@@ -46,75 +47,231 @@ async def get_all_users(
     ]
 
 
+@router.get("/requests")
+async def get_all_requests(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all help requests (admin only)"""
+    require_admin(current_user)
+    
+    result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .order_by(HelpRequest.created_at.desc())
+    )
+    requests = result.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "status": r.status,
+            "parish": r.parish,
+            "category": r.category,
+            "urgency": r.urgency,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "User": {"name": r.user.name if r.user else "Unknown"}
+        }
+        for r in requests
+    ]
+
+
+@router.get("/offers")
+async def get_all_offers(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all offers (admin only)"""
+    require_admin(current_user)
+    
+    result = await db.execute(
+        select(Offer)
+        .options(
+            selectinload(Offer.user),
+            selectinload(Offer.request).selectinload(HelpRequest.user)
+        )
+        .order_by(Offer.created_at.desc())
+    )
+    offers = result.scalars().all()
+    
+    return [
+        {
+            "id": o.id,
+            "message": o.message,
+            "status": o.status,
+            "created_at": o.created_at.isoformat() if o.created_at else None,
+            "User": {"name": o.user.name if o.user else "Unknown"},
+            "Request": {
+                "User": {"name": o.request.user.name if o.request and o.request.user else "Unknown"}
+            } if o.request else None
+        }
+        for o in offers
+    ]
+
+
 @router.get("/analytics")
 async def admin_get_analytics(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Get platform analytics (admin only)"""
+    """Get platform analytics (admin only) - returns structured data for dashboard"""
     require_admin(current_user)
     
-    # Total counts
-    users_count = await db.execute(select(func.count(User.id)))
-    total_users = users_count.scalar()
+    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
     
-    requests_count = await db.execute(select(func.count(HelpRequest.id)))
-    total_requests = requests_count.scalar()
-    
-    offers_count = await db.execute(select(func.count(Offer.id)))
-    total_offers = offers_count.scalar()
-    
-    # Role breakdown
-    volunteers_count = await db.execute(select(func.count(User.id)).where(User.role == 'volunteer'))
-    total_volunteers = volunteers_count.scalar()
-    
-    regular_users_count = await db.execute(select(func.count(User.id)).where(User.role == 'user'))
-    total_regular_users = regular_users_count.scalar()
-    
-    # Request status breakdown
-    pending_count = await db.execute(select(func.count(HelpRequest.id)).where(HelpRequest.status == 'pending'))
-    completed_count = await db.execute(select(func.count(HelpRequest.id)).where(HelpRequest.status == 'completed'))
-    
-    # Recent activity (last 30 days)
-    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-    new_users = await db.execute(
+    # === USERS ANALYTICS ===
+    total_users = (await db.execute(select(func.count(User.id)))).scalar() or 0
+    new_users_30d = (await db.execute(
         select(func.count(User.id)).where(User.created_at >= thirty_days_ago)
-    )
-    new_requests = await db.execute(
-        select(func.count(HelpRequest.id)).where(HelpRequest.created_at >= thirty_days_ago)
-    )
+    )).scalar() or 0
     
-    # Donation stats
-    donations_sum = await db.execute(
+    # By role
+    users_by_role = {}
+    for role in ['user', 'volunteer', 'admin']:
+        count = (await db.execute(
+            select(func.count(User.id)).where(User.role == role)
+        )).scalar() or 0
+        users_by_role[role] = count
+    
+    # === REQUESTS ANALYTICS ===
+    total_requests = (await db.execute(select(func.count(HelpRequest.id)))).scalar() or 0
+    
+    # By status
+    requests_by_status = {}
+    for status in ['pending', 'accepted', 'in_progress', 'completed', 'cancelled']:
+        count = (await db.execute(
+            select(func.count(HelpRequest.id)).where(HelpRequest.status == status)
+        )).scalar() or 0
+        requests_by_status[status] = count
+    
+    # By parish
+    requests_by_parish = {}
+    parish_result = await db.execute(
+        select(HelpRequest.parish, func.count(HelpRequest.id))
+        .where(HelpRequest.parish.isnot(None))
+        .group_by(HelpRequest.parish)
+    )
+    for parish, count in parish_result.fetchall():
+        if parish:
+            requests_by_parish[parish] = count
+    
+    # === OFFERS ANALYTICS ===
+    total_offers = (await db.execute(select(func.count(Offer.id)))).scalar() or 0
+    
+    offers_by_status = {}
+    for status in ['pending', 'accepted', 'rejected', 'completed']:
+        count = (await db.execute(
+            select(func.count(Offer.id)).where(Offer.status == status)
+        )).scalar() or 0
+        offers_by_status[status] = count
+    
+    # === REVENUE ANALYTICS ===
+    total_donations = (await db.execute(
         select(func.sum(Donation.amount)).where(Donation.status == 'completed')
-    )
-    total_donations = donations_sum.scalar() or 0
+    )).scalar() or 0
     
-    # Active subscriptions
-    active_subs = await db.execute(
+    donations_30d = (await db.execute(
+        select(func.sum(Donation.amount)).where(
+            Donation.status == 'completed',
+            Donation.created_at >= thirty_days_ago
+        )
+    )).scalar() or 0
+    
+    active_subs = (await db.execute(
         select(func.count(Subscription.id)).where(Subscription.status == 'active')
+    )).scalar() or 0
+    
+    # Revenue by type (simplified)
+    revenue_by_type = {
+        "donation": float(total_donations),
+        "premium_monthly": 0,
+        "premium_yearly": 0,
+        "featured_request": 0
+    }
+    
+    # Recent transactions
+    recent_donations = await db.execute(
+        select(Donation)
+        .order_by(Donation.created_at.desc())
+        .limit(10)
     )
+    recent_transactions = [
+        {
+            "id": d.id,
+            "amount": float(d.amount) if d.amount else 0,
+            "payment_type": "donation",
+            "status": d.status,
+            "created_at": d.created_at.isoformat() if d.created_at else None
+        }
+        for d in recent_donations.scalars().all()
+    ]
     
     return {
+        "users": {
+            "total": total_users,
+            "new_last_30_days": new_users_30d,
+            "by_role": users_by_role
+        },
+        "requests": {
+            "total": total_requests,
+            "by_status": requests_by_status,
+            "by_parish": requests_by_parish
+        },
+        "offers": {
+            "total": total_offers,
+            "by_status": offers_by_status
+        },
+        "revenue": {
+            "total": float(total_donations),
+            "last_30_days": float(donations_30d),
+            "by_type": revenue_by_type,
+            "active_subscriptions": active_subs
+        },
+        "recent_transactions": recent_transactions,
+        # Legacy flat format for backward compatibility
         "total_users": total_users,
-        "total_volunteers": total_volunteers,
-        "total_regular_users": total_regular_users,
+        "total_volunteers": users_by_role.get('volunteer', 0),
+        "total_regular_users": users_by_role.get('user', 0),
         "total_requests": total_requests,
         "total_offers": total_offers,
-        "pending_requests": pending_count.scalar(),
-        "completed_requests": completed_count.scalar(),
-        "new_users_30d": new_users.scalar(),
-        "new_requests_30d": new_requests.scalar(),
+        "pending_requests": requests_by_status.get('pending', 0),
+        "completed_requests": requests_by_status.get('completed', 0),
+        "new_users_30d": new_users_30d,
         "total_donations": float(total_donations),
-        "active_subscriptions": active_subs.scalar(),
-        "completion_rate": round((completed_count.scalar() / total_requests * 100) if total_requests > 0 else 0, 1)
+        "active_subscriptions": active_subs,
+        "completion_rate": round((requests_by_status.get('completed', 0) / total_requests * 100) if total_requests > 0 else 0, 1)
     }
+
+
+@router.put("/users/{user_id}/toggle")
+async def toggle_user_status(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Toggle user active status (activate/deactivate)"""
+    require_admin(current_user)
+    
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Toggle the status
+    current_status = user.is_active if user.is_active is not None else True
+    user.is_active = not current_status
+    await db.commit()
+    
+    return {"success": True, "is_active": user.is_active}
 
 
 @router.put("/users/{user_id}/status")
 async def update_user_status(
     user_id: str,
-    is_active: bool,
+    is_active: bool = Query(...),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -131,6 +288,58 @@ async def update_user_status(
     await db.commit()
     
     return {"success": True, "is_active": is_active}
+
+
+@router.put("/requests/{request_id}")
+async def update_request_status(
+    request_id: str,
+    status: str = Query(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update a help request status (admin only)"""
+    require_admin(current_user)
+    
+    valid_statuses = ['pending', 'accepted', 'in_progress', 'completed', 'cancelled']
+    if status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {valid_statuses}")
+    
+    result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+    request = result.scalar_one_or_none()
+    
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    request.status = status
+    await db.commit()
+    
+    return {"success": True, "status": status}
+
+
+@router.put("/offers/{offer_id}")
+async def update_offer_status(
+    offer_id: str,
+    status: str = Query(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update an offer status (admin only)"""
+    require_admin(current_user)
+    
+    valid_statuses = ['pending', 'accepted', 'rejected', 'completed']
+    if status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {valid_statuses}")
+    
+    result = await db.execute(select(Offer).where(Offer.id == offer_id))
+    offer = result.scalar_one_or_none()
+    
+    if not offer:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    
+    offer.status = status
+    await db.commit()
+    
+    return {"success": True, "status": status}
 
 
 @router.put("/users/{user_id}/role")

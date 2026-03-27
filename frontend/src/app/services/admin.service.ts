@@ -33,11 +33,11 @@ export class AdminService {
   }
 
   updateRequestStatus(id: number | string, status: string): Observable<any> {
-    return this.http.put(`${this.apiUrl}/requests/${id}`, { status });
+    return this.http.put(`${this.apiUrl}/requests/${id}?status=${status}`, {});
   }
 
   updateOfferStatus(id: number | string, status: string): Observable<any> {
-    return this.http.put(`${this.apiUrl}/offers/${id}`, { status });
+    return this.http.put(`${this.apiUrl}/offers/${id}?status=${status}`, {});
   }
   
   getAnalytics(): Observable<any> {
