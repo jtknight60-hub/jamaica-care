@@ -55,7 +55,6 @@ export class CookieConsentComponent implements OnInit {
 
   savePreferences(): void {
     this.saveConsent();
-    this.showPreferences = false;
   }
 
   private saveConsent(): void {
@@ -64,13 +63,16 @@ export class CookieConsentComponent implements OnInit {
       preferences: this.preferences
     }));
     this.showBanner = false;
+    this.showPreferences = false;
   }
 
   openPreferences(): void {
+    // Keep banner visible, show preferences modal
     this.showPreferences = true;
   }
 
   closePreferences(): void {
+    // Just close the modal, keep banner visible
     this.showPreferences = false;
   }
 }

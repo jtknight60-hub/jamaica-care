@@ -2,65 +2,64 @@
   margin-top: 4rem;
   padding: 2.5rem 0 1.5rem;
   background: linear-gradient(135deg, var(--brand-green), var(--brand-cyan));
-  color: var(--footer-text);
+  color: white;
 }
 
-/* Light mode - dark text on gradient footer */
-:root,
-[data-theme="light"] {
-  --footer-text: #1e293b;
-  --footer-text-muted: #334155;
-  --footer-link: #1e293b;
-  --footer-link-hover: #0f172a;
-  --footer-border: rgba(30, 41, 59, 0.25);
-}
-
-/* Dark mode - light text on gradient footer */
-[data-theme="dark"] {
-  --footer-text: #f1f5f9;
-  --footer-text-muted: rgba(255, 255, 255, 0.85);
-  --footer-link: rgba(255, 255, 255, 0.85);
-  --footer-link-hover: #ffffff;
-  --footer-border: rgba(255, 255, 255, 0.25);
-}
-
+/* Footer text should ALWAYS be white/light for visibility on gradient background */
 .site-footer h5,
 .site-footer h6 {
   font-weight: 700;
-  color: var(--footer-text);
+  color: white !important;
 }
 
 .footer-text {
-  color: var(--footer-text-muted);
+  color: rgba(255, 255, 255, 0.9) !important;
   max-width: 380px;
 }
 
 .footer-link {
-  color: var(--footer-link);
+  color: rgba(255, 255, 255, 0.9) !important;
   text-decoration: none;
   display: inline-block;
   margin-bottom: 0.35rem;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, opacity 0.2s ease;
 }
 
 .footer-link:hover {
-  color: var(--footer-link-hover);
+  color: #ffffff !important;
+  opacity: 1;
 }
 
 .footer-bottom {
-  border-top: 1px solid var(--footer-border);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
   margin-top: 2rem;
   padding-top: 1rem;
   font-size: 0.9rem;
-  color: var(--footer-text-muted);
+  color: rgba(255, 255, 255, 0.85) !important;
 }
 
 .social-links a {
-  color: var(--footer-link);
+  color: rgba(255, 255, 255, 0.9) !important;
   font-size: 1.25rem;
   transition: color 0.2s ease;
 }
 
 .social-links a:hover {
-  color: var(--footer-link-hover);
+  color: #ffffff !important;
+}
+
+/* Ensure all text in footer is white regardless of theme */
+.site-footer,
+.site-footer *:not(.btn) {
+  color: white;
+}
+
+.site-footer p,
+.site-footer span,
+.site-footer a:not(.btn) {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.site-footer a:not(.btn):hover {
+  color: #ffffff !important;
 }

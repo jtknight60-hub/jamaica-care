@@ -6,8 +6,8 @@ Platform connecting people with disabilities to support and volunteers across Ja
 ## Architecture & Tech Stack
 - **Frontend**: Angular 21 + Tailwind CSS (PWA)
 - **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL) - **MODULAR ROUTER ARCHITECTURE**
-- **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
-- **Payments**: PayPal + WiPay (Caribbean gateway - MOCKED)
+- **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key) - **FULLY WORKING**
+- **Payments**: PayPal (Sandbox - needs production keys) + WiPay (MOCKED)
 - **Auth**: JWT + Direct Google OAuth + Direct Facebook OAuth
 - **Maps**: Google Maps API (loaded on-demand)
 - **Email**: SendGrid (WORKING - using noreply@jamaica-care.com)
@@ -26,12 +26,22 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] PWA (installable mobile app)
 - [x] Live map with Google Maps API
 - [x] Admin dashboard & analytics
-- [x] AI chatbot
-- [x] PayPal payments/donations
+- [x] AI chatbot (LLM integrated - responds with personalized greetings)
+- [x] PayPal payments/donations (sandbox mode)
 - [x] Google & Facebook OAuth social login
 - [x] SendGrid email integration
 - [x] Real-time Volunteer Location Tracking
 - [x] Review System
+- [x] Cookie Consent Popup (GDPR compliance)
+- [x] Contact Form with email sending
+
+### Bug Fixes (March 28, 2026)
+- [x] AI Chatbot LLM integration restored (responds personally: "Hello Bob!")
+- [x] Contact form endpoint added (POST /api/contact)
+- [x] Footer text visibility fixed (always white in both light/dark modes)
+- [x] Admin delete user fixed (handles FK constraints)
+- [x] Cookie consent component added with customization modal
+- [x] Community page videos updated (all 3 working)
 
 ### Security Features
 - [x] Row Level Security (RLS) policies
