@@ -1,8 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 
@@ -25,32 +24,49 @@ export class ContactComponent {
   loading = false;
   errorMessage = '';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   onSubmit() {
+    if (this.loading) return;
+    
     this.loading = true;
     this.errorMessage = '';
+    this.submitted = false;
+    this.cdr.detectChanges();
 
     this.http
-      .post(`${environment.apiUrl}/contact`, this.contact)
-      .pipe(finalize(() => (this.loading = false)))
+      .post<{success: boolean; message: string}>(`${environment.apiUrl}/contact`, this.contact)
       .subscribe({
-        next: () => {
+        next: (response) => {
+          console.log('Contact form response:', response);
+          this.loading = false;
           this.submitted = true;
 
+          // Clear form
           this.contact = {
             name: '',
             email: '',
             subject: '',
             message: '',
           };
+          
+          // Force change detection
+          this.cdr.detectChanges();
 
+          // Hide success message after 8 seconds
           setTimeout(() => {
             this.submitted = false;
-          }, 5000);
+            this.cdr.detectChanges();
+          }, 8000);
         },
-        error: () => {
+        error: (err) => {
+          console.error('Contact form error:', err);
+          this.loading = false;
           this.errorMessage = 'Failed to send message. Please try again.';
+          this.cdr.detectChanges();
         },
       });
   }

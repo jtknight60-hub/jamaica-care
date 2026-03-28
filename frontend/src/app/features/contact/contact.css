@@ -165,3 +165,63 @@
     font-size: 1.5rem !important;
   }
 }
+
+/* Success Banner Styles */
+.success-banner {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 20px 24px !important;
+  margin-bottom: 24px;
+  animation: slideDown 0.4s ease-out;
+  box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.success-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.success-icon {
+  font-size: 2.5rem;
+  color: white;
+  flex-shrink: 0;
+}
+
+.success-text {
+  color: white;
+}
+
+.success-text strong {
+  font-size: 1.2rem;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.success-text p {
+  font-size: 0.95rem;
+  opacity: 0.95;
+}
+
+@media (max-width: 576px) {
+  .success-content {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .success-icon {
+    font-size: 2rem;
+  }
+}

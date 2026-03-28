@@ -10,9 +10,15 @@
         <p class="muted">We respond within 1-2 business days.</p>
       </div>
 
-      <div *ngIf="submitted" class="alert alert-success">
-        <i class="fas fa-check-circle me-2"></i>
-        Message sent successfully. We'll get back to you soon.
+      <!-- Success Message - Prominent Display -->
+      <div *ngIf="submitted" class="alert alert-success success-banner" data-testid="contact-success-message">
+        <div class="success-content">
+          <i class="fas fa-check-circle success-icon"></i>
+          <div class="success-text">
+            <strong>Message Sent Successfully!</strong>
+            <p class="mb-0">Thank you for reaching out. We'll get back to you within 24-48 hours.</p>
+          </div>
+        </div>
       </div>
 
       <div *ngIf="errorMessage" class="alert alert-danger">
