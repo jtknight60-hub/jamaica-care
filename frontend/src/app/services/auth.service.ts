@@ -135,8 +135,8 @@ export class AuthService {
   // Direct OAuth - No Emergent Auth
   socialLogin(provider: 'google' | 'facebook' | 'apple' | 'twitter'): void {
     if (provider === 'google') {
-      // Direct Google OAuth
-      const clientId = '67043395373-rh7bu2jjk62n62d7p5ckhrcid9vvv70j.apps.googleusercontent.com';
+      // Direct Google OAuth - client ID from environment
+      const clientId = environment.googleClientId;
       // Use dynamic origin for redirect - works across all environments
       const redirectUri = encodeURIComponent(`${window.location.origin}/google-callback`);
       const scope = encodeURIComponent('openid email profile');
@@ -156,8 +156,8 @@ export class AuthService {
       
       window.location.href = authUrl;
     } else if (provider === 'facebook') {
-      // Direct Facebook OAuth
-      const appId = '1418428369505882';
+      // Direct Facebook OAuth - app ID from environment
+      const appId = environment.facebookAppId;
       // Use dynamic origin for redirect - works across all environments
       const redirectUri = encodeURIComponent(`${window.location.origin}/facebook-callback`);
       const scope = encodeURIComponent('public_profile,email');
