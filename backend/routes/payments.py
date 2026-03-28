@@ -3,6 +3,7 @@ Payment routes - Stripe and PayPal integration
 """
 import os
 import httpx
+import logging
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Request
 from sqlalchemy import select
@@ -12,9 +13,10 @@ from typing import Optional
 
 from database import get_db
 from models import User, Donation
-from utils import get_current_user
+from utils import get_current_user, get_optional_user
 
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
+logger = logging.getLogger(__name__)
 
 # PayPal credentials
 PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
@@ -31,6 +33,17 @@ class PaymentInitRequest(BaseModel):
     donation_type: Optional[str] = "one_time"
 
 
+class DonationRequest(BaseModel):
+    amount: float
+    donor_name: Optional[str] = None
+    donor_email: Optional[str] = None
+    message: Optional[str] = None
+    is_anonymous: bool = False
+    provider: str  # wipay, paypal
+    origin_url: Optional[str] = None
+    currency: str = "USD"
+
+
 class PayPalCaptureRequest(BaseModel):
     order_id: str
 
@@ -39,11 +52,126 @@ class PayPalCaptureRequest(BaseModel):
 async def get_payment_config():
     """Get payment configuration"""
     return {
-        "providers": ["stripe", "paypal"],
+        "providers": ["paypal", "wipay"],
         "currencies": ["USD", "JMD"],
-        "stripe_publishable_key": os.environ.get('STRIPE_PUBLISHABLE_KEY', ''),
         "paypal_client_id": PAYPAL_CLIENT_ID or ''
     }
+
+
+@router.post("/donate")
+async def create_donation(
+    data: DonationRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
+):
+    """Create a donation via PayPal or WiPay"""
+    logger.info(f"Creating donation: {data.amount} {data.currency} via {data.provider}")
+    
+    if data.provider == 'paypal':
+        if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
+            raise HTTPException(status_code=500, detail="PayPal not configured. Please contact support.")
+        
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                # Get PayPal access token
+                logger.info("Getting PayPal access token...")
+                auth_response = await client.post(
+                    f"{PAYPAL_BASE_URL}/v1/oauth2/token",
+                    data={"grant_type": "client_credentials"},
+                    auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+                )
+                
+                if auth_response.status_code != 200:
+                    logger.error(f"PayPal auth failed: {auth_response.status_code} - {auth_response.text}")
+                    raise HTTPException(status_code=500, detail="PayPal authentication failed")
+                
+                access_token = auth_response.json()["access_token"]
+                logger.info("PayPal access token obtained")
+                
+                # Create PayPal order
+                origin_url = data.origin_url or "https://jamaica-care.com"
+                description = f"Donation to Jamaica Care"
+                if data.donor_name and not data.is_anonymous:
+                    description = f"Donation from {data.donor_name}"
+                
+                order_payload = {
+                    "intent": "CAPTURE",
+                    "purchase_units": [{
+                        "amount": {
+                            "currency_code": data.currency,
+                            "value": f"{data.amount:.2f}"
+                        },
+                        "description": description
+                    }],
+                    "application_context": {
+                        "brand_name": "Jamaica Care",
+                        "landing_page": "BILLING",
+                        "user_action": "PAY_NOW",
+                        "return_url": f"{origin_url}/payment/success?provider=paypal",
+                        "cancel_url": f"{origin_url}/donate"
+                    }
+                }
+                
+                logger.info(f"Creating PayPal order: {order_payload}")
+                order_response = await client.post(
+                    f"{PAYPAL_BASE_URL}/v2/checkout/orders",
+                    json=order_payload,
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Content-Type": "application/json"
+                    }
+                )
+                
+                if order_response.status_code not in [200, 201]:
+                    logger.error(f"PayPal order failed: {order_response.status_code} - {order_response.text}")
+                    raise HTTPException(status_code=500, detail=f"Failed to create PayPal order: {order_response.text}")
+                
+                order_data = order_response.json()
+                logger.info(f"PayPal order created: {order_data['id']}")
+                
+                # Save donation record
+                donation = Donation(
+                    user_id=current_user.id if current_user else None,
+                    donor_name=data.donor_name if not data.is_anonymous else "Anonymous",
+                    donor_email=data.donor_email,
+                    amount=data.amount,
+                    currency=data.currency,
+                    message=data.message,
+                    is_anonymous=data.is_anonymous,
+                    payment_provider='paypal',
+                    payment_intent_id=order_data['id'],
+                    status='pending'
+                )
+                db.add(donation)
+                await db.commit()
+                
+                # Find the approval URL
+                approval_url = None
+                for link in order_data.get('links', []):
+                    if link.get('rel') == 'approve':
+                        approval_url = link.get('href')
+                        break
+                
+                if not approval_url:
+                    raise HTTPException(status_code=500, detail="No approval URL from PayPal")
+                
+                return {
+                    "order_id": order_data['id'],
+                    "approval_url": approval_url
+                }
+                
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"PayPal donation error: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Payment processing error: {str(e)}")
+    
+    elif data.provider == 'wipay':
+        # WiPay is not configured yet
+        raise HTTPException(status_code=501, detail="WiPay integration coming soon. Please use PayPal.")
+    
+    else:
+        raise HTTPException(status_code=400, detail=f"Unknown payment provider: {data.provider}")
 
 
 @router.post("/paypal/create-order")
