@@ -6,11 +6,12 @@ import { FooterComponent } from './core/footer/footer';
 import { HeaderComponent } from './core/header/header';
 import { AiChatComponent } from './shared/components/ai-chat/ai-chat';
 import { PwaInstallComponent } from './shared/components/pwa-install/pwa-install';
+import { CookieConsentComponent } from './shared/components/cookie-consent/cookie-consent';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, HeaderComponent, FooterComponent, AiChatComponent, PwaInstallComponent],
+  imports: [RouterOutlet, HeaderComponent, FooterComponent, AiChatComponent, PwaInstallComponent, CookieConsentComponent],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
 })

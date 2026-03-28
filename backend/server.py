@@ -29,7 +29,10 @@ from routes import (
     volunteers_router,
     reviews_router,
     admin_router,
-    misc_router
+    misc_router,
+    chat_router,
+    notifications_router,
+    payments_router
 )
 from routes.community import router as community_router
 from routes.corporate import router as corporate_router
@@ -102,6 +105,9 @@ app.include_router(volunteers_router)
 app.include_router(reviews_router)
 app.include_router(admin_router)
 app.include_router(misc_router)
+app.include_router(chat_router)
+app.include_router(notifications_router)
+app.include_router(payments_router)
 app.include_router(community_router)
 app.include_router(corporate_router)
 

@@ -409,7 +409,7 @@ async def delete_user(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Delete a user"""
+    """Delete a user and all related records"""
     require_admin(current_user)
     
     if user_id == current_user.id:
@@ -421,6 +421,19 @@ async def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
+    # Manually delete related records that may have FK constraints
+    from models import EmailVerification, BackgroundCheck, VolunteerLocation, VolunteerStats, VolunteerAvailability, Notification
+    from sqlalchemy import delete
+    
+    # Delete related records
+    await db.execute(delete(EmailVerification).where(EmailVerification.user_id == user_id))
+    await db.execute(delete(BackgroundCheck).where(BackgroundCheck.user_id == user_id))
+    await db.execute(delete(VolunteerLocation).where(VolunteerLocation.user_id == user_id))
+    await db.execute(delete(VolunteerStats).where(VolunteerStats.user_id == user_id))
+    await db.execute(delete(VolunteerAvailability).where(VolunteerAvailability.user_id == user_id))
+    await db.execute(delete(Notification).where(Notification.user_id == user_id))
+    
+    # Now delete the user (cascades should handle the rest)
     await db.delete(user)
     await db.commit()
     

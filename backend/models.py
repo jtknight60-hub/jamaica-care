@@ -178,13 +178,34 @@ class Donation(Base):
     __tablename__ = 'donations'
     
     id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     donor_name = Column(String(255), nullable=True)
     donor_email = Column(String(255), nullable=True)
     amount = Column(Float, nullable=False)
+    currency = Column(String(10), default='USD')
     message = Column(Text, nullable=True)
     is_anonymous = Column(Boolean, default=False)
+    payment_provider = Column(String(20), nullable=True)  # stripe, paypal
+    payment_intent_id = Column(String(255), nullable=True)
     payment_transaction_id = Column(String(36), nullable=True)
+    status = Column(Enum('pending', 'completed', 'failed', 'refunded', name='donation_status'), default='pending')
     created_at = Column(DateTime, default=utc_now)
+
+
+# ============== NOTIFICATIONS ==============
+class Notification(Base):
+    __tablename__ = 'notifications'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    type = Column(String(50), nullable=False)  # offer_received, offer_accepted, request_completed, etc.
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=True)
+    data = Column(Text, nullable=True)  # JSON data for additional context
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utc_now)
+    
+    user = relationship('User', backref='notifications')
 
 # Gamification - Volunteer Points and Badges
 class VolunteerStats(Base):

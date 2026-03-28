@@ -1,0 +1,90 @@
+<!-- Cookie Consent Banner -->
+<div class="cookie-banner" *ngIf="showBanner" data-testid="cookie-consent-banner">
+  <div class="cookie-content">
+    <div class="cookie-icon">
+      <i class="fas fa-cookie-bite"></i>
+    </div>
+    <div class="cookie-text">
+      <h4>We Value Your Privacy</h4>
+      <p>
+        Jamaica Care uses cookies to enhance your browsing experience, provide personalized content, 
+        and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. 
+        <a href="/privacy" class="privacy-link">Learn more in our Privacy Policy</a>
+      </p>
+    </div>
+    <div class="cookie-actions">
+      <button class="btn btn-outline-secondary btn-sm" (click)="openPreferences()" data-testid="cookie-customize-btn">
+        Customize
+      </button>
+      <button class="btn btn-secondary btn-sm" (click)="declineOptional()" data-testid="cookie-decline-btn">
+        Decline Optional
+      </button>
+      <button class="btn btn-success btn-sm" (click)="acceptAll()" data-testid="cookie-accept-btn">
+        Accept All
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Cookie Preferences Modal -->
+<div class="cookie-modal-overlay" *ngIf="showPreferences" (click)="closePreferences()">
+  <div class="cookie-modal" (click)="$event.stopPropagation()" data-testid="cookie-preferences-modal">
+    <div class="cookie-modal-header">
+      <h4><i class="fas fa-cog me-2"></i>Cookie Preferences</h4>
+      <button class="btn-close" (click)="closePreferences()"></button>
+    </div>
+    <div class="cookie-modal-body">
+      <p class="text-muted mb-4">
+        Manage your cookie preferences below. Note that disabling some cookies may affect your experience on our site.
+      </p>
+      
+      <div class="cookie-category">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1"><i class="fas fa-lock text-success me-2"></i>Necessary Cookies</h6>
+            <p class="small text-muted mb-0">
+              Required for the website to function properly. Cannot be disabled.
+            </p>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" [checked]="true" disabled>
+          </div>
+        </div>
+      </div>
+      
+      <div class="cookie-category">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1"><i class="fas fa-chart-bar text-primary me-2"></i>Analytics Cookies</h6>
+            <p class="small text-muted mb-0">
+              Help us understand how visitors interact with our website.
+            </p>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" [checked]="preferences.analytics" (change)="toggleAnalytics()" data-testid="analytics-cookie-toggle">
+          </div>
+        </div>
+      </div>
+      
+      <div class="cookie-category">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1"><i class="fas fa-bullhorn text-warning me-2"></i>Marketing Cookies</h6>
+            <p class="small text-muted mb-0">
+              Used to show relevant advertisements and measure their effectiveness.
+            </p>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" [checked]="preferences.marketing" (change)="toggleMarketing()" data-testid="marketing-cookie-toggle">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cookie-modal-footer">
+      <button class="btn btn-outline-secondary" (click)="closePreferences()">Cancel</button>
+      <button class="btn btn-success" (click)="savePreferences()" data-testid="save-cookie-preferences-btn">
+        Save Preferences
+      </button>
+    </div>
+  </div>
+</div>
