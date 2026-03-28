@@ -19,7 +19,8 @@ router = APIRouter(prefix="/api/payments", tags=["Payments"])
 # PayPal credentials
 PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
 PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
-PAYPAL_BASE_URL = "https://api-m.sandbox.paypal.com"
+# PRODUCTION PayPal API (for real transactions)
+PAYPAL_BASE_URL = "https://api-m.paypal.com"
 
 
 class PaymentInitRequest(BaseModel):
