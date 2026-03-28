@@ -137,8 +137,8 @@ export class AuthService {
     if (provider === 'google') {
       // Direct Google OAuth
       const clientId = '67043395373-rh7bu2jjk62n62d7p5ckhrcid9vvv70j.apps.googleusercontent.com';
-      // Use production domain for redirect
-      const redirectUri = encodeURIComponent('https://jamaica-care.com/google-callback');
+      // Use dynamic origin for redirect - works across all environments
+      const redirectUri = encodeURIComponent(`${window.location.origin}/google-callback`);
       const scope = encodeURIComponent('openid email profile');
       const state = this.generateState();
       
@@ -158,8 +158,8 @@ export class AuthService {
     } else if (provider === 'facebook') {
       // Direct Facebook OAuth
       const appId = '1418428369505882';
-      // Use production domain for redirect
-      const redirectUri = encodeURIComponent('https://jamaica-care.com/facebook-callback');
+      // Use dynamic origin for redirect - works across all environments
+      const redirectUri = encodeURIComponent(`${window.location.origin}/facebook-callback`);
       const scope = encodeURIComponent('public_profile,email');
       const state = this.generateState();
       
@@ -196,8 +196,8 @@ export class AuthService {
     }
     localStorage.removeItem('google_oauth_state');
 
-    // Use production domain for redirect URI (must match what was sent to Google)
-    const redirectUri = 'https://jamaica-care.com/google-callback';
+    // Use dynamic origin for redirect URI (must match what was sent to Google)
+    const redirectUri = `${window.location.origin}/google-callback`;
     
     return this.http.post<AuthResponse>(`${this.apiUrl}/google/callback`, {
       code,
@@ -223,8 +223,8 @@ export class AuthService {
     }
     localStorage.removeItem('fb_oauth_state');
 
-    // Use production domain for redirect URI (must match what was sent to Facebook)
-    const redirectUri = 'https://jamaica-care.com/facebook-callback';
+    // Use dynamic origin for redirect URI (must match what was sent to Facebook)
+    const redirectUri = `${window.location.origin}/facebook-callback`;
     
     return this.http.post<AuthResponse>(`${this.apiUrl}/facebook/callback`, {
       code,
