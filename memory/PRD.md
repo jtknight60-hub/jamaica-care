@@ -129,10 +129,20 @@ Complete corporate volunteering solution for businesses:
 - [x] Security features
 - [x] 7-point UI/UX checklist
 - [x] Corporate Volunteer Programs
+- [x] Bug fixes (March 28, 2026):
+  - [x] Admin delete/deactivate buttons (fixed FK constraints)
+  - [x] Revenue analytics 500 error (was already fixed)
+  - [x] Chatbot functionality (added chat.py route)
+  - [x] Notifications endpoint (added notifications.py route)
+  - [x] PayPal routes (added payments.py route - MOCKED)
+  - [x] Cookie consent popup (new component)
+  - [x] Light mode footer text visibility (CSS variables)
+  - [x] Community page third video
 
 ### P1 - Awaiting Credentials
 - [ ] **WiPay Payment Integration** - UI ready, needs Merchant ID & API Key
 - [ ] SMS Notifications (Twilio)
+- [ ] PayPal production credentials (currently MOCKED with sandbox)
 
 ### P2 - Future Enhancements
 - [ ] Native mobile app (React Native/Flutter)
@@ -155,14 +165,21 @@ Complete corporate volunteering solution for businesses:
 │   ├── reviews.py
 │   ├── admin.py
 │   ├── community.py
-│   └── corporate.py (NEW)
+│   ├── corporate.py
+│   ├── chat.py (NEW - March 28, 2026)
+│   ├── notifications.py (NEW - March 28, 2026)
+│   └── payments.py (NEW - March 28, 2026)
 ├── models.py
-├── models_corporate.py (NEW)
+├── models_corporate.py
 └── server.py
 ```
 
 ## Key Files Reference
 - `/app/backend/routes/corporate.py` - Corporate API endpoints
+- `/app/backend/routes/chat.py` - AI chatbot endpoint
+- `/app/backend/routes/notifications.py` - User notifications
+- `/app/backend/routes/payments.py` - PayPal payment integration
 - `/app/backend/models_corporate.py` - Corporate database models
 - `/app/frontend/src/app/features/corporate/` - Corporate frontend components
 - `/app/frontend/src/app/services/corporate.service.ts` - Corporate API service
+- `/app/frontend/src/app/shared/components/cookie-consent/` - Cookie consent popup
