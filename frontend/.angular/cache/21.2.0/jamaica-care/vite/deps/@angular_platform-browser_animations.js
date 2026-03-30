@@ -1,9 +1,9 @@
 import {
   BrowserModule,
   DomRendererFactory2
-} from "./chunk-GKOU4GIV.js";
-import "./chunk-GVEMCG72.js";
-import "./chunk-ZTSEGXAX.js";
+} from "./chunk-TDV7JLPQ.js";
+import "./chunk-QQAJFATA.js";
+import "./chunk-JM7U5BOX.js";
 import {
   ANIMATION_MODULE_TYPE,
   DOCUMENT,
@@ -21,8 +21,8 @@ import {
   ɵɵdefineNgModule,
   ɵɵinject
 } from "./chunk-Q3FXLLQD.js";
-import "./chunk-JRFR6BLO.js";
 import "./chunk-HWYXSU2G.js";
+import "./chunk-JRFR6BLO.js";
 import "./chunk-MARUHEWW.js";
 import {
   __objRest,

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -22,6 +22,7 @@ interface Story {
   imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './community.html',
   styleUrls: ['./community.css'],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class CommunityComponent implements OnInit {
   private http = inject(HttpClient);
