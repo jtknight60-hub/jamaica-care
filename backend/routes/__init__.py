@@ -13,6 +13,10 @@ from .misc import router as misc_router
 from .chat import router as chat_router
 from .notifications import router as notifications_router
 from .payments import router as payments_router
+from .push_sos import router as push_sos_router
+from .reports import router as reports_router
+from .referrals import router as referrals_router
+from .premium import router as premium_router
 
 __all__ = [
     'auth_router',
@@ -26,5 +30,9 @@ __all__ = [
     'misc_router',
     'chat_router',
     'notifications_router',
-    'payments_router'
+    'payments_router',
+    'push_sos_router',
+    'reports_router',
+    'referrals_router',
+    'premium_router'
 ]

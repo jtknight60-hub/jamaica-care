@@ -266,4 +266,10 @@ export const routes: Routes = [
     path: 'corporate/pricing',
     loadComponent: () => import('./features/corporate/corporate-pricing/corporate-pricing').then((m) => m.CorporatePricingComponent),
   },
+  // Emergency SOS
+  {
+    path: 'sos',
+    loadComponent: () => import('./features/sos/sos.component').then((m) => m.SosComponent),
+    canActivate: [authGuard],
+  },
 ];

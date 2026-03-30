@@ -32,7 +32,11 @@ from routes import (
     misc_router,
     chat_router,
     notifications_router,
-    payments_router
+    payments_router,
+    push_sos_router,
+    reports_router,
+    referrals_router,
+    premium_router
 )
 from routes.community import router as community_router
 from routes.corporate import router as corporate_router
@@ -108,6 +112,10 @@ app.include_router(misc_router)
 app.include_router(chat_router)
 app.include_router(notifications_router)
 app.include_router(payments_router)
+app.include_router(push_sos_router)
+app.include_router(reports_router)
+app.include_router(referrals_router)
+app.include_router(premium_router)
 app.include_router(community_router)
 app.include_router(corporate_router)
 

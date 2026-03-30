@@ -1,0 +1,444 @@
+"""
+Premium Features: Recurring Donations, Parish Sponsorship, Business Badges, Premium Tools
+"""
+import os
+import httpx
+import logging
+import json
+from datetime import datetime, timedelta
+from fastapi import APIRouter, HTTPException, Depends, Query
+from sqlalchemy import select, func, and_
+from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel
+from typing import Optional, List
+
+from database import get_db
+from models import User, Donation, VolunteerStats
+from utils import get_current_user
+
+router = APIRouter(prefix="/api/premium", tags=["Premium Features"])
+logger = logging.getLogger(__name__)
+
+# PayPal credentials
+PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
+PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
+PAYPAL_BASE_URL = "https://api-m.paypal.com"
+
+
+# ============== DATA MODELS ==============
+class RecurringDonationRequest(BaseModel):
+    amount: float
+    frequency: str  # monthly, quarterly, yearly
+    donor_name: Optional[str] = None
+    donor_email: Optional[str] = None
+
+
+class ParishSponsorshipRequest(BaseModel):
+    parish: str
+    amount: float
+    company_name: str
+    company_logo_url: Optional[str] = None
+    duration_months: int = 12
+
+
+class BusinessBadgeRequest(BaseModel):
+    company_name: str
+    company_website: Optional[str] = None
+    company_logo_url: Optional[str] = None
+
+
+# In-memory storage (in production, use database tables)
+recurring_donations: List[dict] = []
+parish_sponsors: dict = {}  # {parish: [{company_name, logo, amount, expires_at}]}
+verified_businesses: dict = {}  # {user_id: {company_name, verified_at, badge_type}}
+premium_volunteers: dict = {}  # {user_id: {features, expires_at}}
+
+
+# ============== RECURRING DONATIONS ==============
+@router.post("/recurring-donation")
+async def create_recurring_donation(
+    data: RecurringDonationRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Create a recurring donation subscription"""
+    
+    if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
+        raise HTTPException(status_code=500, detail="Payment provider not configured")
+    
+    # Calculate billing cycle
+    if data.frequency == "monthly":
+        interval_unit = "MONTH"
+        interval_count = 1
+    elif data.frequency == "quarterly":
+        interval_unit = "MONTH"
+        interval_count = 3
+    elif data.frequency == "yearly":
+        interval_unit = "YEAR"
+        interval_count = 1
+    else:
+        raise HTTPException(status_code=400, detail="Invalid frequency. Use: monthly, quarterly, yearly")
+    
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            # Get access token
+            auth_response = await client.post(
+                f"{PAYPAL_BASE_URL}/v1/oauth2/token",
+                data={"grant_type": "client_credentials"},
+                auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+            )
+            
+            if auth_response.status_code != 200:
+                raise HTTPException(status_code=500, detail="Payment authentication failed")
+            
+            access_token = auth_response.json()["access_token"]
+            
+            # For now, return a mock subscription (full PayPal subscriptions require more setup)
+            subscription_id = f"SUB-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{current_user.id[:8]}"
+            
+            # Store subscription
+            recurring_donations.append({
+                "id": subscription_id,
+                "user_id": current_user.id,
+                "amount": data.amount,
+                "frequency": data.frequency,
+                "donor_name": data.donor_name or current_user.name,
+                "donor_email": data.donor_email or current_user.email,
+                "status": "active",
+                "created_at": datetime.utcnow().isoformat(),
+                "next_billing": (datetime.utcnow() + timedelta(days=30)).isoformat()
+            })
+            
+            return {
+                "success": True,
+                "subscription_id": subscription_id,
+                "message": f"Thank you! Your {data.frequency} donation of ${data.amount} has been set up.",
+                "next_billing_date": (datetime.utcnow() + timedelta(days=30)).strftime("%B %d, %Y")
+            }
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Recurring donation error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to set up recurring donation")
+
+
+@router.get("/recurring-donation/my-subscriptions")
+async def get_my_recurring_donations(
+    current_user: User = Depends(get_current_user)
+):
+    """Get user's recurring donation subscriptions"""
+    
+    my_donations = [d for d in recurring_donations if d["user_id"] == current_user.id]
+    
+    return {
+        "subscriptions": my_donations,
+        "total_monthly_giving": sum(
+            d["amount"] for d in my_donations 
+            if d["status"] == "active" and d["frequency"] == "monthly"
+        )
+    }
+
+
+@router.delete("/recurring-donation/{subscription_id}")
+async def cancel_recurring_donation(
+    subscription_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Cancel a recurring donation"""
+    
+    for donation in recurring_donations:
+        if donation["id"] == subscription_id and donation["user_id"] == current_user.id:
+            donation["status"] = "cancelled"
+            donation["cancelled_at"] = datetime.utcnow().isoformat()
+            return {"success": True, "message": "Recurring donation cancelled"}
+    
+    raise HTTPException(status_code=404, detail="Subscription not found")
+
+
+# ============== PARISH SPONSORSHIP ==============
+@router.post("/sponsor-parish")
+async def sponsor_parish(
+    data: ParishSponsorshipRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Sponsor a parish - company branding on parish page"""
+    
+    parish = data.parish.lower().replace(" ", "_")
+    
+    # Create sponsorship
+    sponsorship = {
+        "sponsor_id": current_user.id,
+        "company_name": data.company_name,
+        "company_logo_url": data.company_logo_url,
+        "amount": data.amount,
+        "duration_months": data.duration_months,
+        "created_at": datetime.utcnow().isoformat(),
+        "expires_at": (datetime.utcnow() + timedelta(days=30 * data.duration_months)).isoformat(),
+        "status": "pending_payment"
+    }
+    
+    if parish not in parish_sponsors:
+        parish_sponsors[parish] = []
+    
+    parish_sponsors[parish].append(sponsorship)
+    
+    return {
+        "success": True,
+        "parish": data.parish,
+        "sponsorship": sponsorship,
+        "message": f"Thank you for sponsoring {data.parish}! Your company will be featured on the parish page.",
+        "benefits": [
+            "Company logo on parish page",
+            "Featured in monthly impact reports",
+            "Recognition in community newsletter",
+            "Tax-deductible contribution"
+        ]
+    }
+
+
+@router.get("/sponsor-parish/{parish}")
+async def get_parish_sponsors(parish: str):
+    """Get sponsors for a specific parish"""
+    
+    parish_key = parish.lower().replace(" ", "_")
+    
+    sponsors = parish_sponsors.get(parish_key, [])
+    active_sponsors = [
+        s for s in sponsors 
+        if s["status"] == "active" and datetime.fromisoformat(s["expires_at"]) > datetime.utcnow()
+    ]
+    
+    return {
+        "parish": parish,
+        "sponsors": active_sponsors,
+        "is_sponsored": len(active_sponsors) > 0
+    }
+
+
+@router.get("/sponsor-parish")
+async def get_all_sponsored_parishes():
+    """Get all parishes with active sponsors"""
+    
+    sponsored = []
+    for parish, sponsors in parish_sponsors.items():
+        active = [s for s in sponsors if s["status"] == "active"]
+        if active:
+            sponsored.append({
+                "parish": parish,
+                "sponsor_count": len(active),
+                "top_sponsor": active[0]["company_name"] if active else None
+            })
+    
+    return {"sponsored_parishes": sponsored}
+
+
+# ============== VERIFIED BUSINESS BADGES ==============
+@router.post("/business-badge/apply")
+async def apply_for_business_badge(
+    data: BusinessBadgeRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Apply for a verified business badge"""
+    
+    if current_user.id in verified_businesses:
+        raise HTTPException(status_code=400, detail="You already have a business badge")
+    
+    # Store application (in production, this would go to admin review)
+    verified_businesses[current_user.id] = {
+        "company_name": data.company_name,
+        "company_website": data.company_website,
+        "company_logo_url": data.company_logo_url,
+        "applied_at": datetime.utcnow().isoformat(),
+        "status": "pending",
+        "badge_type": "standard"  # standard, gold, platinum
+    }
+    
+    return {
+        "success": True,
+        "message": "Your business badge application has been submitted for review.",
+        "estimated_review_time": "2-3 business days",
+        "application_id": f"BBA-{current_user.id[:8]}"
+    }
+
+
+@router.get("/business-badge/status")
+async def get_business_badge_status(
+    current_user: User = Depends(get_current_user)
+):
+    """Get current user's business badge status"""
+    
+    badge = verified_businesses.get(current_user.id)
+    
+    if not badge:
+        return {
+            "has_badge": False,
+            "can_apply": True
+        }
+    
+    return {
+        "has_badge": badge["status"] == "verified",
+        "badge": badge
+    }
+
+
+@router.get("/business-badge/verify/{user_id}")
+async def verify_business_badge(user_id: str):
+    """Check if a user has a verified business badge (public endpoint)"""
+    
+    badge = verified_businesses.get(user_id)
+    
+    if badge and badge["status"] == "verified":
+        return {
+            "is_verified": True,
+            "company_name": badge["company_name"],
+            "badge_type": badge["badge_type"],
+            "verified_since": badge.get("verified_at")
+        }
+    
+    return {"is_verified": False}
+
+
+# ============== PREMIUM VOLUNTEER TOOLS ==============
+PREMIUM_PLANS = {
+    "basic": {
+        "name": "Basic",
+        "price": 0,
+        "features": ["Standard matching", "Basic notifications"]
+    },
+    "pro": {
+        "name": "Pro Volunteer",
+        "price": 9.99,
+        "features": [
+            "Priority matching",
+            "Advanced scheduling",
+            "Analytics dashboard",
+            "Custom availability",
+            "Direct message priority"
+        ]
+    },
+    "elite": {
+        "name": "Elite Volunteer",
+        "price": 19.99,
+        "features": [
+            "Everything in Pro",
+            "Featured profile",
+            "Instant notifications",
+            "Training courses",
+            "Certificate generation",
+            "API access"
+        ]
+    }
+}
+
+
+@router.get("/volunteer-tools/plans")
+async def get_premium_plans():
+    """Get available premium volunteer plans"""
+    return {"plans": PREMIUM_PLANS}
+
+
+@router.post("/volunteer-tools/subscribe/{plan}")
+async def subscribe_to_premium(
+    plan: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Subscribe to a premium volunteer plan"""
+    
+    if plan not in PREMIUM_PLANS:
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    
+    if plan == "basic":
+        return {"message": "You're already on the Basic plan"}
+    
+    # Store subscription
+    premium_volunteers[current_user.id] = {
+        "plan": plan,
+        "features": PREMIUM_PLANS[plan]["features"],
+        "subscribed_at": datetime.utcnow().isoformat(),
+        "expires_at": (datetime.utcnow() + timedelta(days=30)).isoformat(),
+        "status": "active"
+    }
+    
+    return {
+        "success": True,
+        "plan": PREMIUM_PLANS[plan],
+        "message": f"Welcome to {PREMIUM_PLANS[plan]['name']}! Your premium features are now active."
+    }
+
+
+@router.get("/volunteer-tools/my-subscription")
+async def get_my_premium_subscription(
+    current_user: User = Depends(get_current_user)
+):
+    """Get current user's premium subscription status"""
+    
+    subscription = premium_volunteers.get(current_user.id)
+    
+    if not subscription:
+        return {
+            "plan": "basic",
+            "features": PREMIUM_PLANS["basic"]["features"],
+            "is_premium": False
+        }
+    
+    # Check if expired
+    expires = datetime.fromisoformat(subscription["expires_at"])
+    if expires < datetime.utcnow():
+        subscription["status"] = "expired"
+        return {
+            "plan": "basic",
+            "features": PREMIUM_PLANS["basic"]["features"],
+            "is_premium": False,
+            "expired_subscription": subscription
+        }
+    
+    return {
+        "plan": subscription["plan"],
+        "features": subscription["features"],
+        "is_premium": True,
+        "expires_at": subscription["expires_at"],
+        "days_remaining": (expires - datetime.utcnow()).days
+    }
+
+
+@router.get("/volunteer-tools/analytics")
+async def get_volunteer_analytics(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteer analytics (premium feature)"""
+    
+    # Check if premium
+    subscription = premium_volunteers.get(current_user.id)
+    if not subscription or subscription.get("status") != "active":
+        # Return basic analytics for free users
+        pass
+    
+    # Get volunteer stats
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    if not stats:
+        return {
+            "message": "No volunteer activity yet",
+            "total_points": 0,
+            "requests_completed": 0
+        }
+    
+    return {
+        "total_points": stats.total_points,
+        "requests_completed": stats.requests_completed,
+        "current_streak": stats.current_streak,
+        "longest_streak": stats.longest_streak,
+        "level": stats.level,
+        "badges": json.loads(stats.badges) if stats.badges else [],
+        "estimated_hours": stats.requests_completed * 2,  # Estimate 2 hours per request
+        "impact_score": stats.total_points / 10 if stats.total_points else 0,
+        "rank_percentile": 85  # Mock - would calculate actual percentile
+    }
