@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="20" time="32.111" timestamp="2026-03-30T23:10:24.761681+00:00" hostname="agent-env-6f3ceed3-83b5-40be-a982-a227565ea43e"><testcase classname="tests.test_advanced_analytics.TestAnalyticsOverview" name="test_overview_returns_200" time="2.976" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsOverview" name="test_overview_data_structure" time="0.825" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsOverview" name="test_overview_period_filter" time="4.813" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsOverview" name="test_overview_requires_auth" time="0.114" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsOverview" name="test_overview_requires_admin" time="0.000" /><testcase classname="tests.test_advanced_analytics.TestRevenueTrends" name="test_revenue_trends_returns_200" time="0.439" /><testcase classname="tests.test_advanced_analytics.TestRevenueTrends" name="test_revenue_trends_data_structure" time="0.389" /><testcase classname="tests.test_advanced_analytics.TestUserGrowth" name="test_user_growth_returns_200" time="0.477" /><testcase classname="tests.test_advanced_analytics.TestUserGrowth" name="test_user_growth_data_structure" time="0.377" /><testcase classname="tests.test_advanced_analytics.TestParishPerformance" name="test_parish_performance_returns_200" time="2.926" /><testcase classname="tests.test_advanced_analytics.TestParishPerformance" name="test_parish_performance_returns_14_parishes" time="2.835" /><testcase classname="tests.test_advanced_analytics.TestParishPerformance" name="test_parish_performance_data_structure" time="2.691" /><testcase classname="tests.test_advanced_analytics.TestRequestCategories" name="test_request_categories_returns_200" time="0.972" /><testcase classname="tests.test_advanced_analytics.TestRequestCategories" name="test_request_categories_data_structure" time="0.867" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsExport" name="test_export_json_returns_200" time="3.763" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsExport" name="test_export_contains_all_sections" time="3.754" /><testcase classname="tests.test_advanced_analytics.TestAnalyticsExport" name="test_export_csv_format" time="3.781" /><testcase classname="tests.test_advanced_analytics.TestEmailServiceFunctions" name="test_email_service_imports" time="0.000"><failure message="Failed: Email service functions not found: No module named 'email_service'">tests/test_advanced_analytics.py:312: in test_email_service_imports
+    from email_service import (
+E   ModuleNotFoundError: No module named 'email_service'
+
+During handling of the above exception, another exception occurred:
+tests/test_advanced_analytics.py:325: in test_email_service_imports
+    pytest.fail(f"Email service functions not found: {e}")
+E   Failed: Email service functions not found: No module named 'email_service'</failure></testcase><testcase classname="tests.test_advanced_analytics.TestDatabasePoolingConfig" name="test_database_config_exists" time="0.000"><failure message="Failed: Database pooling config not found: No module named 'database'">tests/test_advanced_analytics.py:334: in test_database_config_exists
+    from database import POOL_SIZE, MAX_OVERFLOW, POOL_RECYCLE, DEPLOYMENT_REGION
+E   ModuleNotFoundError: No module named 'database'
+
+During handling of the above exception, another exception occurred:
+tests/test_advanced_analytics.py:342: in test_database_config_exists
+    pytest.fail(f"Database pooling config not found: {e}")
+E   Failed: Database pooling config not found: No module named 'database'</failure></testcase><testcase classname="tests.test_advanced_analytics.TestDatabasePoolingConfig" name="test_read_replica_session_exists" time="0.000"><failure message="Failed: Read replica session not found: No module named 'database'">tests/test_advanced_analytics.py:347: in test_read_replica_session_exists
+    from database import get_read_db
+E   ModuleNotFoundError: No module named 'database'
+
+During handling of the above exception, another exception occurred:
+tests/test_advanced_analytics.py:350: in test_read_replica_session_exists
+    pytest.fail(f"Read replica session not found: {e}")
+E   Failed: Read replica session not found: No module named 'database'</failure></testcase></testsuite></testsuites>

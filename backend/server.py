@@ -41,6 +41,7 @@ from routes import (
 from routes.community import router as community_router
 from routes.corporate import router as corporate_router
 from routes.admin_premium import router as admin_premium_router
+from routes.advanced_analytics import router as advanced_analytics_router
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -120,6 +121,7 @@ app.include_router(premium_router)
 app.include_router(community_router)
 app.include_router(corporate_router)
 app.include_router(admin_premium_router)
+app.include_router(advanced_analytics_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============

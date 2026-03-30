@@ -443,3 +443,369 @@ def send_new_message_notification(
         return send_email(recipient_email, subject, html_content)
     except EmailDeliveryError:
         return False
+
+
+# ============== SPONSOR/BADGE EMAIL NOTIFICATIONS ==============
+
+def send_sponsor_approved_email(
+    user_email: str,
+    user_name: str,
+    company_name: str,
+    parish: str,
+    amount: float,
+    expires_at: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send email when parish sponsorship is approved"""
+    subject = f"Congratulations! Your {parish} Sponsorship is Approved! 🎉"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #10b981; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .details-card {{ background: #ecfdf5; border: 1px solid #10b981; padding: 20px; border-radius: 10px; margin: 20px 0; }}
+            .benefit-item {{ padding: 8px 0; border-bottom: 1px solid #d1fae5; }}
+            .benefit-item:last-child {{ border-bottom: none; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🎉 Sponsorship Approved!</h1>
+            </div>
+            <div class="content">
+                <h2>Congratulations {user_name}!</h2>
+                <p>Great news! Your parish sponsorship application has been <strong style="color: #10b981;">APPROVED</strong>!</p>
+                
+                <div class="details-card">
+                    <h3 style="margin-top: 0; color: #059669;">📋 Sponsorship Details</h3>
+                    <p><strong>Company:</strong> {company_name}</p>
+                    <p><strong>Parish:</strong> {parish}</p>
+                    <p><strong>Amount:</strong> ${amount:,.2f}</p>
+                    <p><strong>Active Until:</strong> {expires_at}</p>
+                </div>
+                
+                <h3>🌟 Your Benefits</h3>
+                <div class="benefit-item">✅ Company logo displayed on the {parish} parish page</div>
+                <div class="benefit-item">✅ Featured in monthly impact reports</div>
+                <div class="benefit-item">✅ Recognition in community newsletters</div>
+                <div class="benefit-item">✅ Tax-deductible contribution receipt</div>
+                
+                <p style="text-align: center;">
+                    <a href="{frontend_url}/premium/sponsor-parish" class="button">View Your Sponsorship</a>
+                </p>
+                
+                <p>Thank you for supporting Jamaica Care and the {parish} community!</p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+def send_sponsor_rejected_email(
+    user_email: str,
+    user_name: str,
+    company_name: str,
+    parish: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send email when parish sponsorship is rejected"""
+    subject = f"Update on Your {parish} Sponsorship Application"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .info-card {{ background: #fffbeb; border: 1px solid #f59e0b; padding: 20px; border-radius: 10px; margin: 20px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>📋 Application Update</h1>
+            </div>
+            <div class="content">
+                <h2>Hello {user_name},</h2>
+                <p>Thank you for your interest in sponsoring the {parish} community through Jamaica Care.</p>
+                
+                <div class="info-card">
+                    <p>After careful review, we were unable to approve your sponsorship application for <strong>{company_name}</strong> at this time.</p>
+                </div>
+                
+                <p>This could be due to:</p>
+                <ul>
+                    <li>Incomplete company information</li>
+                    <li>Parish sponsorship slot already filled</li>
+                    <li>Additional verification required</li>
+                </ul>
+                
+                <p>We encourage you to:</p>
+                <ul>
+                    <li>Contact our support team for more details</li>
+                    <li>Review and resubmit your application</li>
+                    <li>Consider sponsoring a different parish</li>
+                </ul>
+                
+                <p style="text-align: center;">
+                    <a href="{frontend_url}/contact" class="button">Contact Support</a>
+                </p>
+                
+                <p>We appreciate your commitment to supporting Jamaica's communities!</p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+def send_badge_verified_email(
+    user_email: str,
+    user_name: str,
+    company_name: str,
+    badge_type: str,
+    expires_at: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send email when business badge is verified"""
+    badge_colors = {
+        'standard': ('#6b7280', '#4b5563'),
+        'gold': ('#f59e0b', '#d97706'),
+        'platinum': ('#8b5cf6', '#7c3aed')
+    }
+    colors = badge_colors.get(badge_type, badge_colors['standard'])
+    
+    subject = f"🏆 Your {badge_type.title()} Business Badge is Verified!"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, {colors[0]} 0%, {colors[1]} 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: {colors[0]}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .badge-card {{ background: linear-gradient(135deg, {colors[0]}15 0%, {colors[1]}15 100%); border: 2px solid {colors[0]}; padding: 25px; border-radius: 15px; margin: 20px 0; text-align: center; }}
+            .badge-icon {{ font-size: 48px; margin-bottom: 10px; }}
+            .badge-type {{ font-size: 24px; font-weight: bold; color: {colors[0]}; text-transform: uppercase; letter-spacing: 2px; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🏆 Badge Verified!</h1>
+            </div>
+            <div class="content">
+                <h2>Congratulations {user_name}!</h2>
+                <p>Your business verification has been <strong style="color: #10b981;">APPROVED</strong>! You are now a verified business on Jamaica Care.</p>
+                
+                <div class="badge-card">
+                    <div class="badge-icon">🛡️</div>
+                    <div class="badge-type">{badge_type} BADGE</div>
+                    <p style="margin: 10px 0 0; color: #666;">{company_name}</p>
+                </div>
+                
+                <h3>🌟 Your Badge Benefits</h3>
+                <ul>
+                    <li>✅ Verified badge displayed on your profile</li>
+                    <li>✅ Increased trust from the community</li>
+                    <li>✅ Priority visibility in search results</li>
+                    {'<li>✅ Featured in business directory</li>' if badge_type in ['gold', 'platinum'] else ''}
+                    {'<li>✅ Premium support access</li>' if badge_type == 'platinum' else ''}
+                </ul>
+                
+                <p><strong>Valid Until:</strong> {expires_at}</p>
+                
+                <p style="text-align: center;">
+                    <a href="{frontend_url}/profile" class="button">View Your Badge</a>
+                </p>
+                
+                <p>Thank you for being a trusted partner in Jamaica Care!</p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+def send_badge_rejected_email(
+    user_email: str,
+    user_name: str,
+    company_name: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send email when business badge is rejected"""
+    subject = f"Update on Your Business Badge Application"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .info-card {{ background: #fffbeb; border: 1px solid #f59e0b; padding: 20px; border-radius: 10px; margin: 20px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>📋 Application Update</h1>
+            </div>
+            <div class="content">
+                <h2>Hello {user_name},</h2>
+                <p>Thank you for applying for a Verified Business Badge on Jamaica Care.</p>
+                
+                <div class="info-card">
+                    <p>After review, we were unable to verify <strong>{company_name}</strong> at this time.</p>
+                </div>
+                
+                <p>Common reasons for this include:</p>
+                <ul>
+                    <li>Incomplete business documentation</li>
+                    <li>Unable to verify business registration</li>
+                    <li>Website or contact information issues</li>
+                    <li>Additional verification steps required</li>
+                </ul>
+                
+                <p>You may reapply after addressing these concerns. Our team is happy to help!</p>
+                
+                <p style="text-align: center;">
+                    <a href="{frontend_url}/contact" class="button">Contact Support</a>
+                </p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False
+
+
+def send_badge_revoked_email(
+    user_email: str,
+    user_name: str,
+    company_name: str,
+    frontend_url: str = "https://jamaica-care.com"
+) -> bool:
+    """Send email when business badge is revoked"""
+    subject = f"Important: Your Business Badge Has Been Revoked"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+            .header h1 {{ color: white; margin: 0; }}
+            .content {{ background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; }}
+            .button {{ display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; margin: 20px 0; }}
+            .footer {{ background: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 10px 10px; }}
+            .alert-card {{ background: #fef2f2; border: 1px solid #ef4444; padding: 20px; border-radius: 10px; margin: 20px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>⚠️ Badge Revoked</h1>
+            </div>
+            <div class="content">
+                <h2>Hello {user_name},</h2>
+                
+                <div class="alert-card">
+                    <p>We regret to inform you that the Verified Business Badge for <strong>{company_name}</strong> has been revoked.</p>
+                </div>
+                
+                <p>This action may have been taken due to:</p>
+                <ul>
+                    <li>Violation of our terms of service</li>
+                    <li>Community complaints or reports</li>
+                    <li>Fraudulent activity detected</li>
+                    <li>Business information no longer valid</li>
+                </ul>
+                
+                <p>If you believe this was done in error, please contact our support team immediately to discuss reinstatement.</p>
+                
+                <p style="text-align: center;">
+                    <a href="{frontend_url}/contact" class="button">Contact Support</a>
+                </p>
+                
+                <p>One Love,<br><strong>The Jamaica Care Team</strong></p>
+            </div>
+            <div class="footer">
+                <p>Jamaica Care - Connecting Communities Across Jamaica</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        return send_email(user_email, subject, html_content)
+    except EmailDeliveryError:
+        return False

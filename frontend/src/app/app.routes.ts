@@ -203,6 +203,11 @@ export const routes: Routes = [
     canActivate: [roleGuard(['admin'])],
   },
   {
+    path: 'admin/advanced-analytics',
+    loadComponent: () => import('./pages/admin-advanced-analytics/admin-advanced-analytics').then((m) => m.AdminAdvancedAnalyticsComponent),
+    canActivate: [roleGuard(['admin'])],
+  },
+  {
     path: 'about',
     loadComponent: () => import('./features/about/about').then((m) => m.AboutComponent),
   },

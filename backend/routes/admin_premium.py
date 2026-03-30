@@ -4,7 +4,7 @@ Admin routes for managing Parish Sponsors and Business Badges
 import json
 import logging
 from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, BackgroundTasks
 from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
@@ -13,6 +13,13 @@ from typing import Optional, List
 from database import get_db
 from models import User, ParishSponsor, BusinessBadge, Notification
 from utils import get_current_user
+from email_service import (
+    send_sponsor_approved_email,
+    send_sponsor_rejected_email,
+    send_badge_verified_email,
+    send_badge_rejected_email,
+    send_badge_revoked_email
+)
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Premium"])
 logger = logging.getLogger(__name__)
@@ -103,6 +110,7 @@ async def get_sponsor_stats(
 @router.put("/sponsors/{sponsor_id}/approve")
 async def approve_sponsor(
     sponsor_id: str,
+    background_tasks: BackgroundTasks,
     data: SponsorApprovalRequest = None,
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -116,6 +124,12 @@ async def approve_sponsor(
     
     if not sponsor:
         raise HTTPException(status_code=404, detail="Sponsor not found")
+    
+    # Get sponsor's user info for email
+    user_result = await db.execute(
+        select(User).where(User.id == sponsor.user_id)
+    )
+    sponsor_user = user_result.scalar_one_or_none()
     
     # Update status
     sponsor.status = 'active'
@@ -135,6 +149,18 @@ async def approve_sponsor(
     
     await db.commit()
     
+    # Send email notification in background
+    if sponsor_user and sponsor_user.email:
+        background_tasks.add_task(
+            send_sponsor_approved_email,
+            user_email=sponsor_user.email,
+            user_name=sponsor_user.name,
+            company_name=sponsor.company_name,
+            parish=sponsor.parish,
+            amount=sponsor.amount,
+            expires_at=sponsor.expires_at.strftime("%B %d, %Y") if sponsor.expires_at else "N/A"
+        )
+    
     logger.info(f"Sponsor {sponsor_id} approved by admin {current_user.id}")
     
     return {"success": True, "message": "Sponsorship approved", "sponsor_id": sponsor_id}
@@ -143,6 +169,7 @@ async def approve_sponsor(
 @router.put("/sponsors/{sponsor_id}/reject")
 async def reject_sponsor(
     sponsor_id: str,
+    background_tasks: BackgroundTasks,
     data: SponsorApprovalRequest = None,
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -157,6 +184,12 @@ async def reject_sponsor(
     if not sponsor:
         raise HTTPException(status_code=404, detail="Sponsor not found")
     
+    # Get sponsor's user info for email
+    user_result = await db.execute(
+        select(User).where(User.id == sponsor.user_id)
+    )
+    sponsor_user = user_result.scalar_one_or_none()
+    
     sponsor.status = 'rejected'
     
     # Create notification
@@ -170,6 +203,16 @@ async def reject_sponsor(
     db.add(notification)
     
     await db.commit()
+    
+    # Send email notification in background
+    if sponsor_user and sponsor_user.email:
+        background_tasks.add_task(
+            send_sponsor_rejected_email,
+            user_email=sponsor_user.email,
+            user_name=sponsor_user.name,
+            company_name=sponsor.company_name,
+            parish=sponsor.parish
+        )
     
     return {"success": True, "message": "Sponsorship rejected", "sponsor_id": sponsor_id}
 
@@ -257,6 +300,7 @@ async def get_badge_stats(
 @router.put("/badges/{badge_id}/verify")
 async def verify_badge(
     badge_id: str,
+    background_tasks: BackgroundTasks,
     data: BadgeApprovalRequest = None,
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -270,6 +314,12 @@ async def verify_badge(
     
     if not badge:
         raise HTTPException(status_code=404, detail="Badge application not found")
+    
+    # Get badge user info for email
+    user_result = await db.execute(
+        select(User).where(User.id == badge.user_id)
+    )
+    badge_user = user_result.scalar_one_or_none()
     
     badge.status = 'verified'
     badge.verified_at = datetime.utcnow()
@@ -293,6 +343,17 @@ async def verify_badge(
     
     await db.commit()
     
+    # Send email notification in background
+    if badge_user and badge_user.email:
+        background_tasks.add_task(
+            send_badge_verified_email,
+            user_email=badge_user.email,
+            user_name=badge_user.name,
+            company_name=badge.company_name,
+            badge_type=badge.badge_type,
+            expires_at=badge.expires_at.strftime("%B %d, %Y") if badge.expires_at else "N/A"
+        )
+    
     logger.info(f"Badge {badge_id} verified by admin {current_user.id}")
     
     return {"success": True, "message": "Business badge verified", "badge_id": badge_id}
@@ -301,6 +362,7 @@ async def verify_badge(
 @router.put("/badges/{badge_id}/reject")
 async def reject_badge(
     badge_id: str,
+    background_tasks: BackgroundTasks,
     data: BadgeApprovalRequest = None,
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -314,6 +376,12 @@ async def reject_badge(
     
     if not badge:
         raise HTTPException(status_code=404, detail="Badge application not found")
+    
+    # Get badge user info for email
+    user_result = await db.execute(
+        select(User).where(User.id == badge.user_id)
+    )
+    badge_user = user_result.scalar_one_or_none()
     
     badge.status = 'rejected'
     if data and data.admin_notes:
@@ -331,12 +399,22 @@ async def reject_badge(
     
     await db.commit()
     
+    # Send email notification in background
+    if badge_user and badge_user.email:
+        background_tasks.add_task(
+            send_badge_rejected_email,
+            user_email=badge_user.email,
+            user_name=badge_user.name,
+            company_name=badge.company_name
+        )
+    
     return {"success": True, "message": "Badge application rejected", "badge_id": badge_id}
 
 
 @router.put("/badges/{badge_id}/revoke")
 async def revoke_badge(
     badge_id: str,
+    background_tasks: BackgroundTasks,
     data: BadgeApprovalRequest = None,
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -350,6 +428,12 @@ async def revoke_badge(
     
     if not badge:
         raise HTTPException(status_code=404, detail="Badge not found")
+    
+    # Get badge user info for email
+    user_result = await db.execute(
+        select(User).where(User.id == badge.user_id)
+    )
+    badge_user = user_result.scalar_one_or_none()
     
     badge.status = 'revoked'
     if data and data.admin_notes:
@@ -366,5 +450,14 @@ async def revoke_badge(
     db.add(notification)
     
     await db.commit()
+    
+    # Send email notification in background
+    if badge_user and badge_user.email:
+        background_tasks.add_task(
+            send_badge_revoked_email,
+            user_email=badge_user.email,
+            user_name=badge_user.name,
+            company_name=badge.company_name
+        )
     
     return {"success": True, "message": "Badge revoked", "badge_id": badge_id}
