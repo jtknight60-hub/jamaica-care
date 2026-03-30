@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -632,10 +632,12 @@ import { environment } from '../../../environments/environment';
     }
   `]
 })
-export class ManageBadgesComponent implements OnInit {
+export class ManageBadgesComponent implements OnInit, OnDestroy {
   applications: any[] = [];
   selectedApp: any = null;
   activeTab = 'pending';
+  isLoading = false;
+  private ws: WebSocket | null = null;
   
   get pendingCount(): number {
     return this.applications.filter(a => a.status === 'pending').length;
@@ -656,10 +658,75 @@ export class ManageBadgesComponent implements OnInit {
 
   ngOnInit() {
     this.loadApplications();
+    this.connectWebSocket();
+  }
+
+  ngOnDestroy() {
+    if (this.ws) {
+      this.ws.close();
+    }
+  }
+
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('token');
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+
+  connectWebSocket() {
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${window.location.host}/ws/admin/live`;
+    
+    try {
+      this.ws = new WebSocket(wsUrl);
+      
+      this.ws.onmessage = (event) => {
+        const message = JSON.parse(event.data);
+        if (message.type === 'new_badge_application') {
+          // Add new badge application to the list
+          this.applications.unshift({
+            ...message.data,
+            status: 'pending',
+            badge_type: 'standard'
+          });
+          this.showNotification(`New badge application from ${message.data.company_name}`);
+        }
+      };
+      
+      this.ws.onclose = () => {
+        setTimeout(() => this.connectWebSocket(), 5000);
+      };
+    } catch (e) {
+      console.error('WebSocket connection failed:', e);
+    }
+  }
+
+  showNotification(message: string) {
+    if (Notification.permission === 'granted') {
+      new Notification('Jamaica Care Admin', { body: message });
+    }
   }
 
   loadApplications() {
-    // Mock data - in production, fetch from API
+    this.isLoading = true;
+    this.http.get<any>(`${environment.apiUrl}/admin/badges`, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        this.applications = response.applications || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Failed to load badge applications:', err);
+        this.isLoading = false;
+        this.loadMockData();
+      }
+    });
+  }
+
+  loadMockData() {
     this.applications = [
       {
         id: '1',
@@ -680,17 +747,6 @@ export class ManageBadgesComponent implements OnInit {
         contact_email: 'contact@islandtraders.jm',
         status: 'pending',
         applied_at: new Date(Date.now() - 2*24*60*60*1000).toISOString()
-      },
-      {
-        id: '3',
-        company_name: 'Caribbean Enterprises',
-        company_website: 'https://caribbean-ent.com',
-        company_logo_url: null,
-        badge_type: 'platinum',
-        contact_email: 'partnerships@caribbean-ent.com',
-        status: 'verified',
-        applied_at: new Date(Date.now() - 30*24*60*60*1000).toISOString(),
-        verified_at: new Date(Date.now() - 28*24*60*60*1000).toISOString()
       }
     ];
   }
@@ -716,17 +772,50 @@ export class ManageBadgesComponent implements OnInit {
   }
 
   verifyBusiness(app: any) {
-    app.status = 'verified';
-    app.verified_at = new Date().toISOString();
+    this.http.put<any>(`${environment.apiUrl}/admin/badges/${app.id}/verify`, {
+      badge_type: app.badge_type || 'standard'
+    }, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        app.status = 'verified';
+        app.verified_at = new Date().toISOString();
+        this.showNotification(`Verified badge for: ${app.company_name}`);
+      },
+      error: (err) => {
+        console.error('Failed to verify badge:', err);
+        alert('Failed to verify badge. Please try again.');
+      }
+    });
   }
 
   rejectBusiness(app: any) {
-    app.status = 'rejected';
+    this.http.put<any>(`${environment.apiUrl}/admin/badges/${app.id}/reject`, {}, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        app.status = 'rejected';
+      },
+      error: (err) => {
+        console.error('Failed to reject badge:', err);
+        alert('Failed to reject badge. Please try again.');
+      }
+    });
   }
 
   revokeBadge(app: any) {
     if (confirm('Are you sure you want to revoke this badge?')) {
-      app.status = 'rejected';
+      this.http.put<any>(`${environment.apiUrl}/admin/badges/${app.id}/revoke`, {}, {
+        headers: this.getAuthHeaders()
+      }).subscribe({
+        next: () => {
+          app.status = 'revoked';
+        },
+        error: (err) => {
+          console.error('Failed to revoke badge:', err);
+          alert('Failed to revoke badge. Please try again.');
+        }
+      });
     }
   }
 

@@ -381,3 +381,63 @@ class CommunityStory(Base):
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     
     author = relationship('User', backref='stories')
+
+
+# ============== PARISH SPONSORSHIP ==============
+class ParishSponsor(Base):
+    __tablename__ = 'parish_sponsors'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    parish = Column(String(50), nullable=False)
+    company_name = Column(String(255), nullable=False)
+    company_logo_url = Column(String(500), nullable=True)
+    amount = Column(Float, nullable=False)
+    duration_months = Column(Integer, default=12)
+    status = Column(Enum('pending', 'pending_payment', 'active', 'expired', 'rejected', name='sponsor_status'), default='pending')
+    payment_id = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    expires_at = Column(DateTime, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    approved_by = Column(String(36), nullable=True)
+    
+    user = relationship('User', backref='sponsorships')
+
+
+# ============== BUSINESS BADGES ==============
+class BusinessBadge(Base):
+    __tablename__ = 'business_badges'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    company_name = Column(String(255), nullable=False)
+    company_website = Column(String(500), nullable=True)
+    company_logo_url = Column(String(500), nullable=True)
+    contact_name = Column(String(255), nullable=True)
+    contact_email = Column(String(255), nullable=True)
+    badge_type = Column(Enum('standard', 'gold', 'platinum', name='badge_type'), default='standard')
+    status = Column(Enum('pending', 'verified', 'rejected', 'revoked', name='badge_status'), default='pending')
+    applied_at = Column(DateTime, default=utc_now)
+    verified_at = Column(DateTime, nullable=True)
+    verified_by = Column(String(36), nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    admin_notes = Column(Text, nullable=True)
+    
+    user = relationship('User', backref='business_badge')
+
+
+# ============== PUSH SUBSCRIPTIONS ==============
+class PushSubscription(Base):
+    __tablename__ = 'push_subscriptions'
+    
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    endpoint = Column(Text, nullable=False)
+    p256dh_key = Column(String(255), nullable=False)
+    auth_key = Column(String(255), nullable=False)
+    expiration_time = Column(DateTime, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    
+    user = relationship('User', backref='push_subscriptions')

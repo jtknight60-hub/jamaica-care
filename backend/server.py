@@ -40,6 +40,7 @@ from routes import (
 )
 from routes.community import router as community_router
 from routes.corporate import router as corporate_router
+from routes.admin_premium import router as admin_premium_router
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -118,6 +119,7 @@ app.include_router(referrals_router)
 app.include_router(premium_router)
 app.include_router(community_router)
 app.include_router(corporate_router)
+app.include_router(admin_premium_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============
@@ -125,12 +127,18 @@ class ConnectionManager:
     """WebSocket connection manager for real-time features"""
     def __init__(self):
         self.active_connections: dict[str, list[WebSocket]] = {}
+        self.admin_connections: list[WebSocket] = []  # Separate admin connections
     
     async def connect(self, websocket: WebSocket, user_id: str):
         await websocket.accept()
         if user_id not in self.active_connections:
             self.active_connections[user_id] = []
         self.active_connections[user_id].append(websocket)
+    
+    async def connect_admin(self, websocket: WebSocket):
+        """Connect admin for real-time updates"""
+        await websocket.accept()
+        self.admin_connections.append(websocket)
     
     def disconnect(self, websocket: WebSocket, user_id: str):
         if user_id in self.active_connections:
@@ -139,6 +147,10 @@ class ConnectionManager:
             if not self.active_connections[user_id]:
                 del self.active_connections[user_id]
     
+    def disconnect_admin(self, websocket: WebSocket):
+        if websocket in self.admin_connections:
+            self.admin_connections.remove(websocket)
+    
     async def send_to_user(self, user_id: str, message: dict):
         if user_id in self.active_connections:
             for ws in self.active_connections[user_id]:
@@ -146,8 +158,23 @@ class ConnectionManager:
                     await ws.send_json(message)
                 except:
                     pass
+    
+    async def broadcast_to_admins(self, message: dict):
+        """Broadcast message to all connected admins"""
+        disconnected = []
+        for ws in self.admin_connections:
+            try:
+                await ws.send_json(message)
+            except:
+                disconnected.append(ws)
+        # Clean up disconnected
+        for ws in disconnected:
+            self.admin_connections.remove(ws)
 
 manager = ConnectionManager()
+
+# Make manager accessible to routes for broadcasting
+app.state.ws_manager = manager
 
 
 @app.websocket("/ws/{user_id}")
@@ -161,6 +188,20 @@ async def websocket_endpoint(websocket: WebSocket, user_id: str):
             await websocket.send_text(f"received: {data}")
     except WebSocketDisconnect:
         manager.disconnect(websocket, user_id)
+
+
+@app.websocket("/ws/admin/live")
+async def admin_websocket_endpoint(websocket: WebSocket):
+    """WebSocket endpoint for admin real-time updates"""
+    await manager.connect_admin(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            # Handle ping/pong
+            if data == "ping":
+                await websocket.send_text("pong")
+    except WebSocketDisconnect:
+        manager.disconnect_admin(websocket)
 
 
 # ============== ROOT ENDPOINT ==============

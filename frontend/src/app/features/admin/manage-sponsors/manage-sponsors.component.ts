@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -501,6 +501,8 @@ export class ManageSponsorsComponent implements OnInit {
   sponsors: any[] = [];
   selectedSponsor: any = null;
   activeTab = 'pending';
+  isLoading = false;
+  private ws: WebSocket | null = null;
   
   get pendingCount(): number {
     return this.sponsors.filter(s => s.status === 'pending' || s.status === 'pending_payment').length;
@@ -520,10 +522,93 @@ export class ManageSponsorsComponent implements OnInit {
 
   ngOnInit() {
     this.loadSponsors();
+    this.loadStats();
+    this.connectWebSocket();
+  }
+
+  ngOnDestroy() {
+    if (this.ws) {
+      this.ws.close();
+    }
+  }
+
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('token');
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+
+  connectWebSocket() {
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${window.location.host}/ws/admin/live`;
+    
+    try {
+      this.ws = new WebSocket(wsUrl);
+      
+      this.ws.onmessage = (event) => {
+        const message = JSON.parse(event.data);
+        if (message.type === 'new_sponsor_application') {
+          // Add new sponsor to the list
+          this.sponsors.unshift({
+            ...message.data,
+            status: 'pending'
+          });
+          // Show notification
+          this.showNotification(`New sponsor application from ${message.data.company_name}`);
+        }
+      };
+      
+      this.ws.onclose = () => {
+        // Reconnect after 5 seconds
+        setTimeout(() => this.connectWebSocket(), 5000);
+      };
+    } catch (e) {
+      console.error('WebSocket connection failed:', e);
+    }
+  }
+
+  showNotification(message: string) {
+    if (Notification.permission === 'granted') {
+      new Notification('Jamaica Care Admin', { body: message });
+    }
   }
 
   loadSponsors() {
-    // Mock data for now - in production, fetch from API
+    this.isLoading = true;
+    this.http.get<any>(`${environment.apiUrl}/admin/sponsors`, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        this.sponsors = response.sponsors || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Failed to load sponsors:', err);
+        this.isLoading = false;
+        // Fallback to mock data if API not ready
+        this.loadMockData();
+      }
+    });
+  }
+
+  loadStats() {
+    this.http.get<any>(`${environment.apiUrl}/admin/sponsors/stats`, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        // Stats are computed from sponsors list, but we can also use API data
+        console.log('Stats loaded:', response);
+      },
+      error: (err) => {
+        console.error('Failed to load stats:', err);
+      }
+    });
+  }
+
+  loadMockData() {
+    // Fallback mock data
     this.sponsors = [
       {
         id: '1',
@@ -546,17 +631,6 @@ export class ManageSponsorsComponent implements OnInit {
         status: 'active',
         created_at: new Date(Date.now() - 30*24*60*60*1000).toISOString(),
         expires_at: new Date(Date.now() + 150*24*60*60*1000).toISOString()
-      },
-      {
-        id: '3',
-        company_name: 'National Commercial Bank',
-        company_logo_url: null,
-        parish: 'St. James',
-        amount: 500,
-        duration_months: 3,
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 90*24*60*60*1000).toISOString()
       }
     ];
   }
@@ -575,13 +649,32 @@ export class ManageSponsorsComponent implements OnInit {
   }
 
   approveSponsor(sponsor: any) {
-    sponsor.status = 'active';
-    // In production: call API to approve
+    this.http.put<any>(`${environment.apiUrl}/admin/sponsors/${sponsor.id}/approve`, {}, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        sponsor.status = 'active';
+        this.showNotification(`Approved sponsor: ${sponsor.company_name}`);
+      },
+      error: (err) => {
+        console.error('Failed to approve sponsor:', err);
+        alert('Failed to approve sponsor. Please try again.');
+      }
+    });
   }
 
   rejectSponsor(sponsor: any) {
-    sponsor.status = 'rejected';
-    // In production: call API to reject
+    this.http.put<any>(`${environment.apiUrl}/admin/sponsors/${sponsor.id}/reject`, {}, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        sponsor.status = 'rejected';
+      },
+      error: (err) => {
+        console.error('Failed to reject sponsor:', err);
+        alert('Failed to reject sponsor. Please try again.');
+      }
+    });
   }
 
   viewDetails(sponsor: any) {
