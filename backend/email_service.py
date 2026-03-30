@@ -9,8 +9,8 @@ from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 from typing import Optional
 
-# Reload environment variables to get the latest values
-load_dotenv(Path(__file__).parent / '.env', override=True)
+# Load environment variables (do not override K8s env vars in production)
+load_dotenv(Path(__file__).parent / '.env', override=False)
 
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
 SENDER_EMAIL = os.environ.get('SENDGRID_SENDER_EMAIL', 'noreply@jamaica-care.com')
