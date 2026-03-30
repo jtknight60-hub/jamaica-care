@@ -87,6 +87,7 @@ export class AiChatComponent {
     this.clearSafetyTimeout();
     this.cdr.detectChanges();
 
+    // Safety timeout - 35 seconds to allow for cold starts and retries
     this.safetyTimeoutId = window.setTimeout(() => {
       this.isLoading = false;
       this.messages = [
@@ -97,7 +98,7 @@ export class AiChatComponent {
         },
       ];
       this.cdr.detectChanges();
-    }, 22000);
+    }, 35000);
 
     this.chatService
       .sendMessage(message, this.messages)
