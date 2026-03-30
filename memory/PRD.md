@@ -93,6 +93,27 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Cookie consent component added with customization modal
 - [x] Community page videos updated (all 3 working)
 
+### New Features (March 30, 2026)
+- [x] **Multi-Language Support (i18n)** - Full internationalization
+  - 10 languages: English, Spanish, French, German, Jamaican Patois, Chinese, Portuguese, Arabic, Hindi, Japanese
+  - Language selector dropdown in header with flags and native names
+  - RTL support for Arabic
+  - Language preference persisted in localStorage
+  - Translation service with signal-based reactivity
+- [x] **Admin Panel - Manage Sponsors** (`/admin/manage-sponsors`)
+  - Review and approve parish sponsorship applications
+  - Stats: Pending, Active, Total Revenue
+  - Tabs: Pending, Active Sponsors, Expired
+  - Actions: Approve, Reject, View Details
+  - **MOCK DATA** - Backend API integration pending
+- [x] **Admin Panel - Manage Badges** (`/admin/manage-badges`)
+  - Review and verify business badge applications
+  - Stats: Pending Review, Verified, Annual Revenue
+  - Tabs: Pending, Verified, Rejected
+  - Actions: Verify, Reject, Revoke
+  - **MOCK DATA** - Backend API integration pending
+- [x] Admin Dashboard navigation buttons added for Sponsors/Badges management
+
 ### Security Features
 - [x] Row Level Security (RLS) policies - **MIGRATION CREATED (March 30, 2026)**
   - Run `/app/database/migrations/quick_fix_enable_rls.sql` in Supabase SQL Editor
