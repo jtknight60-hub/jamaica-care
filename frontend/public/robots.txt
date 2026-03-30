@@ -1,0 +1,30 @@
+# Jamaica Care - Robots.txt
+# https://jamaica-care.com
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://jamaica-care.com/sitemap.xml
+
+# Disallow admin and private areas
+Disallow: /admin
+Disallow: /api/
+Disallow: /profile
+Disallow: /settings
+Disallow: /messages
+Disallow: /my-requests
+Disallow: /my-offers
+
+# Allow important pages for indexing
+Allow: /about
+Allow: /contact
+Allow: /community
+Allow: /donate
+Allow: /volunteers
+Allow: /requests
+Allow: /leaderboard
+Allow: /corporate
+Allow: /pricing
+Allow: /login
+Allow: /register
