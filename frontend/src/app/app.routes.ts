@@ -191,6 +191,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin-analytics/admin-analytics').then((m) => m.AdminAnalyticsComponent),
     canActivate: [roleGuard(['admin'])],
   },
+  // Admin Panel - Manage Premium Features
+  {
+    path: 'admin/manage-sponsors',
+    loadComponent: () => import('./features/admin/manage-sponsors/manage-sponsors.component').then((m) => m.ManageSponsorsComponent),
+    canActivate: [roleGuard(['admin'])],
+  },
+  {
+    path: 'admin/manage-badges',
+    loadComponent: () => import('./features/admin/manage-badges/manage-badges.component').then((m) => m.ManageBadgesComponent),
+    canActivate: [roleGuard(['admin'])],
+  },
   {
     path: 'about',
     loadComponent: () => import('./features/about/about').then((m) => m.AboutComponent),

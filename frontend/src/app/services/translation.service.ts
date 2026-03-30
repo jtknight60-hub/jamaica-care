@@ -23,11 +23,7 @@ export class TranslationService {
   private http = inject(HttpClient);
   private readonly LANG_KEY = 'jamaica-care-lang';
   
-  currentLang = signal<Language>(this.getStoredLang());
-  translations = signal<Translations>({});
-  isLoading = signal(false);
-  
-  // Supported languages
+  // Supported languages - MUST be defined before getStoredLang() is called
   readonly languages: LanguageInfo[] = [
     { code: 'en', name: 'English', flag: '🇬🇧', nativeName: 'English' },
     { code: 'es', name: 'Spanish', flag: '🇪🇸', nativeName: 'Español' },
@@ -40,6 +36,11 @@ export class TranslationService {
     { code: 'hi', name: 'Hindi', flag: '🇮🇳', nativeName: 'हिन्दी' },
     { code: 'ja', name: 'Japanese', flag: '🇯🇵', nativeName: '日本語' }
   ];
+  
+  // These signals MUST be defined AFTER languages array
+  currentLang = signal<Language>(this.getStoredLang());
+  translations = signal<Translations>({});
+  isLoading = signal(false);
   
   private defaultTranslations: { [lang: string]: Translations } = {
     en: {

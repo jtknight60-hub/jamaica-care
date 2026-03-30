@@ -1,10 +1,16 @@
 <section class="page-shell">
   <div class="container">
-    <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap">
       <h2 class="section-title mb-0">Admin Dashboard</h2>
-      <div class="d-flex gap-2">
+      <div class="d-flex gap-2 flex-wrap">
         <a routerLink="/admin/analytics" class="btn btn-success" data-testid="analytics-btn">
           <i class="fas fa-chart-line me-2"></i>Revenue Analytics
+        </a>
+        <a routerLink="/admin/manage-sponsors" class="btn btn-primary" data-testid="manage-sponsors-btn">
+          <i class="fas fa-building me-2"></i>Manage Sponsors
+        </a>
+        <a routerLink="/admin/manage-badges" class="btn btn-warning" data-testid="manage-badges-btn">
+          <i class="fas fa-shield-alt me-2"></i>Manage Badges
         </a>
         <span class="text-success">{{ message }}</span>
       </div>
