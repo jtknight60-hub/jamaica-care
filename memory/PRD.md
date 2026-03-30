@@ -44,7 +44,9 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Community page videos updated (all 3 working)
 
 ### Security Features
-- [x] Row Level Security (RLS) policies
+- [x] Row Level Security (RLS) policies - **MIGRATION CREATED (March 30, 2026)**
+  - Run `/app/database/migrations/quick_fix_enable_rls.sql` in Supabase SQL Editor
+  - Fixes 15 Security Advisor errors (14 RLS disabled + 1 sensitive column)
 - [x] Rate limiting on API endpoints
 - [x] Brute force protection on login
 - [x] Password strength validation
