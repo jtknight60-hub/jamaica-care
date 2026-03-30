@@ -1,11 +1,13 @@
 """
-Miscellaneous routes - translations, parishes, contact form, etc.
+Miscellaneous routes - translations, parishes, contact form, leaderboard, etc.
 """
 import os
 import logging
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
+from sqlalchemy.ext.asyncio import AsyncSession
 from models import JAMAICA_PARISHES
+from database import get_db
 
 router = APIRouter(tags=["Miscellaneous"])
 logger = logging.getLogger(__name__)
@@ -159,3 +161,109 @@ This message was sent from the Jamaica Care contact form.
             "success": True,
             "message": "Thank you for your message! We'll get back to you within 24-48 hours."
         }
+
+
+# ============== LEADERBOARD ==============
+
+@router.get("/api/leaderboard")
+async def get_leaderboard(
+    limit: int = 50,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get volunteer leaderboard"""
+    from models import User, VolunteerStats
+    from sqlalchemy import select, outerjoin
+    
+    # Get volunteers with their stats
+    query = select(User, VolunteerStats).outerjoin(
+        VolunteerStats, User.id == VolunteerStats.user_id
+    ).where(
+        User.role == 'volunteer',
+        User.is_active == True
+    ).order_by(
+        VolunteerStats.total_points.desc().nullslast()
+    ).limit(limit)
+    
+    result = await db.execute(query)
+    rows = result.all()
+    
+    leaderboard = []
+    for i, (user, stats) in enumerate(rows, 1):
+        leaderboard.append({
+            "rank": i,
+            "user_id": user.id,
+            "name": user.name,
+            "avatar_url": user.avatar_url,
+            "parish": user.parish,
+            "points": stats.total_points if stats else 0,
+            "level": stats.level if stats else 1,
+            "requests_completed": stats.requests_completed if stats else 0,
+            "badges": stats.badges.split(',') if stats and stats.badges else []
+        })
+    
+    return {"leaderboard": leaderboard}
+
+
+@router.get("/api/leaderboard/parish-stats")
+async def get_parish_stats(db: AsyncSession = Depends(get_db)):
+    """Get volunteer stats by parish"""
+    from models import User
+    from sqlalchemy import select, func
+    
+    query = select(
+        User.parish,
+        func.count(User.id).label('volunteer_count')
+    ).where(
+        User.role == 'volunteer',
+        User.is_active == True,
+        User.parish.isnot(None)
+    ).group_by(User.parish).order_by(func.count(User.id).desc())
+    
+    result = await db.execute(query)
+    rows = result.all()
+    
+    parish_stats = [
+        {"parish": row.parish, "volunteer_count": row.volunteer_count}
+        for row in rows
+    ]
+    
+    return {"parish_stats": parish_stats}
+
+
+@router.get("/api/volunteers")
+async def get_volunteers(
+    limit: int = 20,
+    parish: str = None,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get list of active volunteers"""
+    from models import User, BackgroundCheck
+    from sqlalchemy import select, outerjoin
+    
+    query = select(User, BackgroundCheck).outerjoin(
+        BackgroundCheck, User.id == BackgroundCheck.user_id
+    ).where(
+        User.role == 'volunteer',
+        User.is_active == True
+    )
+    
+    if parish:
+        query = query.where(User.parish == parish)
+    
+    query = query.limit(limit)
+    
+    result = await db.execute(query)
+    rows = result.all()
+    
+    volunteers = []
+    for user, bg_check in rows:
+        volunteers.append({
+            "id": user.id,
+            "name": user.name,
+            "avatar_url": user.avatar_url,
+            "parish": user.parish,
+            "is_verified": bg_check.status == 'approved' if bg_check else False,
+            "created_at": user.created_at.isoformat() if user.created_at else None
+        })
+    
+    return {"volunteers": volunteers}
