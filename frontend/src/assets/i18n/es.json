@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "about": "Acerca de",
+    "volunteer": "Voluntario",
+    "contact": "Contacto",
+    "community": "Comunidad",
+    "leaderboard": "Clasificación",
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "donate": "Donar",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
+  },
+  "home": {
+    "hero_title": "Empoderando Habilidades, Creando Posibilidades",
+    "hero_subtitle": "Conectando personas con discapacidades con el apoyo y las oportunidades que merecen en las 14 parroquias de Jamaica.",
+    "join_now": "Únete Ahora",
+    "request_help": "Solicitar Ayuda",
+    "become_volunteer": "Ser Voluntario",
+    "view_offers": "Ver Ofertas",
+    "people_helped": "Personas Ayudadas",
+    "volunteers": "Voluntarios"
+  },
+  "volunteer": {
+    "title": "Conviértete en Voluntario",
+    "subtitle": "Sin tarifas. Sin suscripciones. Solo tú haciendo la diferencia en la vida de alguien.",
+    "signup_free": "Regístrate Gratis",
+    "already_account": "¿Ya tienes una cuenta? Inicia sesión",
+    "how_it_works": "Cómo Funciona el Voluntariado",
+    "step1_title": "Regístrate Gratis",
+    "step1_desc": "Crea tu cuenta en menos de 2 minutos. Selecciona 'Voluntario' como tu rol.",
+    "step2_title": "Encuentra Solicitudes",
+    "step2_desc": "Explora solicitudes de personas en tu área que necesitan ayuda.",
+    "step3_title": "Ofrece Ayuda",
+    "step3_desc": "Haz clic en 'Ofrecer Ayuda' en cualquier solicitud que puedas asistir.",
+    "step4_title": "Gana Puntos e Insignias",
+    "step4_desc": "Completa solicitudes para ganar puntos y desbloquear insignias."
+  },
+  "common": {
+    "loading": "Cargando...",
+    "submit": "Enviar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "search": "Buscar",
+    "free": "Gratis",
+    "active_volunteers": "Voluntarios Activos",
+    "people_helped": "Personas Ayudadas",
+    "parishes_covered": "Parroquias Cubiertas"
+  },
+  "auth": {
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "confirm_password": "Confirmar Contraseña",
+    "name": "Nombre Completo",
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "forgot_password": "¿Olvidaste tu contraseña?",
+    "no_account": "¿No tienes una cuenta?",
+    "have_account": "¿Ya tienes una cuenta?"
+  },
+  "donate": {
+    "title": "Apoya Nuestra Misión",
+    "subtitle": "Tu donación nos ayuda a conectar más jamaicanos con servicios de apoyo vitales.",
+    "amount": "Monto de Donación",
+    "custom_amount": "Monto Personalizado",
+    "donate_now": "Donar Ahora",
+    "monthly_giving": "Donación Mensual",
+    "sponsor_parish": "Patrocinar una Parroquia",
+    "get_verified": "Obtener Verificación"
+  }
+}

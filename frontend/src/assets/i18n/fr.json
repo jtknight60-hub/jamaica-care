@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "about": "À propos",
+    "volunteer": "Bénévole",
+    "contact": "Contact",
+    "community": "Communauté",
+    "leaderboard": "Classement",
+    "login": "Connexion",
+    "register": "S'inscrire",
+    "donate": "Faire un don",
+    "profile": "Profil",
+    "logout": "Déconnexion"
+  },
+  "home": {
+    "hero_title": "Autonomiser les Capacités, Créer des Possibilités",
+    "hero_subtitle": "Connecter les personnes handicapées au soutien et aux opportunités qu'elles méritent dans les 14 paroisses de la Jamaïque.",
+    "join_now": "Rejoignez-nous",
+    "request_help": "Demander de l'aide",
+    "become_volunteer": "Devenir Bénévole",
+    "view_offers": "Voir les Offres",
+    "people_helped": "Personnes Aidées",
+    "volunteers": "Bénévoles"
+  },
+  "volunteer": {
+    "title": "Devenez Bénévole",
+    "subtitle": "Pas de frais. Pas d'abonnement. Juste vous faisant une différence dans la vie de quelqu'un.",
+    "signup_free": "Inscription Gratuite",
+    "already_account": "Vous avez déjà un compte? Connectez-vous",
+    "how_it_works": "Comment ça Marche",
+    "step1_title": "Inscription Gratuite",
+    "step1_desc": "Créez votre compte en moins de 2 minutes. Sélectionnez 'Bénévole' comme rôle.",
+    "step2_title": "Trouvez des Demandes",
+    "step2_desc": "Parcourez les demandes des personnes de votre région qui ont besoin d'aide.",
+    "step3_title": "Offrez votre Aide",
+    "step3_desc": "Cliquez sur 'Offrir de l'Aide' sur toute demande que vous pouvez assister.",
+    "step4_title": "Gagnez des Points",
+    "step4_desc": "Complétez des demandes pour gagner des points et débloquer des badges."
+  },
+  "common": {
+    "loading": "Chargement...",
+    "submit": "Soumettre",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "search": "Rechercher",
+    "free": "Gratuit",
+    "active_volunteers": "Bénévoles Actifs",
+    "people_helped": "Personnes Aidées",
+    "parishes_covered": "Paroisses Couvertes"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Mot de passe",
+    "confirm_password": "Confirmer le mot de passe",
+    "name": "Nom Complet",
+    "login": "Connexion",
+    "register": "S'inscrire",
+    "forgot_password": "Mot de passe oublié?",
+    "no_account": "Vous n'avez pas de compte?",
+    "have_account": "Vous avez déjà un compte?"
+  },
+  "donate": {
+    "title": "Soutenez Notre Mission",
+    "subtitle": "Votre don nous aide à connecter plus de Jamaïcains aux services de soutien vitaux.",
+    "amount": "Montant du Don",
+    "custom_amount": "Montant Personnalisé",
+    "donate_now": "Faire un Don",
+    "monthly_giving": "Don Mensuel",
+    "sponsor_parish": "Parrainer une Paroisse",
+    "get_verified": "Obtenir la Vérification"
+  }
+}

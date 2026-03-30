@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Heim",
+    "about": "Über uns",
+    "volunteer": "Freiwillig",
+    "contact": "Kontakt",
+    "community": "Gemeinschaft",
+    "leaderboard": "Rangliste",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "donate": "Spenden",
+    "profile": "Profil",
+    "logout": "Abmelden"
+  },
+  "home": {
+    "hero_title": "Fähigkeiten Stärken, Möglichkeiten Schaffen",
+    "hero_subtitle": "Menschen mit Behinderungen mit der Unterstützung und den Möglichkeiten verbinden, die sie verdienen.",
+    "join_now": "Jetzt Beitreten",
+    "request_help": "Hilfe Anfordern",
+    "become_volunteer": "Freiwilliger Werden",
+    "view_offers": "Angebote Ansehen",
+    "people_helped": "Menschen Geholfen",
+    "volunteers": "Freiwillige"
+  },
+  "volunteer": {
+    "title": "Werden Sie Freiwilliger",
+    "subtitle": "Keine Gebühren. Keine Abonnements. Nur Sie machen einen Unterschied im Leben von jemandem.",
+    "signup_free": "Kostenlos Registrieren",
+    "already_account": "Haben Sie bereits ein Konto? Anmelden",
+    "how_it_works": "So Funktioniert Freiwilligenarbeit",
+    "step1_title": "Kostenlos Registrieren",
+    "step1_desc": "Erstellen Sie Ihr Konto in weniger als 2 Minuten.",
+    "step2_title": "Hilfeanfragen Finden",
+    "step2_desc": "Durchsuchen Sie Anfragen von Menschen in Ihrer Nähe, die Hilfe benötigen.",
+    "step3_title": "Hilfe Anbieten",
+    "step3_desc": "Klicken Sie auf 'Hilfe Anbieten' bei jeder Anfrage, die Sie unterstützen können.",
+    "step4_title": "Punkte Verdienen",
+    "step4_desc": "Schließen Sie Anfragen ab, um Punkte zu verdienen und Abzeichen freizuschalten."
+  },
+  "common": {
+    "loading": "Laden...",
+    "submit": "Absenden",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "search": "Suchen",
+    "free": "Kostenlos",
+    "active_volunteers": "Aktive Freiwillige",
+    "people_helped": "Menschen Geholfen",
+    "parishes_covered": "Abgedeckte Gemeinden"
+  },
+  "auth": {
+    "email": "E-Mail",
+    "password": "Passwort",
+    "confirm_password": "Passwort Bestätigen",
+    "name": "Vollständiger Name",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "forgot_password": "Passwort Vergessen?",
+    "no_account": "Kein Konto?",
+    "have_account": "Haben Sie bereits ein Konto?"
+  },
+  "donate": {
+    "title": "Unterstützen Sie Unsere Mission",
+    "subtitle": "Ihre Spende hilft uns, mehr Menschen mit lebenswichtigen Unterstützungsdiensten zu verbinden.",
+    "amount": "Spendenbetrag",
+    "custom_amount": "Benutzerdefinierter Betrag",
+    "donate_now": "Jetzt Spenden",
+    "monthly_giving": "Monatliche Spende",
+    "sponsor_parish": "Gemeinde Sponsern",
+    "get_verified": "Verifizierung Erhalten"
+  }
+}

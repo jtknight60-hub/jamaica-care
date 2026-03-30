@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Ackee",
+    "about": "Bout Wi",
+    "volunteer": "Helpa",
+    "contact": "Link Wi",
+    "community": "Community",
+    "leaderboard": "Top Rankin",
+    "login": "Log Een",
+    "register": "Sign Up",
+    "donate": "Gi Sumting",
+    "profile": "Profile",
+    "logout": "Log Out"
+  },
+  "home": {
+    "hero_title": "Mek Everybody Strong, Mek Tings Possible",
+    "hero_subtitle": "Wi a connect people wid disability to di help and opportunity dem deserve cross all 14 parish inna Jamaica.",
+    "join_now": "Join Wi Now",
+    "request_help": "Ask Fi Help",
+    "become_volunteer": "Become A Helpa",
+    "view_offers": "See Di Offers",
+    "people_helped": "People Wi Help",
+    "volunteers": "Helpas"
+  },
+  "volunteer": {
+    "title": "Become A Helpa",
+    "subtitle": "No money. No subscription. Just yuh mekkin a difference inna somebody life.",
+    "signup_free": "Sign Up Free",
+    "already_account": "Yuh have account already? Log Een",
+    "how_it_works": "How Di Ting Work",
+    "step1_title": "Sign Up Free",
+    "step1_desc": "Mek yuh account inna 2 minute. Pick 'Helpa' as yuh role.",
+    "step2_title": "Find People Weh Need Help",
+    "step2_desc": "Look pon request from people inna yuh area weh need assistance.",
+    "step3_title": "Offer Fi Help",
+    "step3_desc": "Click 'Offer Fi Help' pon any request yuh can assist wid.",
+    "step4_title": "Earn Points & Badges",
+    "step4_desc": "Complete request fi earn points and unlock badge dem."
+  },
+  "common": {
+    "loading": "Loading...",
+    "submit": "Send It",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Change It",
+    "search": "Search",
+    "free": "Free",
+    "active_volunteers": "Active Helpas",
+    "people_helped": "People Wi Help",
+    "parishes_covered": "Parish Dem Wi Cover"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "confirm_password": "Type Password Again",
+    "name": "Yuh Full Name",
+    "login": "Log Een",
+    "register": "Sign Up",
+    "forgot_password": "Yuh Forget Di Password?",
+    "no_account": "Yuh nuh have account?",
+    "have_account": "Yuh have account already?"
+  },
+  "donate": {
+    "title": "Support Di Mission",
+    "subtitle": "Yuh donation help wi connect more Jamaican to vital support services.",
+    "amount": "How Much Yuh Waan Gi",
+    "custom_amount": "Custom Amount",
+    "donate_now": "Donate Now",
+    "monthly_giving": "Monthly Giving",
+    "sponsor_parish": "Sponsor A Parish",
+    "get_verified": "Get Verified"
+  }
+}

@@ -97,16 +97,9 @@
           </button>
         </li>
         
-        <!-- Language Toggle -->
+        <!-- Language Selector -->
         <li class="nav-item">
-          <button 
-            class="theme-toggle-btn" 
-            (click)="toggleLanguage()"
-            [title]="isJamaican() ? 'Switch to English' : 'Switch to Jamaican Patois'"
-            data-testid="language-toggle-btn"
-          >
-            <span class="lang-flag">{{ isJamaican() ? '🇬🇧' : '🇯🇲' }}</span>
-          </button>
+          <app-language-selector></app-language-selector>
         </li>
 
         <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">

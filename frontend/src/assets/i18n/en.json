@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "volunteer": "Volunteer",
+    "contact": "Contact",
+    "community": "Community",
+    "leaderboard": "Leaderboard",
+    "login": "Login",
+    "register": "Register",
+    "donate": "Donate",
+    "profile": "Profile",
+    "logout": "Logout"
+  },
+  "home": {
+    "hero_title": "Empowering Abilities, Creating Possibilities",
+    "hero_subtitle": "Connecting people with disabilities to the support and opportunities they deserve across all 14 parishes of Jamaica.",
+    "join_now": "Join Now",
+    "request_help": "Request Help",
+    "become_volunteer": "Become a Volunteer",
+    "view_offers": "View Offers",
+    "people_helped": "People Helped",
+    "volunteers": "Volunteers"
+  },
+  "volunteer": {
+    "title": "Become a Volunteer",
+    "subtitle": "No fees. No subscriptions. Just you making a difference in someone's life.",
+    "signup_free": "Sign Up Free",
+    "already_account": "Already have an account? Login",
+    "how_it_works": "How Volunteering Works",
+    "step1_title": "Sign Up Free",
+    "step1_desc": "Create your account in under 2 minutes. Select 'Volunteer' as your role.",
+    "step2_title": "Find Help Requests",
+    "step2_desc": "Browse requests from people in your area who need assistance.",
+    "step3_title": "Offer to Help",
+    "step3_desc": "Click 'Offer to Help' on any request you can assist with.",
+    "step4_title": "Earn Points & Badges",
+    "step4_desc": "Complete requests to earn points and unlock badges."
+  },
+  "common": {
+    "loading": "Loading...",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "free": "Free",
+    "active_volunteers": "Active Volunteers",
+    "people_helped": "People Helped",
+    "parishes_covered": "Parishes Covered"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "confirm_password": "Confirm Password",
+    "name": "Full Name",
+    "login": "Login",
+    "register": "Register",
+    "forgot_password": "Forgot Password?",
+    "no_account": "Don't have an account?",
+    "have_account": "Already have an account?"
+  },
+  "donate": {
+    "title": "Support Our Mission",
+    "subtitle": "Your donation helps us connect more Jamaicans to vital support services.",
+    "amount": "Donation Amount",
+    "custom_amount": "Custom Amount",
+    "donate_now": "Donate Now",
+    "monthly_giving": "Monthly Giving",
+    "sponsor_parish": "Sponsor a Parish",
+    "get_verified": "Get Verified"
+  }
+}

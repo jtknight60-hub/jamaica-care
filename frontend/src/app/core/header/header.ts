@@ -8,13 +8,14 @@ import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { TranslationService } from '../../services/translation.service';
 import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell';
+import { LanguageSelectorComponent } from '../../shared/components/language-selector/language-selector.component';
 
 @Component({
   selector: 'app-header',
   standalone: true,
   templateUrl: './header.html',
   styleUrls: ['./header.css'],
-  imports: [CommonModule, RouterModule, TitleCasePipe, FormsModule, NotificationBellComponent],
+  imports: [CommonModule, RouterModule, TitleCasePipe, FormsModule, NotificationBellComponent, LanguageSelectorComponent],
 })
 export class HeaderComponent implements OnInit {
   user: any = null;
