@@ -4,13 +4,9 @@ Chat routes - AI chatbot functionality with LLM integration
 import os
 import uuid
 import logging
-from fastapi import APIRouter, HTTPException, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List
-
-from database import get_db
-from models import ChatMessage
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 logger = logging.getLogger(__name__)
@@ -30,7 +26,7 @@ class ChatRequest(BaseModel):
 
 
 @router.post("")
-async def chat(data: ChatRequest, db: AsyncSession = Depends(get_db)):
+async def chat(data: ChatRequest):
     """Handle chat messages with AI assistant using LLM"""
     session_id = data.session_id or str(uuid.uuid4())
     
@@ -47,22 +43,6 @@ async def chat(data: ChatRequest, db: AsyncSession = Depends(get_db)):
             
             user_message = UserMessage(text=data.message)
             response = await chat_instance.send_message(user_message)
-            
-            # Store messages in database
-            chat_msg = ChatMessage(
-                session_id=session_id,
-                role='user',
-                content=data.message
-            )
-            db.add(chat_msg)
-            
-            assistant_msg = ChatMessage(
-                session_id=session_id,
-                role='assistant',
-                content=response
-            )
-            db.add(assistant_msg)
-            await db.commit()
             
             return {"reply": response, "session_id": session_id}
             
