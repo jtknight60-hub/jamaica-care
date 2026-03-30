@@ -50,9 +50,19 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ### Phase 4 Features (March 30, 2026)
 - [x] **Recurring Donations** - Monthly/quarterly/yearly giving
+  - Frontend: `/premium/recurring-donations`
+  - Backend: `POST /api/premium/recurring-donation`
 - [x] **Sponsor a Parish** - Business parish sponsorships
+  - Frontend: `/premium/sponsor-parish`
+  - 14 parishes with sponsor selection
+  - 3 tiers: Bronze ($500/3mo), Silver ($900/6mo), Gold ($1500/12mo)
 - [x] **Verified Business Badges** - Application and verification system
-- [x] **Premium Volunteer Tools** - 3-tier plans (Basic, Pro, Elite)
+  - Frontend: `/premium/business-badge`
+  - 3 badge levels: Standard ($99/yr), Gold ($249/yr), Platinum ($499/yr)
+- [x] **Premium Volunteer Tools** - 3-tier subscription plans
+  - Frontend: `/premium/volunteer-tools`
+  - Basic (Free), Pro ($9.99/mo), Elite ($19.99/mo)
+- [x] **Donate Page "More Ways to Support"** - Links to premium features
   - Pro: $9.99/mo - Priority matching, analytics, scheduling
   - Elite: $19.99/mo - Featured profile, training, certificates
 

@@ -138,3 +138,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* More Ways to Support */
+.more-ways h3 {
+  font-weight: 700;
+}
+
+.support-card {
+  display: block;
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.support-card:hover {
+  transform: translateY(-4px);
+  border-color: #ec4899;
+  box-shadow: 0 15px 40px rgba(236, 72, 153, 0.15);
+}
+
+.support-card i {
+  font-size: 32px;
+  color: #ec4899;
+  margin-bottom: 12px;
+}
+
+.support-card h5 {
+  color: #1e293b;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.support-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}

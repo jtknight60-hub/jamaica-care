@@ -272,4 +272,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/sos/sos.component').then((m) => m.SosComponent),
     canActivate: [authGuard],
   },
+  // Premium Features
+  {
+    path: 'premium/recurring-donations',
+    loadComponent: () => import('./features/premium/recurring-donations/recurring-donations.component').then((m) => m.RecurringDonationsComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'premium/sponsor-parish',
+    loadComponent: () => import('./features/premium/sponsor-parish/sponsor-parish.component').then((m) => m.SponsorParishComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'premium/business-badge',
+    loadComponent: () => import('./features/premium/business-badge/business-badge.component').then((m) => m.BusinessBadgeComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'premium/volunteer-tools',
+    loadComponent: () => import('./features/premium/volunteer-tools/volunteer-tools.component').then((m) => m.VolunteerToolsComponent),
+    canActivate: [authGuard],
+  },
 ];
