@@ -41,16 +41,17 @@ import { TranslationService, Language, LanguageInfo } from '../../../services/tr
       align-items: center;
       gap: 8px;
       padding: 8px 14px;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.2s ease;
-      color: var(--text-primary);
+      color: white;
     }
 
     .lang-toggle:hover {
-      border-color: var(--accent-primary);
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
     }
 
     .current-flag {
@@ -76,15 +77,15 @@ import { TranslationService, Language, LanguageInfo } from '../../../services/tr
       top: calc(100% + 8px);
       right: 0;
       min-width: 200px;
-      background: var(--bg-primary);
-      border: 1px solid var(--border-color);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
       opacity: 0;
       visibility: hidden;
       transform: translateY(-10px);
       transition: all 0.2s ease;
-      z-index: 1000;
+      z-index: 1050;
       overflow: hidden;
       max-height: 350px;
       overflow-y: auto;
@@ -106,12 +107,12 @@ import { TranslationService, Language, LanguageInfo } from '../../../services/tr
       border: none;
       cursor: pointer;
       transition: background 0.2s;
-      color: var(--text-primary);
+      color: #1e293b;
       text-align: left;
     }
 
     .lang-option:hover {
-      background: var(--bg-secondary);
+      background: #f1f5f9;
     }
 
     .lang-option.active {
@@ -125,6 +126,7 @@ import { TranslationService, Language, LanguageInfo } from '../../../services/tr
     .lang-option .name {
       flex: 1;
       font-size: 14px;
+      font-weight: 500;
     }
 
     .lang-option i {
@@ -142,8 +144,26 @@ import { TranslationService, Language, LanguageInfo } from '../../../services/tr
     }
 
     .lang-dropdown::-webkit-scrollbar-thumb {
-      background: var(--border-color);
+      background: #cbd5e1;
       border-radius: 3px;
+    }
+
+    /* Dark mode support */
+    :host-context([data-theme="dark"]) .lang-dropdown {
+      background: #1e293b;
+      border-color: #334155;
+    }
+
+    :host-context([data-theme="dark"]) .lang-option {
+      color: #f1f5f9;
+    }
+
+    :host-context([data-theme="dark"]) .lang-option:hover {
+      background: #334155;
+    }
+
+    :host-context([data-theme="dark"]) .lang-option.active {
+      background: rgba(16, 185, 129, 0.2);
     }
   `]
 })
