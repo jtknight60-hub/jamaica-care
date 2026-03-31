@@ -39,31 +39,6 @@
       </ul>
 
       <ul class="navbar-nav align-items-lg-center gap-lg-2">
-        <!-- Search Bar - Always visible -->
-        <li class="nav-item d-none d-lg-block">
-          <form class="d-flex" (ngSubmit)="onSearch()" autocomplete="off">
-            <input
-              class="form-control form-control-sm rounded-pill px-3 nav-search shadow-sm border-0"
-              type="search"
-              placeholder="Search..."
-              [(ngModel)]="searchTerm"
-              (input)="onSearchInput()"
-              (blur)="clearSearchResults()"
-              name="search"
-            />
-          </form>
-          <div class="search-dropdown shadow mt-2 rounded-3" *ngIf="searchResults.length > 0">
-            <button
-              class="search-item"
-              *ngFor="let result of searchResults"
-              type="button"
-              (click)="selectSearchResult(result)"
-            >
-              {{ result.label }}
-            </button>
-          </div>
-        </li>
-        
         <!-- Pricing Link -->
         <li class="nav-item">
           <a class="nav-link fw-semibold" routerLink="/pricing" data-testid="nav-pricing">
