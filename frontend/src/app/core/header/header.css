@@ -13,6 +13,11 @@
   overflow-x: visible;
 }
 
+/* Ensure Login button is always visible */
+.site-header .navbar-nav .nav-cta {
+  flex-shrink: 0;
+}
+
 .site-header .navbar-collapse {
   flex-grow: 1;
 }
