@@ -725,3 +725,178 @@ section.page-shell,
   color: #ffffff;
 }
 
+/* ============================================
+   COMPREHENSIVE DARK MODE OVERRIDES FOR ALL PAGES
+   ============================================ */
+
+/* Profile Page Dark Mode */
+[data-theme="dark"] .profile-page {
+  background: var(--brand-bg) !important;
+}
+
+[data-theme="dark"] .profile-card,
+[data-theme="dark"] .details-card,
+[data-theme="dark"] .badges-card,
+[data-theme="dark"] .settings-card,
+[data-theme="dark"] .reviews-card {
+  background: var(--brand-surface) !important;
+  border-color: var(--brand-border);
+}
+
+[data-theme="dark"] .stat-value {
+  color: var(--brand-blue) !important;
+}
+
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .detail-label,
+[data-theme="dark"] .badge-desc {
+  color: var(--brand-muted) !important;
+}
+
+[data-theme="dark"] .detail-value,
+[data-theme="dark"] .badge-name,
+[data-theme="dark"] .setting-item {
+  color: var(--brand-ink) !important;
+}
+
+[data-theme="dark"] .detail-row,
+[data-theme="dark"] .setting-item,
+[data-theme="dark"] .verification-card,
+[data-theme="dark"] .badge-item {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--brand-border) !important;
+}
+
+[data-theme="dark"] .setting-item:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="dark"] .reviews-card h4 {
+  color: var(--brand-blue) !important;
+}
+
+/* Donate Page Dark Mode */
+[data-theme="dark"] .donate-page {
+  background: var(--brand-bg) !important;
+}
+
+[data-theme="dark"] .donation-card,
+[data-theme="dark"] .donate-page .card {
+  background: var(--brand-surface) !important;
+  border-color: var(--brand-border);
+}
+
+[data-theme="dark"] .donation-card h5,
+[data-theme="dark"] .donate-page h3,
+[data-theme="dark"] .donate-page h4 {
+  color: var(--brand-ink) !important;
+}
+
+/* Pricing Page Dark Mode */
+[data-theme="dark"] .pricing-page {
+  background: var(--brand-bg) !important;
+}
+
+[data-theme="dark"] .pricing-card {
+  background: var(--brand-surface) !important;
+}
+
+/* Admin Analytics Dark Mode */
+[data-theme="dark"] .analytics-page {
+  background: var(--brand-bg) !important;
+}
+
+[data-theme="dark"] .stat-card {
+  background: var(--brand-surface) !important;
+}
+
+[data-theme="dark"] .stat-card .stat-value,
+[data-theme="dark"] .stat-card h3 {
+  color: var(--brand-ink) !important;
+}
+
+[data-theme="dark"] .stat-card .stat-label {
+  color: var(--brand-muted) !important;
+}
+
+/* All page body text */
+[data-theme="dark"] p,
+[data-theme="dark"] span,
+[data-theme="dark"] li,
+[data-theme="dark"] label,
+[data-theme="dark"] td,
+[data-theme="dark"] th {
+  color: var(--brand-ink);
+}
+
+/* Fix for specific hardcoded colors */
+[data-theme="dark"] .text-dark {
+  color: var(--brand-ink) !important;
+}
+
+[data-theme="dark"] .bg-white {
+  background-color: var(--brand-surface) !important;
+}
+
+/* Quick stats borders */
+[data-theme="dark"] .quick-stats,
+[data-theme="dark"] .avatar-section {
+  border-color: var(--brand-border) !important;
+}
+
+/* Form controls background and text in dark mode */
+[data-theme="dark"] .edit-form .form-control,
+[data-theme="dark"] .edit-form .form-select {
+  background-color: var(--brand-surface) !important;
+  border-color: var(--brand-border) !important;
+  color: var(--brand-ink) !important;
+}
+
+/* Volunteer Dashboard Dark Mode */
+[data-theme="dark"] .volunteer-dashboard {
+  background: var(--brand-bg) !important;
+}
+
+/* User Dashboard Dark Mode */
+[data-theme="dark"] .user-dashboard {
+  background: var(--brand-bg) !important;
+}
+
+/* About Page Dark Mode */
+[data-theme="dark"] .about-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Contact Page Dark Mode */
+[data-theme="dark"] .contact-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Request Details Dark Mode */
+[data-theme="dark"] .request-details-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Messages Page Dark Mode */
+[data-theme="dark"] .messages-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Leaderboard Page Dark Mode */
+[data-theme="dark"] .leaderboard-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Training Page Dark Mode */
+[data-theme="dark"] .training-page {
+  background: var(--brand-bg) !important;
+}
+
+/* Corporate Pages Dark Mode */
+[data-theme="dark"] .corporate-dashboard,
+[data-theme="dark"] .corporate-register,
+[data-theme="dark"] .corporate-join,
+[data-theme="dark"] .corporate-leaderboard,
+[data-theme="dark"] .corporate-pricing {
+  background: var(--brand-bg) !important;
+}

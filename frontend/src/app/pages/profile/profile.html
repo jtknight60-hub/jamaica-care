@@ -212,6 +212,73 @@
           </div>
         </div>
 
+        <!-- Skills Section for Volunteers -->
+        <div class="skills-card mt-4" *ngIf="profile.role === 'volunteer'" data-testid="skills-section">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="mb-0"><i class="fas fa-tools me-2"></i>My Skills</h4>
+            <button 
+              class="btn" 
+              [ngClass]="skillsEditMode ? 'btn-outline-secondary' : 'btn-primary btn-sm'"
+              (click)="toggleSkillsEditMode()"
+              data-testid="edit-skills-btn">
+              <i class="fas" [ngClass]="skillsEditMode ? 'fa-times' : 'fa-edit'"></i>
+              {{ skillsEditMode ? 'Cancel' : 'Edit Skills' }}
+            </button>
+          </div>
+          
+          <p class="text-muted mb-3" *ngIf="!skillsEditMode && mySkills.length === 0">
+            No skills selected yet. Click "Edit Skills" to add your skills and get matched with relevant help requests.
+          </p>
+
+          <!-- View Mode: Selected Skills -->
+          <div *ngIf="!skillsEditMode && mySkills.length > 0" class="selected-skills">
+            <div class="skill-chip" *ngFor="let skillId of mySkills">
+              <ng-container *ngIf="getSkillById(skillId) as skill">
+                <i class="fas" [ngClass]="skill.icon"></i>
+                <span>{{ skill.name }}</span>
+              </ng-container>
+            </div>
+          </div>
+
+          <!-- Edit Mode: All Available Skills -->
+          <div *ngIf="skillsEditMode" class="skills-editor">
+            <p class="text-muted mb-3">
+              <i class="fas fa-info-circle me-1"></i>
+              Select the skills you have to help with volunteer matching.
+            </p>
+            <div class="skills-grid">
+              <div 
+                class="skill-option" 
+                *ngFor="let skill of availableSkills"
+                [class.selected]="hasSkill(skill.id)"
+                (click)="toggleSkill(skill.id)"
+                [attr.data-testid]="'skill-option-' + skill.id">
+                <div class="skill-icon">
+                  <i class="fas" [ngClass]="skill.icon"></i>
+                </div>
+                <div class="skill-info">
+                  <div class="skill-name">{{ skill.name }}</div>
+                  <div class="skill-desc">{{ skill.description }}</div>
+                </div>
+                <div class="skill-check">
+                  <i class="fas" [ngClass]="hasSkill(skill.id) ? 'fa-check-circle' : 'fa-circle'"></i>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+              <button 
+                class="btn btn-success" 
+                (click)="saveSkills()" 
+                [disabled]="savingSkills"
+                data-testid="save-skills-btn">
+                <i class="fas" [ngClass]="savingSkills ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                {{ savingSkills ? 'Saving...' : 'Save Skills' }}
+              </button>
+              <button class="btn btn-outline-secondary" (click)="toggleSkillsEditMode()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Reviews Section -->
         <div class="reviews-card mt-4">
           <h4 class="mb-4"><i class="fas fa-star me-2"></i>Reviews</h4>

@@ -23,6 +23,25 @@ PAYMENT_PLANS = {
 
 TRANSACTION_FEE_PERCENT = 5.0  # 5% fee on completed requests
 
+# Volunteer Skills
+VOLUNTEER_SKILLS = [
+    {'id': 'medical', 'name': 'Medical/Healthcare', 'icon': 'fa-heartbeat', 'description': 'First aid, nursing, medical assistance'},
+    {'id': 'transportation', 'name': 'Transportation', 'icon': 'fa-car', 'description': 'Driving, pickup/delivery services'},
+    {'id': 'education', 'name': 'Education/Tutoring', 'icon': 'fa-graduation-cap', 'description': 'Teaching, mentoring, academic support'},
+    {'id': 'construction', 'name': 'Construction/Repairs', 'icon': 'fa-hammer', 'description': 'Building, home repairs, maintenance'},
+    {'id': 'technology', 'name': 'Technology/IT', 'icon': 'fa-laptop', 'description': 'Computer help, tech support, digital literacy'},
+    {'id': 'cooking', 'name': 'Cooking/Meal Prep', 'icon': 'fa-utensils', 'description': 'Meal preparation, nutrition assistance'},
+    {'id': 'childcare', 'name': 'Childcare', 'icon': 'fa-baby', 'description': 'Babysitting, youth mentoring'},
+    {'id': 'eldercare', 'name': 'Elder Care', 'icon': 'fa-user-friends', 'description': 'Senior assistance, companionship'},
+    {'id': 'administrative', 'name': 'Administrative', 'icon': 'fa-file-alt', 'description': 'Paperwork, form filling, office tasks'},
+    {'id': 'counseling', 'name': 'Counseling/Support', 'icon': 'fa-comments', 'description': 'Emotional support, crisis counseling'},
+    {'id': 'translation', 'name': 'Translation', 'icon': 'fa-language', 'description': 'Language interpretation, document translation'},
+    {'id': 'legal', 'name': 'Legal Assistance', 'icon': 'fa-balance-scale', 'description': 'Legal advice, advocacy support'},
+    {'id': 'shopping', 'name': 'Shopping/Errands', 'icon': 'fa-shopping-cart', 'description': 'Grocery shopping, running errands'},
+    {'id': 'gardening', 'name': 'Gardening/Landscaping', 'icon': 'fa-leaf', 'description': 'Yard work, gardening, plant care'},
+    {'id': 'cleaning', 'name': 'Cleaning/Organizing', 'icon': 'fa-broom', 'description': 'House cleaning, decluttering, organizing'},
+]
+
 # Request Categories
 REQUEST_CATEGORIES = [
     {'id': 'medical', 'name': 'Medical Assistance', 'icon': 'fa-heartbeat', 'color': '#ef4444'},
@@ -86,6 +105,8 @@ class User(Base):
     locked_until = Column(DateTime, nullable=True)
     # Language preference
     preferred_language = Column(String(10), default='en')  # en, jm (Jamaican Patois)
+    # Volunteer skills (JSON array stored as TEXT)
+    skills = Column(Text, default='[]')  # e.g., '["medical", "transportation", "education"]'
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     

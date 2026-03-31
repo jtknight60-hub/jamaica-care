@@ -320,3 +320,88 @@ async def get_volunteer_stats(user_id: str, db: AsyncSession = Depends(get_db)):
         "requests_completed": stats.requests_completed,
         "people_helped": stats.people_helped
     }
+
+
+# ============== SKILLS ==============
+
+@router.get("/skills/available")
+async def get_available_skills():
+    """Get list of all available volunteer skills"""
+    from models import VOLUNTEER_SKILLS
+    return {"skills": VOLUNTEER_SKILLS}
+
+
+@router.get("/skills/my")
+async def get_my_skills(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current volunteer's skills"""
+    import json
+    
+    skills = []
+    if current_user.skills:
+        try:
+            skills = json.loads(current_user.skills)
+        except json.JSONDecodeError:
+            skills = []
+    
+    return {
+        "user_id": current_user.id,
+        "skills": skills
+    }
+
+
+@router.put("/skills/my")
+async def update_my_skills(
+    data: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update current volunteer's skills"""
+    import json
+    from models import VOLUNTEER_SKILLS
+    
+    skills = data.get("skills", [])
+    
+    # Validate skills are from the allowed list
+    valid_skill_ids = [s['id'] for s in VOLUNTEER_SKILLS]
+    validated_skills = [s for s in skills if s in valid_skill_ids]
+    
+    # Update user skills
+    current_user.skills = json.dumps(validated_skills)
+    await db.commit()
+    
+    return {
+        "success": True,
+        "skills": validated_skills
+    }
+
+
+@router.get("/{user_id}/skills")
+async def get_volunteer_skills(user_id: str, db: AsyncSession = Depends(get_db)):
+    """Get a specific volunteer's skills (public)"""
+    import json
+    from models import VOLUNTEER_SKILLS
+    
+    # Get user
+    user_result = await db.execute(select(User).where(User.id == user_id))
+    user = user_result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    skills = []
+    if user.skills:
+        try:
+            skill_ids = json.loads(user.skills)
+            # Return full skill objects
+            skills = [s for s in VOLUNTEER_SKILLS if s['id'] in skill_ids]
+        except json.JSONDecodeError:
+            skills = []
+    
+    return {
+        "user_id": user_id,
+        "name": user.name,
+        "skills": skills
+    }

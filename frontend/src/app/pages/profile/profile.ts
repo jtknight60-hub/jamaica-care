@@ -24,6 +24,13 @@ interface UserProfile {
   longitude?: number;
 }
 
+interface Skill {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -68,6 +75,12 @@ export class ProfileComponent implements OnInit {
 
   volunteerStats: any = null;
 
+  // Skills state
+  availableSkills: Skill[] = [];
+  mySkills: string[] = [];
+  skillsEditMode = false;
+  savingSkills = false;
+
   // Image cropper state
   showCropper = false;
   selectedImageFile: File | null = null;
@@ -75,6 +88,7 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit() {
     this.loadProfile();
+    this.loadAvailableSkills();
   }
 
   loadProfile() {
@@ -113,6 +127,68 @@ export class ProfileComponent implements OnInit {
       },
       error: () => {}
     });
+    
+    // Also load volunteer's skills
+    this.loadMySkills();
+  }
+
+  loadAvailableSkills() {
+    this.http.get<any>(`${environment.apiUrl}/volunteer/skills/available`).subscribe({
+      next: (data) => {
+        this.availableSkills = data.skills || [];
+      },
+      error: () => {
+        this.availableSkills = [];
+      }
+    });
+  }
+
+  loadMySkills() {
+    this.http.get<any>(`${environment.apiUrl}/volunteer/skills/my`).subscribe({
+      next: (data) => {
+        this.mySkills = data.skills || [];
+      },
+      error: () => {
+        this.mySkills = [];
+      }
+    });
+  }
+
+  toggleSkillsEditMode() {
+    this.skillsEditMode = !this.skillsEditMode;
+  }
+
+  toggleSkill(skillId: string) {
+    const index = this.mySkills.indexOf(skillId);
+    if (index > -1) {
+      this.mySkills.splice(index, 1);
+    } else {
+      this.mySkills.push(skillId);
+    }
+  }
+
+  hasSkill(skillId: string): boolean {
+    return this.mySkills.includes(skillId);
+  }
+
+  saveSkills() {
+    this.savingSkills = true;
+    this.http.put<any>(`${environment.apiUrl}/volunteer/skills/my`, { skills: this.mySkills }).subscribe({
+      next: (data) => {
+        this.mySkills = data.skills || [];
+        this.skillsEditMode = false;
+        this.savingSkills = false;
+        this.toastr.success('Skills updated successfully!');
+      },
+      error: () => {
+        this.savingSkills = false;
+        this.toastr.error('Failed to update skills');
+      }
+    });
+  }
+
+  getSkillById(skillId: string): Skill | undefined {
+    return this.availableSkills.find(s => s.id === skillId);
   }
 
   toggleEditMode() {
