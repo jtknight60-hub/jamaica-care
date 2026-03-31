@@ -2,6 +2,9 @@
 Premium Features: Recurring Donations, Parish Sponsorship, Business Badges, Premium Tools
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent.parent / '.env')
 import httpx
 import logging
 import json

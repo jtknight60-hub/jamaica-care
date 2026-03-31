@@ -4,12 +4,17 @@ Payment routes - Stripe and PayPal integration
 import os
 import httpx
 import logging
+from pathlib import Path
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
 from typing import Optional
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv(Path(__file__).parent.parent / '.env')
 
 from database import get_db
 from models import User, Donation
@@ -18,7 +23,7 @@ from utils import get_current_user, get_optional_user
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
 logger = logging.getLogger(__name__)
 
-# PayPal credentials
+# PayPal credentials - loaded after dotenv
 PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
 PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
 # PRODUCTION PayPal API (for real transactions)

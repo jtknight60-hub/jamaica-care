@@ -2,6 +2,9 @@
 Miscellaneous routes - translations, parishes, contact form, leaderboard, etc.
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent.parent / '.env')
 import logging
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr

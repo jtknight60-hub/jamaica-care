@@ -2,6 +2,9 @@
 Chat routes - AI chatbot functionality with LLM integration
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent.parent / '.env')
 import uuid
 import logging
 from fastapi import APIRouter, HTTPException
