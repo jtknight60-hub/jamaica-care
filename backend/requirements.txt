@@ -130,3 +130,4 @@ zipp==3.23.0
 bleach==6.3.0
 pywebpush==2.3.0
 sendgrid==6.12.5
+reportlab>=4.0.0

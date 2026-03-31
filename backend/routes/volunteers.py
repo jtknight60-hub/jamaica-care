@@ -2,7 +2,8 @@
 Volunteer routes - availability, background checks, location tracking, matching
 """
 import math
-from datetime import datetime
+import logging
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import select, func
@@ -12,6 +13,8 @@ from database import get_db
 from models import User, VolunteerAvailability, BackgroundCheck, VolunteerLocation, VolunteerStats
 from schemas import AvailabilitySlot, BackgroundCheckSubmit, LocationUpdate, LocationToggle
 from utils import get_current_user, calculate_distance
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/volunteer", tags=["Volunteers"])
 
@@ -253,13 +256,30 @@ async def get_location_status(
 # ============== TRAINING ==============
 
 @router.get("/training-status")
-async def get_training_status(current_user: User = Depends(get_current_user)):
+async def get_training_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """Get volunteer's training completion status"""
-    return {
-        "modules_completed": [],
-        "total_modules": 3,
-        "is_fully_trained": False
-    }
+    # Check if user has completed training
+    if current_user.training_completed:
+        return {
+            "status": "verified",
+            "completed_at": current_user.training_completed_at.isoformat() if current_user.training_completed_at else None,
+            "certificate_sent": current_user.certificate_sent
+        }
+    elif current_user.is_verified:
+        return {
+            "status": "verified",
+            "completed_at": None,
+            "certificate_sent": False
+        }
+    else:
+        return {
+            "status": "not_started",
+            "completed_at": None,
+            "certificate_sent": False
+        }
 
 
 @router.post("/complete-training")
@@ -268,15 +288,56 @@ async def complete_training(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Mark a training module as complete"""
-    module_id = data.get("module_id")
-    if not module_id:
-        raise HTTPException(status_code=400, detail="Module ID required")
+    """Complete training and send certificate"""
+    import uuid
+    from certificate_service import generate_certificate_pdf, send_certificate_email
+    
+    score = data.get("score", 0)
+    
+    # Require 80% to pass
+    if score < 80:
+        raise HTTPException(status_code=400, detail="Score must be 80% or higher to pass")
+    
+    # Mark training as complete
+    current_user.training_completed = True
+    current_user.training_completed_at = datetime.now(timezone.utc)
+    current_user.is_verified = True
+    
+    # Generate certificate
+    certificate_id = f"JC-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
+    
+    try:
+        # Generate PDF
+        pdf_bytes = generate_certificate_pdf(
+            volunteer_name=current_user.name,
+            completion_date=datetime.now(timezone.utc),
+            certificate_id=certificate_id
+        )
+        
+        # Send email with certificate
+        email_sent = await send_certificate_email(
+            recipient_email=current_user.email,
+            recipient_name=current_user.name,
+            certificate_pdf=pdf_bytes,
+            certificate_id=certificate_id
+        )
+        
+        if email_sent:
+            current_user.certificate_sent = True
+            
+    except Exception as e:
+        logger.error(f"Certificate generation/sending failed: {str(e)}")
+        # Don't fail the whole request if certificate fails
+    
+    await db.commit()
     
     return {
         "success": True,
-        "module_id": module_id,
-        "completed_at": datetime.utcnow().isoformat()
+        "status": "verified",
+        "score": score,
+        "certificate_id": certificate_id if current_user.certificate_sent else None,
+        "certificate_sent": current_user.certificate_sent,
+        "completed_at": current_user.training_completed_at.isoformat()
     }
 
 

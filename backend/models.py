@@ -107,6 +107,18 @@ class User(Base):
     preferred_language = Column(String(10), default='en')  # en, jm (Jamaican Patois)
     # Volunteer skills (JSON array stored as TEXT)
     skills = Column(Text, default='[]')  # e.g., '["medical", "transportation", "education"]'
+    # Notification preferences
+    email_notifications = Column(Boolean, default=True)
+    push_notifications = Column(Boolean, default=True)
+    sms_notifications = Column(Boolean, default=False)
+    notify_new_requests = Column(Boolean, default=True)
+    notify_volunteer_responses = Column(Boolean, default=True)
+    notify_messages = Column(Boolean, default=True)
+    notify_weekly_summary = Column(Boolean, default=False)
+    # Training/Certificate
+    training_completed = Column(Boolean, default=False)
+    training_completed_at = Column(DateTime, nullable=True)
+    certificate_sent = Column(Boolean, default=False)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     

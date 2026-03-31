@@ -164,30 +164,53 @@ async def delete_avatar(
 
 @router.get("/notification-preferences")
 async def get_notification_preferences(current_user: User = Depends(get_current_user)):
-    """Get user's notification preferences"""
+    """Get user's notification preferences from database"""
     return {
-        "email_notifications": True,
-        "push_notifications": True,
-        "sms_notifications": False,
-        "marketing_emails": False
+        "emailEnabled": current_user.email_notifications if current_user.email_notifications is not None else True,
+        "pushEnabled": current_user.push_notifications if current_user.push_notifications is not None else True,
+        "smsEnabled": current_user.sms_notifications if current_user.sms_notifications is not None else False,
+        "newRequests": current_user.notify_new_requests if current_user.notify_new_requests is not None else True,
+        "volunteerResponses": current_user.notify_volunteer_responses if current_user.notify_volunteer_responses is not None else True,
+        "messages": current_user.notify_messages if current_user.notify_messages is not None else True,
+        "weeklySummary": current_user.notify_weekly_summary if current_user.notify_weekly_summary is not None else False
     }
 
 
 @router.put("/notification-preferences")
 async def update_notification_preferences(
-    data: NotificationPreferencesData,
+    data: dict,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Update user's notification preferences"""
-    # In a full implementation, these would be stored in the database
+    """Update user's notification preferences - saves to database"""
+    # Update user preferences
+    if 'emailEnabled' in data:
+        current_user.email_notifications = data['emailEnabled']
+    if 'pushEnabled' in data:
+        current_user.push_notifications = data['pushEnabled']
+    if 'smsEnabled' in data:
+        current_user.sms_notifications = data['smsEnabled']
+    if 'newRequests' in data:
+        current_user.notify_new_requests = data['newRequests']
+    if 'volunteerResponses' in data:
+        current_user.notify_volunteer_responses = data['volunteerResponses']
+    if 'messages' in data:
+        current_user.notify_messages = data['messages']
+    if 'weeklySummary' in data:
+        current_user.notify_weekly_summary = data['weeklySummary']
+    
+    await db.commit()
+    
     return {
         "success": True,
         "preferences": {
-            "email_notifications": data.email_notifications,
-            "push_notifications": data.push_notifications,
-            "sms_notifications": data.sms_notifications,
-            "marketing_emails": data.marketing_emails
+            "emailEnabled": current_user.email_notifications,
+            "pushEnabled": current_user.push_notifications,
+            "smsEnabled": current_user.sms_notifications,
+            "newRequests": current_user.notify_new_requests,
+            "volunteerResponses": current_user.notify_volunteer_responses,
+            "messages": current_user.notify_messages,
+            "weeklySummary": current_user.notify_weekly_summary
         }
     }
 

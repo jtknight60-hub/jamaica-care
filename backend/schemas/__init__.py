@@ -66,7 +66,10 @@ class NotificationPreferencesData(BaseModel):
     email_notifications: bool = True
     push_notifications: bool = True
     sms_notifications: bool = False
-    marketing_emails: bool = False
+    notify_new_requests: bool = True
+    notify_volunteer_responses: bool = True
+    notify_messages: bool = True
+    notify_weekly_summary: bool = False
 
 
 # ============== REQUEST SCHEMAS ==============
