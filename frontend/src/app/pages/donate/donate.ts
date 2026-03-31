@@ -56,14 +56,21 @@ export class DonateComponent {
       provider
     }).subscribe({
       next: (response: any) => {
+        console.log('Payment response:', response);
         if (provider === 'wipay' && response.url) {
           window.location.href = response.url;
         } else if (provider === 'paypal' && response.approval_url) {
           window.location.href = response.approval_url;
+        } else {
+          console.error('No redirect URL in response:', response);
+          this.toastr.error('Payment redirect URL not received. Please try again.');
+          this.loading = false;
         }
       },
       error: (err) => {
-        this.toastr.error('Failed to process donation');
+        console.error('Payment error:', err);
+        const errorMsg = err.error?.detail || err.message || 'Failed to process donation';
+        this.toastr.error(errorMsg);
         this.loading = false;
       }
     });
