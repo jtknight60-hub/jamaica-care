@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 
 @Component({
   selector: 'app-cookie-consent',
@@ -18,12 +18,23 @@ export class CookieConsentComponent implements OnInit {
     marketing: false
   };
 
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private ngZone: NgZone
+  ) {}
+
   ngOnInit(): void {
     const consent = localStorage.getItem('cookieConsent');
     if (!consent) {
-      setTimeout(() => {
-        this.showBanner = true;
-      }, 1000);
+      // Use NgZone to ensure Angular picks up the change
+      this.ngZone.runOutsideAngular(() => {
+        setTimeout(() => {
+          this.ngZone.run(() => {
+            this.showBanner = true;
+            this.cdr.detectChanges();
+          });
+        }, 1000);
+      });
     }
   }
 

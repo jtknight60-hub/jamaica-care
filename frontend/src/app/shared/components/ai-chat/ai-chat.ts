@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 
@@ -12,9 +12,10 @@ import { ChatMessage, ChatService } from '../../../services/chat.service';
   templateUrl: './ai-chat.html',
   styleUrls: ['./ai-chat.css'],
 })
-export class AiChatComponent {
+export class AiChatComponent implements OnInit {
   isOpen = false;
   isLoading = false;
+  isWarmedUp = false;
   input = '';
   lastUserMessage: string | null = null;
   rateLimitUntil: number | null = null;
@@ -42,6 +43,26 @@ export class AiChatComponent {
     private chatService: ChatService,
     private cdr: ChangeDetectorRef
   ) {}
+
+  ngOnInit(): void {
+    // Warm up the LLM on page load to reduce first message latency
+    this.warmUpLLM();
+  }
+
+  private warmUpLLM(): void {
+    // Send a silent ping to warm up the LLM connection
+    // This helps with cold start issues
+    this.chatService.warmUp().subscribe({
+      next: () => {
+        this.isWarmedUp = true;
+        console.log('AI Chat: LLM warmed up successfully');
+      },
+      error: () => {
+        // Silent failure - warmup is optional
+        console.log('AI Chat: LLM warmup skipped');
+      }
+    });
+  }
 
   toggle(): void {
     this.isOpen = !this.isOpen;

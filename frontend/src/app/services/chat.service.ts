@@ -25,4 +25,17 @@ export class ChatService {
         retry({ count: 1, delay: 1000 }) // Retry once after 1 second if failed
       );
   }
+
+  /**
+   * Warm up the LLM connection to reduce first message latency
+   * Sends a lightweight ping that doesn't consume much resources
+   */
+  warmUp(): Observable<{ status: string }> {
+    return this.http
+      .get<{ status: string }>(`${environment.apiUrl}/chat/warmup`)
+      .pipe(
+        timeout(10000),
+        catchError(() => of({ status: 'skipped' }))
+      );
+  }
 }

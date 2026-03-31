@@ -506,3 +506,38 @@ async def export_analytics(
         }
     
     return export_data
+
+
+# ============== EMAIL REPORTS ==============
+@router.post("/send-report")
+async def send_analytics_report(
+    report_type: str = Query("weekly", enum=["weekly", "monthly"]),
+    email: Optional[str] = Query(None, description="Specific email to send to (test mode)"),
+    current_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Manually trigger an analytics report email"""
+    from services.analytics_reports import send_test_report, send_weekly_report, send_monthly_report
+    
+    try:
+        if email:
+            # Test mode - send to specific email
+            result = await send_test_report(email, report_type)
+            return {
+                "success": result,
+                "message": f"Test {report_type} report sent to {email}" if result else "Failed to send report"
+            }
+        else:
+            # Send to all admins
+            if report_type == "monthly":
+                await send_monthly_report()
+            else:
+                await send_weekly_report()
+            
+            return {
+                "success": True,
+                "message": f"{report_type.title()} report sent to all admins"
+            }
+    except Exception as e:
+        logger.error(f"Failed to send report: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
