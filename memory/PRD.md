@@ -18,7 +18,41 @@ Platform connecting people with disabilities to support and volunteers across Ja
 
 ## What's Been Implemented (March 2026)
 
-### Latest Updates (March 31, 2026 - Session 4)
+### Latest Updates (March 31, 2026 - Session 5)
+- [x] **P0: Light/Dark Mode Text Visibility Bug** - FIXED
+  - Updated `/app/frontend/src/styles.css` with comprehensive dark mode overrides
+  - Updated `/app/frontend/src/app/features/home/home.css` with CSS variables
+  - Fixed `.feature-list li`, `.bg-light`, `.text-muted` overrides
+  - Added dark mode support for profile, donate, pricing, and all pages
+  - Testing agent verified: Text visible in both modes
+
+- [x] **P1: Cookie Consent Banner** - VERIFIED WORKING
+  - Appears for new visitors at bottom of page
+  - Buttons: Customize, Decline Optional, Accept All
+  - Privacy Policy link included
+  - Dismisses on Accept All
+
+- [x] **P1: Volunteer Skills Profile UI + Database** - COMPLETED
+  - Added `skills` column to Supabase users table (TEXT storing JSON array)
+  - Updated `/app/backend/models.py` with skills field and VOLUNTEER_SKILLS constant
+  - Created 15 volunteer skills: Medical, Transportation, Education, Construction, Technology, etc.
+  - API Endpoints:
+    - `GET /api/volunteer/skills/available` - Returns all 15 skills
+    - `GET /api/volunteer/skills/my` - Get current user's skills
+    - `PUT /api/volunteer/skills/my` - Update user's skills
+    - `GET /api/volunteer/{user_id}/skills` - Get any volunteer's skills (public)
+  - Frontend: Skills section in profile page (for volunteer role users)
+  - Skills editor with toggle selection UI
+
+- [x] **P1: Volunteer Leaderboard Page** - ALREADY EXISTS
+  - Route: `/leaderboard`
+  - Top 3 podium display with avatars
+  - Full leaderboard table with rank, points, level, badges
+  - Parish Rankings tab
+  - Filter by Parish dropdown
+  - APIs: `/api/leaderboard`, `/api/leaderboard/parish-stats`
+
+### Session 4 Updates (March 31, 2026)
 - [x] **P2: Volunteer Matching Algorithm Refinement** - COMPLETED
   - Multi-factor scoring: skills, location, availability, performance, response time
   - Urgency-based weight adjustments (emergency, urgent, normal)
