@@ -11,10 +11,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
 from typing import Optional
-from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv(Path(__file__).parent.parent / '.env')
+# Try to load .env file if it exists (for local development)
+try:
+    from dotenv import load_dotenv
+    env_path = Path(__file__).parent.parent / '.env'
+    if env_path.exists():
+        load_dotenv(env_path)
+except ImportError:
+    pass
 
 from database import get_db
 from models import User, Donation
@@ -23,11 +28,20 @@ from utils import get_current_user, get_optional_user
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
 logger = logging.getLogger(__name__)
 
-# PayPal credentials - loaded after dotenv
-PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID')
-PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET')
 # PRODUCTION PayPal API (for real transactions)
 PAYPAL_BASE_URL = "https://api-m.paypal.com"
+
+
+def get_paypal_credentials():
+    """Get PayPal credentials at runtime"""
+    client_id = os.environ.get('PAYPAL_CLIENT_ID')
+    secret = os.environ.get('PAYPAL_SECRET')
+    
+    if not client_id or not secret:
+        logger.error(f"PayPal credentials missing! CLIENT_ID exists: {bool(client_id)}, SECRET exists: {bool(secret)}")
+        logger.error(f"Available env vars: {[k for k in os.environ.keys() if 'PAYPAL' in k.upper()]}")
+    
+    return client_id, secret
 
 
 class PaymentInitRequest(BaseModel):
@@ -56,10 +70,11 @@ class PayPalCaptureRequest(BaseModel):
 @router.get("/config")
 async def get_payment_config():
     """Get payment configuration"""
+    client_id, _ = get_paypal_credentials()
     return {
         "providers": ["paypal", "wipay"],
         "currencies": ["USD", "JMD"],
-        "paypal_client_id": PAYPAL_CLIENT_ID or ''
+        "paypal_client_id": client_id or ''
     }
 
 
@@ -73,6 +88,9 @@ async def create_donation(
     logger.info(f"Creating donation: {data.amount} {data.currency} via {data.provider}")
     
     if data.provider == 'paypal':
+        # Get credentials at runtime
+        PAYPAL_CLIENT_ID, PAYPAL_SECRET = get_paypal_credentials()
+        
         if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
             raise HTTPException(status_code=500, detail="PayPal not configured. Please contact support.")
         
