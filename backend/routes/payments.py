@@ -78,6 +78,27 @@ async def get_payment_config():
     }
 
 
+@router.get("/debug-env")
+async def debug_env():
+    """Debug endpoint to check environment variables - REMOVE IN PRODUCTION"""
+    import os
+    client_id = os.environ.get('PAYPAL_CLIENT_ID', '')
+    secret = os.environ.get('PAYPAL_SECRET', '')
+    
+    # Get all env var names that contain PAYPAL (for debugging)
+    paypal_vars = [k for k in os.environ.keys() if 'PAYPAL' in k.upper() or 'PAY' in k.upper()]
+    
+    return {
+        "paypal_client_id_exists": bool(client_id),
+        "paypal_client_id_length": len(client_id) if client_id else 0,
+        "paypal_client_id_preview": client_id[:10] + "..." if client_id and len(client_id) > 10 else "MISSING",
+        "paypal_secret_exists": bool(secret),
+        "paypal_secret_length": len(secret) if secret else 0,
+        "paypal_related_env_vars": paypal_vars,
+        "total_env_vars": len(os.environ)
+    }
+
+
 @router.post("/donate")
 async def create_donation(
     data: DonationRequest,
