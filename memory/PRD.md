@@ -215,5 +215,5 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] Weekly Email Reports (automated) - COMPLETED
 - [x] VAPID Key Generation for Production - COMPLETED
 - [x] Push Notification Event Triggers - COMPLETED
+- [x] Frontend Push Notification Service Worker - COMPLETED
 - [ ] Physical SOS Button (IoT)
-- [ ] Frontend Push Notification Service Worker
