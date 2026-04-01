@@ -241,6 +241,7 @@ export class NotificationPreferencesComponent implements OnInit {
 
   savingPush = false;
   saveSuccess = false;
+  pushSupported = true;
 
   constructor(
     private http: HttpClient,
@@ -250,6 +251,16 @@ export class NotificationPreferencesComponent implements OnInit {
 
   ngOnInit() {
     this.loadPreferences();
+    
+    // Initialize push service
+    this.pushService.initialize();
+    
+    // Check if push is supported
+    this.pushService.supported.subscribe(supported => {
+      this.pushSupported = supported;
+    });
+    
+    // Subscribe to push status
     this.pushService.subscriptionStatus.subscribe(status => {
       this.preferences.pushEnabled = status;
     });

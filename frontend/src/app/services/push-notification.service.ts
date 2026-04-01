@@ -11,32 +11,87 @@ export interface PushSubscription {
   };
 }
 
+export interface PushStatus {
+  subscribed: boolean;
+  subscription_count: number;
+  notify_push_enabled: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class PushNotificationService {
   private swRegistration: ServiceWorkerRegistration | null = null;
   private isSubscribed = new BehaviorSubject<boolean>(false);
+  private isSupported = new BehaviorSubject<boolean>(false);
+  private permissionStatus = new BehaviorSubject<NotificationPermission>('default');
   
-  // VAPID public key - this should match the backend
-  private readonly vapidPublicKey = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+  // VAPID public key - fetched from backend on init
+  private vapidPublicKey: string | null = null;
 
   constructor(private http: HttpClient) {
-    this.initServiceWorker();
+    this.checkSupport();
   }
 
   get subscriptionStatus(): Observable<boolean> {
     return this.isSubscribed.asObservable();
   }
+  
+  get supported(): Observable<boolean> {
+    return this.isSupported.asObservable();
+  }
+  
+  get permission(): Observable<NotificationPermission> {
+    return this.permissionStatus.asObservable();
+  }
 
-  private async initServiceWorker(): Promise<void> {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      try {
-        this.swRegistration = await navigator.serviceWorker.ready;
-        await this.checkSubscription();
-      } catch (error) {
-        console.error('Service Worker registration failed:', error);
+  private checkSupport(): void {
+    const supported = 'serviceWorker' in navigator && 
+                      'PushManager' in window && 
+                      'Notification' in window;
+    this.isSupported.next(supported);
+    
+    if (supported) {
+      this.permissionStatus.next(Notification.permission);
+    }
+  }
+
+  async initialize(): Promise<void> {
+    if (!this.isSupported.value) {
+      console.warn('Push notifications not supported');
+      return;
+    }
+    
+    try {
+      // Fetch VAPID key from backend
+      await this.fetchVapidKey();
+      
+      // Register service worker
+      this.swRegistration = await navigator.serviceWorker.register('/sw-custom.js');
+      console.log('Service Worker registered for push notifications');
+      
+      // Check existing subscription
+      await this.checkSubscription();
+      
+      // Update permission status
+      this.permissionStatus.next(Notification.permission);
+    } catch (error) {
+      console.error('Push notification initialization failed:', error);
+    }
+  }
+  
+  private async fetchVapidKey(): Promise<void> {
+    try {
+      const response = await this.http.get<{ publicKey: string }>(
+        `${environment.apiUrl}/push/vapid-public-key`
+      ).toPromise();
+      
+      if (response?.publicKey) {
+        this.vapidPublicKey = response.publicKey;
+        console.log('VAPID public key loaded');
       }
+    } catch (error) {
+      console.error('Failed to fetch VAPID key:', error);
     }
   }
 
@@ -52,12 +107,24 @@ export class PushNotificationService {
       console.warn('This browser does not support notifications');
       return 'denied';
     }
-    return await Notification.requestPermission();
+    const permission = await Notification.requestPermission();
+    this.permissionStatus.next(permission);
+    return permission;
   }
 
   async subscribe(): Promise<boolean> {
-    if (!this.swRegistration) {
-      console.error('Service Worker not registered');
+    if (!this.isSupported.value) {
+      console.error('Push notifications not supported');
+      return false;
+    }
+    
+    // Ensure initialization
+    if (!this.swRegistration || !this.vapidPublicKey) {
+      await this.initialize();
+    }
+    
+    if (!this.swRegistration || !this.vapidPublicKey) {
+      console.error('Service Worker or VAPID key not available');
       return false;
     }
 
@@ -77,6 +144,7 @@ export class PushNotificationService {
       await this.sendSubscriptionToBackend(subscription);
       
       this.isSubscribed.next(true);
+      console.log('Successfully subscribed to push notifications');
       return true;
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
@@ -100,26 +168,33 @@ export class PushNotificationService {
       return false;
     }
   }
+  
+  /**
+   * Get subscription status from backend
+   */
+  getStatus(): Observable<PushStatus> {
+    return this.http.get<PushStatus>(`${environment.apiUrl}/push/status`);
+  }
+  
+  /**
+   * Send test notification
+   */
+  sendTestNotification(): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(
+      `${environment.apiUrl}/push/test`,
+      {}
+    );
+  }
 
   private async sendSubscriptionToBackend(subscription: PushSubscriptionJSON): Promise<void> {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-
     await this.http.post(`${environment.apiUrl}/push/subscribe`, {
       subscription: subscription
-    }, {
-      headers: { Authorization: `Bearer ${token}` }
     }).toPromise();
   }
 
   private async removeSubscriptionFromBackend(endpoint: string): Promise<void> {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-
     await this.http.post(`${environment.apiUrl}/push/unsubscribe`, {
       endpoint: endpoint
-    }, {
-      headers: { Authorization: `Bearer ${token}` }
     }).toPromise();
   }
 
@@ -147,5 +222,14 @@ export class PushNotificationService {
         ...options
       });
     }
+  }
+  
+  /**
+   * Check if push is fully enabled
+   */
+  get isEnabled(): boolean {
+    return this.isSupported.value && 
+           Notification.permission === 'granted' && 
+           this.isSubscribed.value;
   }
 }

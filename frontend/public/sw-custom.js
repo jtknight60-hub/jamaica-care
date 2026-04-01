@@ -1,24 +1,54 @@
 // Custom Service Worker for Jamaica Care
 // Handles push notifications and caching
 
+const NOTIFICATION_ICONS = {
+  default: '/assets/icons/icon-192x192.png',
+  sos: '/assets/icons/icon-192x192.png',
+  help: '/assets/icons/icon-192x192.png',
+  badge: '/assets/icons/icon-192x192.png'
+};
+
 // Listen for push notifications
 self.addEventListener('push', function(event) {
   if (!event.data) return;
   
-  const data = event.data.json();
+  let data;
+  try {
+    data = event.data.json();
+  } catch (e) {
+    data = { title: 'Jamaica Care', body: event.data.text() };
+  }
+  
+  // Determine icon based on notification type
+  const notificationType = data.data?.type || 'default';
+  let icon = NOTIFICATION_ICONS[notificationType] || NOTIFICATION_ICONS.default;
+  
+  // Custom styling based on notification type
+  let vibrationPattern = [100, 50, 100];
+  let requireInteraction = false;
+  
+  if (notificationType === 'sos_alert') {
+    vibrationPattern = [200, 100, 200, 100, 200]; // More urgent vibration
+    requireInteraction = true;
+  } else if (notificationType === 'offer_accepted' || notificationType === 'task_completed') {
+    requireInteraction = true;
+  }
   
   const options = {
     body: data.body || 'You have a new notification',
-    icon: data.icon || '/assets/icons/icon-192x192.png',
+    icon: data.icon || icon,
     badge: data.badge || '/assets/icons/icon-72x72.png',
-    vibrate: [100, 50, 100],
-    data: data.data || {},
-    actions: data.actions || [
-      { action: 'open', title: 'Open' },
-      { action: 'close', title: 'Dismiss' }
-    ],
-    requireInteraction: true,
-    tag: data.tag || 'default'
+    vibrate: vibrationPattern,
+    data: {
+      url: data.data?.url || '/',
+      type: notificationType,
+      ...data.data
+    },
+    actions: getActionsForType(notificationType),
+    requireInteraction: data.requireInteraction || requireInteraction,
+    tag: data.tag || notificationType,
+    renotify: true,
+    timestamp: data.timestamp ? new Date(data.timestamp).getTime() : Date.now()
   };
   
   event.waitUntil(
@@ -26,25 +56,92 @@ self.addEventListener('push', function(event) {
   );
 });
 
+// Get appropriate actions based on notification type
+function getActionsForType(type) {
+  switch (type) {
+    case 'new_request':
+      return [
+        { action: 'view', title: 'View Request' },
+        { action: 'dismiss', title: 'Dismiss' }
+      ];
+    case 'offer_accepted':
+      return [
+        { action: 'view', title: 'View Details' },
+        { action: 'message', title: 'Message' }
+      ];
+    case 'task_completed':
+      return [
+        { action: 'view', title: 'See Impact' },
+        { action: 'share', title: 'Share' }
+      ];
+    case 'milestone_achieved':
+      return [
+        { action: 'view', title: 'View Badge' },
+        { action: 'share', title: 'Share Achievement' }
+      ];
+    case 'sos_alert':
+      return [
+        { action: 'respond', title: 'Respond Now' },
+        { action: 'view', title: 'View Location' }
+      ];
+    case 'weekly_progress':
+      return [
+        { action: 'view', title: 'View Stats' },
+        { action: 'dismiss', title: 'Dismiss' }
+      ];
+    case 'new_message':
+      return [
+        { action: 'reply', title: 'Reply' },
+        { action: 'view', title: 'View' }
+      ];
+    default:
+      return [
+        { action: 'open', title: 'Open' },
+        { action: 'close', title: 'Dismiss' }
+      ];
+  }
+}
+
 // Handle notification click
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
   
   const data = event.notification.data;
-  let url = '/';
+  const action = event.action;
+  let url = data.url || '/';
   
-  // Determine URL based on notification type
-  if (data.type === 'new_request') {
-    url = '/requests';
-  } else if (data.type === 'volunteer_response') {
-    url = '/user-dashboard';
-  } else if (data.type === 'offer_update') {
-    url = '/offers';
+  // Handle specific actions
+  if (action === 'dismiss' || action === 'close') {
+    return; // Just close the notification
+  }
+  
+  // Determine URL based on notification type and action
+  switch (data.type) {
+    case 'new_request':
+      url = data.request_id ? `/requests/${data.request_id}` : '/requests';
+      break;
+    case 'offer_accepted':
+      url = data.request_id ? `/my-offers` : '/volunteer-dashboard';
+      break;
+    case 'task_completed':
+    case 'milestone_achieved':
+    case 'weekly_progress':
+      url = action === 'share' ? '/my-impact' : '/my-impact';
+      break;
+    case 'sos_alert':
+      url = data.sos_id ? `/sos/${data.sos_id}` : '/sos';
+      break;
+    case 'new_message':
+      url = data.conversation_id ? `/messages/${data.conversation_id}` : '/messages';
+      break;
+    case 'broadcast':
+      url = data.url || '/';
+      break;
   }
   
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
-      // If a window is already open, focus it
+      // If a window is already open, focus it and navigate
       for (let client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
           client.navigate(url);
