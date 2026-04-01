@@ -66,10 +66,16 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - Integrates with SendGrid for email delivery
 
 - [x] **Push Notifications Full Integration**
-  - APIs: `/api/push/vapid-public-key`, `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/status`, `/api/push/test`
+  - APIs: `/api/push/vapid-public-key`, `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/status`, `/api/push/test`, `/api/push/broadcast`
   - Database storage for push subscriptions (PushSubscription model)
   - Uses pywebpush library for Web Push notifications
-  - VAPID key support for secure push messaging
+  - Production VAPID keys generated and configured
+  - **Event Triggers Added:**
+    - New help request in area → notifies nearby volunteers
+    - Offer accepted → notifies volunteer their offer was accepted
+    - Task completed → notifies volunteer with points earned
+    - Milestone achieved → notifies volunteer of new badge
+    - Weekly progress → sent via scheduler with stats
 
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
@@ -207,5 +213,7 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [ ] SMS Notifications (Twilio)
 - [ ] Native Mobile App (React Native/Flutter)
 - [x] Weekly Email Reports (automated) - COMPLETED
+- [x] VAPID Key Generation for Production - COMPLETED
+- [x] Push Notification Event Triggers - COMPLETED
 - [ ] Physical SOS Button (IoT)
-- [ ] VAPID Key Generation for Production (currently using test keys)
+- [ ] Frontend Push Notification Service Worker
