@@ -26,6 +26,8 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [x] **Login Button Missing** - Fixed navbar overflow issue
 - [x] **PayPal Donations Failing** - Fixed environment variable loading (load_dotenv at runtime)
 - [x] **Weekly Summary Toggle Not Persisting** - Added database columns and proper save/load
+- [x] **Impact Dashboard API 404/401 Errors** - Fixed FastAPI router prefix collision (`/api/volunteer/impact` → `/api/impact`) and model field names
+- [x] **Leaderboard Table Header Invisible in Light Mode** - Fixed CSS using `:host-context()` for Angular encapsulation
 
 #### Features Completed
 - [x] **Volunteer Skills Profile UI + Database**
@@ -44,6 +46,12 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - Added 7 notification columns to users table
   - GET/PUT `/api/users/notification-preferences` now saves to database
   - Weekly summary toggle persists correctly
+
+- [x] **Volunteer Impact Dashboard**
+  - Route: `/my-impact`
+  - APIs: GET `/api/impact/stats`, GET `/api/impact/milestones`
+  - Features: User profile card, impact summary stats, This Week/Month stats, percentile ranking, 9 achievement milestones
+  - Share Impact modal with Twitter, Facebook, WhatsApp, Copy buttons
 
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
@@ -123,6 +131,11 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - POST `/api/volunteer/complete-training`
 - GET `/api/volunteers/match`
 - GET `/api/leaderboard`
+
+### Impact Dashboard (NEW)
+- GET `/api/impact/stats` - Volunteer impact statistics (auth required)
+- GET `/api/impact/milestones` - Achievement milestones (auth required)
+- GET `/api/impact/social-card` - Generate shareable social card (auth required)
 
 ### Payments
 - POST `/api/payments/donate`
