@@ -53,6 +53,24 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - Features: User profile card, impact summary stats, This Week/Month stats, percentile ranking, 9 achievement milestones
   - Share Impact modal with Twitter, Facebook, WhatsApp, Copy buttons
 
+- [x] **Share Your Badge Feature**
+  - APIs: GET `/api/impact/badge-card/{badge_id}`, GET `/api/impact/earned-badges`
+  - Frontend: Share buttons on each milestone card
+  - Modal displays badge icon, name, progress percentage, share text
+  - Social sharing to Twitter, Facebook, WhatsApp, plus copy-to-clipboard
+
+- [x] **Automated Weekly Email Reports**
+  - Scheduler routes: `/api/scheduler/status`, `/api/scheduler/trigger`, `/api/scheduler/weekly-reports/trigger`
+  - Preview endpoint: `/api/scheduler/weekly-reports/preview`
+  - Single user send: `/api/scheduler/weekly-reports/send-single`
+  - Integrates with SendGrid for email delivery
+
+- [x] **Push Notifications Full Integration**
+  - APIs: `/api/push/vapid-public-key`, `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/status`, `/api/push/test`
+  - Database storage for push subscriptions (PushSubscription model)
+  - Uses pywebpush library for Web Push notifications
+  - VAPID key support for secure push messaging
+
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
   - `parish_sponsors`
@@ -188,5 +206,6 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - [ ] WiPay Payment Integration (blocked on credentials)
 - [ ] SMS Notifications (Twilio)
 - [ ] Native Mobile App (React Native/Flutter)
-- [ ] Weekly Email Reports (automated)
+- [x] Weekly Email Reports (automated) - COMPLETED
 - [ ] Physical SOS Button (IoT)
+- [ ] VAPID Key Generation for Production (currently using test keys)
