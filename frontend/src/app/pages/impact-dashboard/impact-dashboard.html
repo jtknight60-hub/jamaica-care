@@ -121,19 +121,28 @@
             class="milestone-card"
             [class.completed]="milestone.completed"
             [attr.data-testid]="'milestone-' + milestone.id">
-            <div class="milestone-icon">
+            <div class="milestone-icon" [style.background]="milestone.color || '#64748b'">
               <i class="fas" [ngClass]="milestone.icon"></i>
             </div>
             <div class="milestone-info">
               <h4>{{ milestone.name }}</h4>
               <p>{{ milestone.description }}</p>
               <div class="progress-bar">
-                <div class="progress-fill" [style.width.%]="getProgressPercentage(milestone.current, milestone.target)"></div>
+                <div class="progress-fill" [style.width.%]="getProgressPercentage(milestone.current, milestone.target)" [style.background]="milestone.color || '#00b09b'"></div>
               </div>
               <span class="progress-text">{{ milestone.current }}/{{ milestone.target }}</span>
             </div>
-            <div class="milestone-check" *ngIf="milestone.completed">
-              <i class="fas fa-check-circle"></i>
+            <div class="milestone-actions">
+              <button 
+                class="share-badge-btn" 
+                (click)="openBadgeShareModal(milestone)"
+                [attr.data-testid]="'share-badge-' + milestone.id"
+                title="Share this badge">
+                <i class="fas fa-share-alt"></i>
+              </button>
+              <div class="milestone-check" *ngIf="milestone.completed">
+                <i class="fas fa-check-circle"></i>
+              </div>
             </div>
           </div>
         </div>
@@ -154,7 +163,7 @@
     </section>
   </div>
 
-  <!-- Share Modal -->
+  <!-- Share Impact Modal -->
   <div class="modal-overlay" *ngIf="showShareModal" (click)="closeShareModal()">
     <div class="share-modal" (click)="$event.stopPropagation()">
       <button class="close-btn" (click)="closeShareModal()">
@@ -175,6 +184,63 @@
         <button class="share-option copy" (click)="copyShareLink()">
           <i class="fas fa-copy"></i> Copy
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Badge Modal -->
+  <div class="modal-overlay" *ngIf="showBadgeModal" (click)="closeBadgeModal()">
+    <div class="badge-share-modal" (click)="$event.stopPropagation()" data-testid="badge-share-modal">
+      <button class="close-btn" (click)="closeBadgeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+      
+      <div *ngIf="loadingBadge" class="badge-loading">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading badge...</p>
+      </div>
+      
+      <div *ngIf="!loadingBadge && selectedBadge" class="badge-content">
+        <!-- Badge Card Preview -->
+        <div class="badge-card-preview" [style.borderColor]="selectedBadge.badge_color">
+          <div class="badge-icon-large" [style.background]="selectedBadge.badge_color">
+            <span class="badge-emoji">{{ selectedBadge.badge_icon }}</span>
+          </div>
+          <h3 class="badge-name">{{ selectedBadge.badge_name }}</h3>
+          <div class="badge-status" [class.earned]="selectedBadge.is_earned">
+            <span *ngIf="selectedBadge.is_earned" class="earned-label">
+              <i class="fas fa-check-circle"></i> EARNED!
+            </span>
+            <span *ngIf="!selectedBadge.is_earned" class="progress-label">
+              {{ selectedBadge.progress.percentage }}% Complete
+            </span>
+          </div>
+          <div class="badge-progress-visual" *ngIf="!selectedBadge.is_earned">
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="selectedBadge.progress.percentage" [style.background]="selectedBadge.badge_color"></div>
+            </div>
+            <span class="progress-numbers">{{ selectedBadge.progress.current }}/{{ selectedBadge.progress.target }}</span>
+          </div>
+        </div>
+        
+        <!-- Share Text Preview -->
+        <p class="share-preview">{{ selectedBadge.share_text }}</p>
+        
+        <!-- Share Buttons -->
+        <div class="share-buttons">
+          <button class="share-option twitter" (click)="shareBadgeOnTwitter()">
+            <i class="fab fa-twitter"></i> Twitter
+          </button>
+          <button class="share-option facebook" (click)="shareBadgeOnFacebook()">
+            <i class="fab fa-facebook-f"></i> Facebook
+          </button>
+          <button class="share-option whatsapp" (click)="shareBadgeOnWhatsApp()">
+            <i class="fab fa-whatsapp"></i> WhatsApp
+          </button>
+          <button class="share-option copy" (click)="copyBadgeShareLink()">
+            <i class="fas fa-copy"></i> Copy
+          </button>
+        </div>
       </div>
     </div>
   </div>

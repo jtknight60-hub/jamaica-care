@@ -44,6 +44,7 @@ from routes.admin_premium import router as admin_premium_router
 from routes.advanced_analytics import router as advanced_analytics_router
 from routes.volunteer_matching import router as volunteer_matching_router
 from routes.impact_dashboard import router as impact_dashboard_router
+from routes.scheduler import router as scheduler_router
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -126,6 +127,7 @@ app.include_router(corporate_router)
 app.include_router(admin_premium_router)
 app.include_router(advanced_analytics_router)
 app.include_router(volunteer_matching_router)
+app.include_router(scheduler_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============

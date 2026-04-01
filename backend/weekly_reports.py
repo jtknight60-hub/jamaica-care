@@ -4,7 +4,7 @@ Sends weekly summary emails to volunteers
 """
 import os
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # Load dotenv
@@ -20,8 +20,8 @@ import httpx
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import async_session_maker
-from models import User, HelpRequest, VolunteerStats
+from database import AsyncSessionLocal
+from models import User, Offer, VolunteerStats
 
 logger = logging.getLogger(__name__)
 
@@ -31,15 +31,15 @@ SENDGRID_SENDER_EMAIL = os.environ.get('SENDGRID_SENDER_EMAIL', 'noreply@jamaica
 
 async def get_volunteer_weekly_stats(user_id: str, db: AsyncSession) -> dict:
     """Get weekly statistics for a volunteer"""
-    now = datetime.now(timezone.utc)
+    now = datetime.utcnow()
     week_ago = now - timedelta(days=7)
     
-    # Get completed requests this week
+    # Get completed offers this week (volunteer's completed tasks)
     completed_result = await db.execute(
-        select(func.count(HelpRequest.id)).where(
-            HelpRequest.assigned_volunteer_id == user_id,
-            HelpRequest.status == 'completed',
-            HelpRequest.updated_at >= week_ago
+        select(func.count(Offer.id)).where(
+            Offer.user_id == user_id,
+            Offer.status == 'completed',
+            Offer.updated_at >= week_ago
         )
     )
     completed_this_week = completed_result.scalar() or 0
@@ -53,15 +53,15 @@ async def get_volunteer_weekly_stats(user_id: str, db: AsyncSession) -> dict:
     # Get rank
     rank_result = await db.execute(
         select(func.count(VolunteerStats.id)).where(
-            VolunteerStats.points > (stats.points if stats else 0)
+            VolunteerStats.total_points > (stats.total_points if stats else 0)
         )
     )
     rank = (rank_result.scalar() or 0) + 1
     
     return {
         "completed_this_week": completed_this_week,
-        "total_people_helped": stats.people_helped if stats else 0,
-        "total_points": stats.points if stats else 0,
+        "total_people_helped": stats.requests_completed if stats else 0,
+        "total_points": stats.total_points if stats else 0,
         "level": stats.level if stats else 1,
         "rank": rank,
         "hours_this_week": completed_this_week * 2  # Estimate 2 hours per task
@@ -130,7 +130,7 @@ def generate_weekly_email_html(user_name: str, stats: dict, week_start: str, wee
                     </p>
                 </div>
                 
-                {'<div class="highlight-box" style="background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(249,115,22,0.1)); border-color: rgba(245,158,11,0.3);"><h3 style="color: #f59e0b;">🌟 Great Job!</h3><p style="margin: 0;">You completed ' + str(stats['completed_this_week']) + ' tasks this week! Keep up the amazing work.</p></div>' if stats['completed_this_week'] > 0 else '<div class="highlight-box"><h3>💪 Ready for More?</h3><p style="margin: 0;">Check out available help requests in your area and make someone\'s day!</p></div>'}
+                {'<div class="highlight-box" style="background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(249,115,22,0.1)); border-color: rgba(245,158,11,0.3);"><h3 style="color: #f59e0b;">🌟 Great Job!</h3><p style="margin: 0;">You completed ' + str(stats['completed_this_week']) + ' tasks this week! Keep up the amazing work.</p></div>' if stats['completed_this_week'] > 0 else '<div class="highlight-box"><h3>💪 Ready for More?</h3><p style="margin: 0;">Check out available help requests in your area and make someones day!</p></div>'}
                 
                 <center>
                     <a href="https://jamaica-care.com/volunteer-dashboard" class="cta-button">
@@ -207,7 +207,7 @@ async def send_weekly_reports():
     """Send weekly reports to all volunteers who have opted in"""
     logger.info("Starting weekly email reports job...")
     
-    async with async_session_maker() as db:
+    async with AsyncSessionLocal() as db:
         # Get volunteers who opted in for weekly summary
         result = await db.execute(
             select(User).where(

@@ -6,17 +6,22 @@ import json
 import logging
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
 from typing import Optional, List
 
 from database import get_db
-from models import User, Request as HelpRequest, Notification
+from models import User, Request as HelpRequest, Notification, PushSubscription
 from utils import get_current_user
 
 router = APIRouter(prefix="/api", tags=["Push & SOS"])
 logger = logging.getLogger(__name__)
+
+# VAPID keys for Web Push (generate once and store securely)
+VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', 'BLBx-hf2WNgdlWYmUAzxJCJ4WjCJ6kx-kXJY8xUGI_kWkGmqCv5HbCJJxpnWqYpPz5mUjdXJb7WxrNI0k1Ny7mI')
+VAPID_CLAIMS = {"sub": "mailto:admin@jamaica-care.com"}
 
 
 # ============== PUSH NOTIFICATION MODELS ==============
@@ -39,9 +44,74 @@ class PushUnsubscribeRequest(BaseModel):
     endpoint: str
 
 
-# Store subscriptions in memory (in production, use database)
-# Format: {user_id: [subscription_data]}
-push_subscriptions: dict = {}
+async def send_push_notification(user_id: str, title: str, body: str, data: dict = None, db: AsyncSession = None):
+    """Send push notification to a user's subscribed devices"""
+    if not VAPID_PRIVATE_KEY:
+        logger.warning("VAPID_PRIVATE_KEY not configured, skipping push notification")
+        return False
+    
+    try:
+        from pywebpush import webpush, WebPushException
+        
+        # Get user's push subscriptions from database
+        result = await db.execute(
+            select(PushSubscription).where(
+                PushSubscription.user_id == user_id,
+                PushSubscription.is_active == True
+            )
+        )
+        subscriptions = result.scalars().all()
+        
+        if not subscriptions:
+            logger.info(f"No push subscriptions found for user {user_id}")
+            return False
+        
+        payload = json.dumps({
+            "title": title,
+            "body": body,
+            "icon": "/assets/jamaica-heart.svg",
+            "badge": "/assets/badge-72.png",
+            "data": data or {},
+            "timestamp": datetime.utcnow().isoformat()
+        })
+        
+        sent_count = 0
+        for sub in subscriptions:
+            try:
+                subscription_info = {
+                    "endpoint": sub.endpoint,
+                    "keys": {
+                        "p256dh": sub.p256dh_key,
+                        "auth": sub.auth_key
+                    }
+                }
+                
+                webpush(
+                    subscription_info=subscription_info,
+                    data=payload,
+                    vapid_private_key=VAPID_PRIVATE_KEY,
+                    vapid_claims=VAPID_CLAIMS
+                )
+                sent_count += 1
+            except WebPushException as e:
+                logger.error(f"Push notification failed for subscription {sub.id}: {e}")
+                # If subscription is invalid, mark as inactive
+                if e.response and e.response.status_code in [404, 410]:
+                    sub.is_active = False
+                    await db.commit()
+        
+        logger.info(f"Sent {sent_count} push notifications to user {user_id}")
+        return sent_count > 0
+        
+    except Exception as e:
+        logger.error(f"Failed to send push notification: {str(e)}")
+        return False
+
+
+@router.get("/push/vapid-public-key")
+async def get_vapid_public_key():
+    """Get the VAPID public key for push subscription"""
+    return {"publicKey": VAPID_PUBLIC_KEY}
 
 
 @router.post("/push/subscribe")
@@ -50,19 +120,46 @@ async def subscribe_push(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Subscribe to push notifications"""
-    user_id = current_user.id
+    """Subscribe to push notifications - stores subscription in database"""
     subscription = data.subscription
+    endpoint = subscription.get('endpoint')
+    keys = subscription.get('keys', {})
     
-    if user_id not in push_subscriptions:
-        push_subscriptions[user_id] = []
+    if not endpoint or not keys.get('p256dh') or not keys.get('auth'):
+        raise HTTPException(status_code=400, detail="Invalid subscription data")
     
-    # Check if already subscribed
-    existing = [s for s in push_subscriptions[user_id] if s.get('endpoint') == subscription.get('endpoint')]
-    if not existing:
-        push_subscriptions[user_id].append(subscription)
+    # Check if already subscribed with this endpoint
+    existing = await db.execute(
+        select(PushSubscription).where(
+            PushSubscription.user_id == current_user.id,
+            PushSubscription.endpoint == endpoint
+        )
+    )
+    existing_sub = existing.scalar_one_or_none()
     
-    logger.info(f"User {user_id} subscribed to push notifications")
+    if existing_sub:
+        # Update existing subscription
+        existing_sub.p256dh_key = keys['p256dh']
+        existing_sub.auth_key = keys['auth']
+        existing_sub.is_active = True
+        existing_sub.updated_at = datetime.utcnow()
+    else:
+        # Create new subscription
+        new_sub = PushSubscription(
+            user_id=current_user.id,
+            endpoint=endpoint,
+            p256dh_key=keys['p256dh'],
+            auth_key=keys['auth'],
+            is_active=True
+        )
+        db.add(new_sub)
+    
+    # Update user's push notification preference
+    current_user.notify_push = True
+    
+    await db.commit()
+    
+    logger.info(f"User {current_user.id} subscribed to push notifications")
     
     return {"success": True, "message": "Subscribed to push notifications"}
 
@@ -70,29 +167,64 @@ async def subscribe_push(
 @router.post("/push/unsubscribe")
 async def unsubscribe_push(
     data: PushUnsubscribeRequest,
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
 ):
     """Unsubscribe from push notifications"""
-    user_id = current_user.id
+    # Mark subscription as inactive (don't delete for audit)
+    result = await db.execute(
+        select(PushSubscription).where(
+            PushSubscription.user_id == current_user.id,
+            PushSubscription.endpoint == data.endpoint
+        )
+    )
+    sub = result.scalar_one_or_none()
     
-    if user_id in push_subscriptions:
-        push_subscriptions[user_id] = [
-            s for s in push_subscriptions[user_id] 
-            if s.get('endpoint') != data.endpoint
-        ]
+    if sub:
+        sub.is_active = False
+        await db.commit()
     
     return {"success": True, "message": "Unsubscribed from push notifications"}
 
 
 @router.get("/push/status")
-async def push_status(current_user: User = Depends(get_current_user)):
+async def push_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """Check push notification subscription status"""
-    user_id = current_user.id
-    subscribed = user_id in push_subscriptions and len(push_subscriptions[user_id]) > 0
+    result = await db.execute(
+        select(PushSubscription).where(
+            PushSubscription.user_id == current_user.id,
+            PushSubscription.is_active == True
+        )
+    )
+    subscriptions = result.scalars().all()
     
     return {
-        "subscribed": subscribed,
-        "subscription_count": len(push_subscriptions.get(user_id, []))
+        "subscribed": len(subscriptions) > 0,
+        "subscription_count": len(subscriptions),
+        "notify_push_enabled": current_user.notify_push if hasattr(current_user, 'notify_push') else False
+    }
+
+
+@router.post("/push/test")
+async def test_push_notification(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Send a test push notification to the current user"""
+    success = await send_push_notification(
+        user_id=current_user.id,
+        title="Test Notification",
+        body="This is a test push notification from Jamaica Care!",
+        data={"type": "test", "url": "/notifications"},
+        db=db
+    )
+    
+    return {
+        "success": success,
+        "message": "Test notification sent" if success else "Failed to send test notification"
     }
 
 

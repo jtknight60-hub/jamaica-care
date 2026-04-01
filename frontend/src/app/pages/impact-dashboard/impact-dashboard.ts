@@ -42,6 +42,26 @@ interface Milestone {
   current: number;
   completed: boolean;
   icon: string;
+  color?: string;
+}
+
+interface BadgeCard {
+  badge_id: string;
+  badge_name: string;
+  badge_icon: string;
+  badge_color: string;
+  is_earned: boolean;
+  progress: {
+    current: number;
+    target: number;
+    percentage: number;
+  };
+  share_text: string;
+  share_urls: {
+    twitter: string;
+    facebook: string;
+    whatsapp: string;
+  };
 }
 
 @Component({
@@ -62,6 +82,11 @@ export class ImpactDashboardComponent implements OnInit {
   milestonesCompleted = 0;
   shareText = '';
   showShareModal = false;
+  
+  // Badge sharing
+  showBadgeModal = false;
+  selectedBadge: BadgeCard | null = null;
+  loadingBadge = false;
 
   ngOnInit() {
     this.loadStats();
@@ -107,6 +132,56 @@ export class ImpactDashboardComponent implements OnInit {
 
   closeShareModal() {
     this.showShareModal = false;
+  }
+
+  // Badge sharing methods
+  openBadgeShareModal(milestone: Milestone) {
+    this.loadingBadge = true;
+    this.showBadgeModal = true;
+    
+    this.http.get<BadgeCard>(`${environment.apiUrl}/impact/badge-card/${milestone.id}`).subscribe({
+      next: (data) => {
+        this.selectedBadge = data;
+        this.loadingBadge = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.toastr.error('Failed to load badge card');
+        this.loadingBadge = false;
+        this.showBadgeModal = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  closeBadgeModal() {
+    this.showBadgeModal = false;
+    this.selectedBadge = null;
+  }
+
+  shareBadgeOnTwitter() {
+    if (this.selectedBadge) {
+      window.open(this.selectedBadge.share_urls.twitter, '_blank');
+    }
+  }
+
+  shareBadgeOnFacebook() {
+    if (this.selectedBadge) {
+      window.open(this.selectedBadge.share_urls.facebook, '_blank');
+    }
+  }
+
+  shareBadgeOnWhatsApp() {
+    if (this.selectedBadge) {
+      window.open(this.selectedBadge.share_urls.whatsapp, '_blank');
+    }
+  }
+
+  copyBadgeShareLink() {
+    if (this.selectedBadge) {
+      navigator.clipboard.writeText(this.selectedBadge.share_text + ' https://jamaica-care.com');
+      this.toastr.success('Copied to clipboard!');
+    }
   }
 
   shareOnTwitter() {

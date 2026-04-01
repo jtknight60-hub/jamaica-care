@@ -488,6 +488,170 @@
   color: #64748b;
 }
 
+/* Share Badge Button on Milestone Cards */
+.milestone-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-badge-btn {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #94a3b8;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-badge-btn:hover {
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  color: white;
+  border-color: transparent;
+  transform: scale(1.1);
+}
+
+/* Badge Share Modal */
+.badge-share-modal {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-radius: 20px;
+  padding: 30px;
+  max-width: 420px;
+  width: 90%;
+  position: relative;
+  border: 1px solid rgba(255,255,255,0.1);
+  animation: modalSlide 0.3s ease;
+}
+
+.badge-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 40px;
+  color: #94a3b8;
+}
+
+.badge-loading i {
+  font-size: 36px;
+  color: #00b09b;
+}
+
+.badge-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.badge-card-preview {
+  background: rgba(0,0,0,0.3);
+  border-radius: 16px;
+  padding: 30px;
+  text-align: center;
+  border: 2px solid;
+}
+
+.badge-icon-large {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.badge-emoji {
+  font-size: 48px;
+}
+
+.badge-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 10px;
+}
+
+.badge-status {
+  margin: 15px 0;
+}
+
+.badge-status .earned-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  border-radius: 20px;
+  font-weight: 700;
+  color: white;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.badge-status .progress-label {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.badge-progress-visual {
+  margin-top: 15px;
+}
+
+.badge-progress-visual .progress-bar {
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.badge-progress-visual .progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.badge-progress-visual .progress-numbers {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Light Mode Badge Modal */
+:host-context([data-theme="light"]) .badge-share-modal,
+:host-context(.light-theme) .badge-share-modal {
+  background: white;
+  border-color: #e2e8f0;
+}
+
+:host-context([data-theme="light"]) .badge-card-preview,
+:host-context(.light-theme) .badge-card-preview {
+  background: #f8fafc;
+}
+
+:host-context([data-theme="light"]) .badge-name,
+:host-context(.light-theme) .badge-name {
+  color: #1e293b;
+}
+
+:host-context([data-theme="light"]) .share-badge-btn,
+:host-context(.light-theme) .share-badge-btn {
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.1);
+  color: #64748b;
+}
+
 /* Responsive */
 @media (max-width: 992px) {
   .stats-grid {

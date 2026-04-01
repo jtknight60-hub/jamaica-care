@@ -278,15 +278,15 @@ async def get_milestones(
     points = stats.total_points if stats else 0
     
     milestones = [
-        {"id": "first_help", "name": "First Helper", "description": "Help your first person", "target": 1, "current": people_helped, "completed": people_helped >= 1, "icon": "fa-hand-holding-heart"},
-        {"id": "helper_5", "name": "Community Friend", "description": "Help 5 people", "target": 5, "current": people_helped, "completed": people_helped >= 5, "icon": "fa-users"},
-        {"id": "helper_10", "name": "Dedicated Volunteer", "description": "Help 10 people", "target": 10, "current": people_helped, "completed": people_helped >= 10, "icon": "fa-star"},
-        {"id": "helper_25", "name": "Community Champion", "description": "Help 25 people", "target": 25, "current": people_helped, "completed": people_helped >= 25, "icon": "fa-trophy"},
-        {"id": "helper_50", "name": "Impact Leader", "description": "Help 50 people", "target": 50, "current": people_helped, "completed": people_helped >= 50, "icon": "fa-crown"},
-        {"id": "helper_100", "name": "Jamaica Care Hero", "description": "Help 100 people", "target": 100, "current": people_helped, "completed": people_helped >= 100, "icon": "fa-medal"},
-        {"id": "points_100", "name": "Rising Star", "description": "Earn 100 points", "target": 100, "current": points, "completed": points >= 100, "icon": "fa-bolt"},
-        {"id": "points_500", "name": "Super Volunteer", "description": "Earn 500 points", "target": 500, "current": points, "completed": points >= 500, "icon": "fa-fire"},
-        {"id": "points_1000", "name": "Legend", "description": "Earn 1000 points", "target": 1000, "current": points, "completed": points >= 1000, "icon": "fa-gem"},
+        {"id": "first_help", "name": "First Helper", "description": "Help your first person", "target": 1, "current": people_helped, "completed": people_helped >= 1, "icon": "fa-hand-holding-heart", "color": "#10b981"},
+        {"id": "helper_5", "name": "Community Friend", "description": "Help 5 people", "target": 5, "current": people_helped, "completed": people_helped >= 5, "icon": "fa-users", "color": "#3b82f6"},
+        {"id": "helper_10", "name": "Dedicated Volunteer", "description": "Help 10 people", "target": 10, "current": people_helped, "completed": people_helped >= 10, "icon": "fa-star", "color": "#f59e0b"},
+        {"id": "helper_25", "name": "Community Champion", "description": "Help 25 people", "target": 25, "current": people_helped, "completed": people_helped >= 25, "icon": "fa-trophy", "color": "#8b5cf6"},
+        {"id": "helper_50", "name": "Impact Leader", "description": "Help 50 people", "target": 50, "current": people_helped, "completed": people_helped >= 50, "icon": "fa-crown", "color": "#ec4899"},
+        {"id": "helper_100", "name": "Jamaica Care Hero", "description": "Help 100 people", "target": 100, "current": people_helped, "completed": people_helped >= 100, "icon": "fa-medal", "color": "#ffd700"},
+        {"id": "points_100", "name": "Rising Star", "description": "Earn 100 points", "target": 100, "current": points, "completed": points >= 100, "icon": "fa-bolt", "color": "#06b6d4"},
+        {"id": "points_500", "name": "Super Volunteer", "description": "Earn 500 points", "target": 500, "current": points, "completed": points >= 500, "icon": "fa-fire", "color": "#ef4444"},
+        {"id": "points_1000", "name": "Legend", "description": "Earn 1000 points", "target": 1000, "current": points, "completed": points >= 1000, "icon": "fa-gem", "color": "#a855f7"},
     ]
     
     completed_count = sum(1 for m in milestones if m["completed"])
@@ -296,4 +296,178 @@ async def get_milestones(
         "completed_count": completed_count,
         "total_count": len(milestones),
         "completion_percentage": round((completed_count / len(milestones)) * 100, 1)
+    }
+
+
+@router.get("/badge-card/{badge_id}")
+async def generate_badge_card(
+    badge_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Generate a shareable social card for a specific badge/milestone achievement"""
+    from reportlab.lib.colors import HexColor
+    from reportlab.pdfgen import canvas
+    
+    # Get volunteer stats
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    people_helped = stats.requests_completed if stats else 0
+    points = stats.total_points if stats else 0
+    
+    # Define all badges with their requirements
+    badges = {
+        "first_help": {"name": "First Helper", "description": "Help your first person", "target": 1, "current": people_helped, "color": "#10b981", "icon": "🤝"},
+        "helper_5": {"name": "Community Friend", "description": "Help 5 people", "target": 5, "current": people_helped, "color": "#3b82f6", "icon": "👥"},
+        "helper_10": {"name": "Dedicated Volunteer", "description": "Help 10 people", "target": 10, "current": people_helped, "color": "#f59e0b", "icon": "⭐"},
+        "helper_25": {"name": "Community Champion", "description": "Help 25 people", "target": 25, "current": people_helped, "color": "#8b5cf6", "icon": "🏆"},
+        "helper_50": {"name": "Impact Leader", "description": "Help 50 people", "target": 50, "current": people_helped, "color": "#ec4899", "icon": "👑"},
+        "helper_100": {"name": "Jamaica Care Hero", "description": "Help 100 people", "target": 100, "current": people_helped, "color": "#ffd700", "icon": "🥇"},
+        "points_100": {"name": "Rising Star", "description": "Earn 100 points", "target": 100, "current": points, "color": "#06b6d4", "icon": "⚡"},
+        "points_500": {"name": "Super Volunteer", "description": "Earn 500 points", "target": 500, "current": points, "color": "#ef4444", "icon": "🔥"},
+        "points_1000": {"name": "Legend", "description": "Earn 1000 points", "target": 1000, "current": points, "color": "#a855f7", "icon": "💎"},
+    }
+    
+    if badge_id not in badges:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Badge not found")
+    
+    badge = badges[badge_id]
+    is_earned = badge["current"] >= badge["target"]
+    
+    # Create badge card using reportlab
+    buffer = io.BytesIO()
+    
+    # Card size (1200x630 standard OG size, scaled down)
+    width, height = 600, 315
+    c = canvas.Canvas(buffer, pagesize=(width, height))
+    
+    # Background
+    c.setFillColor(HexColor('#0f172a'))
+    c.rect(0, 0, width, height, fill=True, stroke=False)
+    
+    # Badge color accent bar
+    c.setFillColor(HexColor(badge["color"]))
+    c.rect(0, height - 10, width, 10, fill=True, stroke=False)
+    
+    # Badge circle with glow effect
+    center_x = width // 2
+    badge_y = height - 120
+    
+    # Outer glow
+    if is_earned:
+        c.setFillColor(HexColor(badge["color"]))
+        c.setFillAlpha(0.3)
+        c.circle(center_x, badge_y, 70, fill=True, stroke=False)
+        c.setFillAlpha(1.0)
+    
+    # Badge circle
+    c.setFillColor(HexColor(badge["color"] if is_earned else "#374151"))
+    c.circle(center_x, badge_y, 55, fill=True, stroke=False)
+    
+    # Badge icon (emoji)
+    c.setFillColor(HexColor('#ffffff'))
+    c.setFont("Helvetica-Bold", 36)
+    c.drawCentredString(center_x, badge_y - 15, badge["icon"])
+    
+    # Badge name
+    c.setFillColor(HexColor('#ffffff'))
+    c.setFont("Helvetica-Bold", 24)
+    c.drawCentredString(center_x, badge_y - 80, badge["name"])
+    
+    # Status text
+    status_text = "EARNED!" if is_earned else f"{badge['current']}/{badge['target']} to unlock"
+    c.setFillColor(HexColor(badge["color"] if is_earned else "#94a3b8"))
+    c.setFont("Helvetica-Bold" if is_earned else "Helvetica", 14)
+    c.drawCentredString(center_x, badge_y - 105, status_text)
+    
+    # User name
+    c.setFillColor(HexColor('#94a3b8'))
+    c.setFont("Helvetica", 14)
+    c.drawCentredString(center_x, 60, f"Achieved by {current_user.name}")
+    
+    # Jamaica Care branding
+    c.setFillColor(HexColor('#64748b'))
+    c.setFont("Helvetica", 12)
+    c.drawCentredString(center_x, 30, "🇯🇲 Jamaica Care Volunteer")
+    
+    c.save()
+    buffer.seek(0)
+    pdf_bytes = buffer.getvalue()
+    
+    # Generate share text
+    if is_earned:
+        share_text = f"I just earned the {badge['name']} badge on Jamaica Care! 🎉 {badge['icon']} {badge['description']}. Join me in making a difference! #JamaicaCare #Volunteer"
+    else:
+        progress_pct = round((badge['current'] / badge['target']) * 100, 1)
+        share_text = f"I'm {progress_pct}% of the way to earning the {badge['name']} badge on Jamaica Care! {badge['icon']} #JamaicaCare #Volunteer"
+    
+    return {
+        "badge_id": badge_id,
+        "badge_name": badge["name"],
+        "badge_description": badge["description"],
+        "badge_icon": badge["icon"],
+        "badge_color": badge["color"],
+        "is_earned": is_earned,
+        "progress": {
+            "current": badge["current"],
+            "target": badge["target"],
+            "percentage": min(round((badge["current"] / badge["target"]) * 100, 1), 100)
+        },
+        "card_data": base64.b64encode(pdf_bytes).decode('utf-8'),
+        "format": "pdf",
+        "share_text": share_text,
+        "share_urls": {
+            "twitter": f"https://twitter.com/intent/tweet?text={share_text.replace(' ', '%20')}&url=https://jamaica-care.com",
+            "facebook": "https://www.facebook.com/sharer/sharer.php?u=https://jamaica-care.com",
+            "whatsapp": f"https://wa.me/?text={share_text.replace(' ', '%20')}%20https://jamaica-care.com"
+        }
+    }
+
+
+@router.get("/earned-badges")
+async def get_earned_badges(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get list of all badges the volunteer has earned"""
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    people_helped = stats.requests_completed if stats else 0
+    points = stats.total_points if stats else 0
+    
+    all_badges = [
+        {"id": "first_help", "name": "First Helper", "icon": "🤝", "color": "#10b981", "requirement": 1, "type": "people", "earned": people_helped >= 1},
+        {"id": "helper_5", "name": "Community Friend", "icon": "👥", "color": "#3b82f6", "requirement": 5, "type": "people", "earned": people_helped >= 5},
+        {"id": "helper_10", "name": "Dedicated Volunteer", "icon": "⭐", "color": "#f59e0b", "requirement": 10, "type": "people", "earned": people_helped >= 10},
+        {"id": "helper_25", "name": "Community Champion", "icon": "🏆", "color": "#8b5cf6", "requirement": 25, "type": "people", "earned": people_helped >= 25},
+        {"id": "helper_50", "name": "Impact Leader", "icon": "👑", "color": "#ec4899", "requirement": 50, "type": "people", "earned": people_helped >= 50},
+        {"id": "helper_100", "name": "Jamaica Care Hero", "icon": "🥇", "color": "#ffd700", "requirement": 100, "type": "people", "earned": people_helped >= 100},
+        {"id": "points_100", "name": "Rising Star", "icon": "⚡", "color": "#06b6d4", "requirement": 100, "type": "points", "earned": points >= 100},
+        {"id": "points_500", "name": "Super Volunteer", "icon": "🔥", "color": "#ef4444", "requirement": 500, "type": "points", "earned": points >= 500},
+        {"id": "points_1000", "name": "Legend", "icon": "💎", "color": "#a855f7", "requirement": 1000, "type": "points", "earned": points >= 1000},
+    ]
+    
+    earned_badges = [b for b in all_badges if b["earned"]]
+    locked_badges = [b for b in all_badges if not b["earned"]]
+    
+    # Get next badge to earn
+    next_badge = locked_badges[0] if locked_badges else None
+    
+    return {
+        "earned_count": len(earned_badges),
+        "total_count": len(all_badges),
+        "earned_badges": earned_badges,
+        "locked_badges": locked_badges,
+        "next_badge": next_badge,
+        "stats": {
+            "people_helped": people_helped,
+            "points": points
+        }
     }
