@@ -120,6 +120,12 @@ export const routes: Routes = [
   },
 
   {
+    path: 'my-impact',
+    loadComponent: () => import('./pages/impact-dashboard/impact-dashboard').then((m) => m.ImpactDashboardComponent),
+    canActivate: [authGuard],
+  },
+
+  {
     path: 'dashboard',
     redirectTo: 'user-dashboard',
     pathMatch: 'full',

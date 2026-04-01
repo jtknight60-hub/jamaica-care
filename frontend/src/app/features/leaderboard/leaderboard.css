@@ -359,3 +359,139 @@
     gap: 1rem;
   }
 }
+
+/* ============================================
+   LIGHT MODE SUPPORT FOR LEADERBOARD
+   ============================================ */
+
+[data-theme="light"] .leaderboard-page {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+  color: #1e293b;
+}
+
+[data-theme="light"] .tab-btn {
+  background: rgba(0,0,0,0.05);
+  border: 1px solid rgba(0,0,0,0.1);
+  color: #1e293b;
+}
+
+[data-theme="light"] .tab-btn:hover {
+  background: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .tab-btn.active {
+  background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+  color: white;
+  border-color: transparent;
+}
+
+[data-theme="light"] .filter-bar {
+  background: rgba(255,255,255,0.8);
+  border: 1px solid rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .filter-bar .form-select {
+  background: white;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+[data-theme="light"] .filter-bar .form-select option {
+  background: white;
+  color: #1e293b;
+}
+
+[data-theme="light"] .podium-card {
+  background: rgba(255,255,255,0.9);
+  border: 1px solid rgba(0,0,0,0.1);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .podium-card.gold {
+  background: linear-gradient(135deg, rgba(255,215,0,0.2) 0%, rgba(255,165,0,0.2) 100%);
+  border-color: rgba(255,215,0,0.5);
+}
+
+[data-theme="light"] .podium-card.silver {
+  background: linear-gradient(135deg, rgba(192,192,192,0.3) 0%, rgba(169,169,169,0.3) 100%);
+  border-color: rgba(192,192,192,0.5);
+}
+
+[data-theme="light"] .podium-card.bronze {
+  background: linear-gradient(135deg, rgba(205,127,50,0.2) 0%, rgba(184,115,51,0.2) 100%);
+  border-color: rgba(205,127,50,0.5);
+}
+
+[data-theme="light"] .podium-card h5,
+[data-theme="light"] .podium-card .points-display {
+  color: #1e293b;
+}
+
+[data-theme="light"] .leaderboard-table {
+  background: white;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .leaderboard-table table {
+  color: #1e293b;
+}
+
+[data-theme="light"] .leaderboard-table thead {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .leaderboard-table th {
+  color: #475569;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+[data-theme="light"] .leaderboard-table td {
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+
+[data-theme="light"] .leaderboard-table tr:hover {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .leaderboard-table tr.gold { background: rgba(255,215,0,0.15); }
+[data-theme="light"] .leaderboard-table tr.silver { background: rgba(192,192,192,0.2); }
+[data-theme="light"] .leaderboard-table tr.bronze { background: rgba(205,127,50,0.15); }
+
+[data-theme="light"] .rank-number {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+[data-theme="light"] .parish-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .parish-card h4 {
+  color: #1e293b;
+}
+
+[data-theme="light"] .region-badge {
+  color: #64748b;
+}
+
+[data-theme="light"] .parish-stats .stat-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .parish-stats .stat-value {
+  color: #1e293b;
+}
+
+[data-theme="light"] .cta-section .cta-card {
+  background: linear-gradient(135deg, rgba(0,176,155,0.1) 0%, rgba(150,201,61,0.1) 100%);
+  border: 1px solid rgba(0,176,155,0.3);
+}
+
+[data-theme="light"] .cta-section .cta-card h4,
+[data-theme="light"] .cta-section .cta-card p {
+  color: #1e293b;
+}

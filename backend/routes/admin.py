@@ -606,3 +606,20 @@ async def suspend_company(
     await db.commit()
     
     return {"success": True, "message": f"Company '{company.name}' has been suspended"}
+
+
+@router.post("/send-weekly-reports")
+async def trigger_weekly_reports(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Manually trigger weekly reports (admin only)"""
+    require_admin(current_user)
+    
+    from weekly_reports import send_weekly_reports
+    result = await send_weekly_reports()
+    
+    return {
+        "success": True,
+        "message": f"Weekly reports sent to {result['sent']} out of {result['total']} volunteers"
+    }

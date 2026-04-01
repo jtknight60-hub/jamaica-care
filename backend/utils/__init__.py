@@ -3,17 +3,35 @@ Utility functions for the backend
 """
 import jwt
 import math
+import os
+from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import Header, HTTPException, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-import os
+
+# Load environment variables - ensure we find the .env file
+try:
+    from dotenv import load_dotenv
+    # Try multiple paths to find .env
+    possible_paths = [
+        Path(__file__).parent.parent / '.env',  # /app/backend/utils/../.env
+        Path(__file__).parent.parent.parent / 'backend' / '.env',  # /app/backend/.env from deep path
+        Path('/app/backend/.env'),  # Absolute path
+    ]
+    for env_path in possible_paths:
+        if env_path.exists():
+            load_dotenv(env_path)
+            break
+except ImportError:
+    pass
 
 from database import get_db
 from models import User
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'your-secret-key-here')
+# Try JWT_SECRET first, then SECRET_KEY as fallback
+SECRET_KEY = os.environ.get('JWT_SECRET') or os.environ.get('SECRET_KEY', 'your-secret-key-here')
 ALGORITHM = "HS256"
 
 

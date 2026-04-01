@@ -1,0 +1,181 @@
+<div class="impact-dashboard" data-testid="impact-dashboard">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Loading your impact data...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!loading && stats" class="dashboard-content">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-card">
+          <div class="hero-avatar">
+            <img *ngIf="stats.user.avatar_url" [src]="stats.user.avatar_url" [alt]="stats.user.name">
+            <span *ngIf="!stats.user.avatar_url" class="avatar-initials">{{ getInitials(stats.user.name) }}</span>
+            <span class="level-badge" [style.background]="getLevelColor(stats.stats.level)">
+              Lv{{ stats.stats.level }}
+            </span>
+          </div>
+          <div class="hero-info">
+            <h1>{{ stats.user.name }}</h1>
+            <p class="parish"><i class="fas fa-map-marker-alt"></i> {{ stats.user.parish || 'Jamaica' }}</p>
+            <div class="badges-row">
+              <span *ngIf="stats.achievements.is_verified" class="badge verified">
+                <i class="fas fa-check-circle"></i> Verified
+              </span>
+              <span *ngIf="stats.achievements.training_completed" class="badge trained">
+                <i class="fas fa-graduation-cap"></i> Certified
+              </span>
+              <span class="badge rank">
+                <i class="fas fa-trophy"></i> Rank #{{ stats.stats.rank }}
+              </span>
+            </div>
+          </div>
+          <button class="share-btn" (click)="openShareModal()" data-testid="share-impact-btn">
+            <i class="fas fa-share-alt"></i> Share Impact
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Grid -->
+    <section class="stats-section">
+      <div class="container">
+        <h2 class="section-title">Your Impact Summary</h2>
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-icon"><i class="fas fa-heart"></i></div>
+            <div class="stat-value">{{ stats.stats.total_people_helped }}</div>
+            <div class="stat-label">People Helped</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-tasks"></i></div>
+            <div class="stat-value">{{ stats.stats.requests_completed }}</div>
+            <div class="stat-label">Tasks Completed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-star"></i></div>
+            <div class="stat-value">{{ stats.stats.points }}</div>
+            <div class="stat-label">Points Earned</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div class="stat-value">{{ stats.stats.total_hours }}</div>
+            <div class="stat-label">Hours Volunteered</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- This Week/Month -->
+    <section class="period-section">
+      <div class="container">
+        <div class="period-grid">
+          <div class="period-card">
+            <h3><i class="fas fa-calendar-week"></i> This Week</h3>
+            <div class="period-stats">
+              <div class="period-stat">
+                <span class="value">{{ stats.stats.weekly_completions }}</span>
+                <span class="label">Tasks</span>
+              </div>
+            </div>
+          </div>
+          <div class="period-card">
+            <h3><i class="fas fa-calendar-alt"></i> This Month</h3>
+            <div class="period-stats">
+              <div class="period-stat">
+                <span class="value">{{ stats.stats.monthly_completions }}</span>
+                <span class="label">Tasks</span>
+              </div>
+              <div class="period-stat">
+                <span class="value">{{ stats.stats.monthly_hours }}</span>
+                <span class="label">Hours</span>
+              </div>
+            </div>
+          </div>
+          <div class="period-card highlight">
+            <h3><i class="fas fa-chart-line"></i> Your Standing</h3>
+            <div class="period-stats">
+              <div class="period-stat">
+                <span class="value">Top {{ 100 - stats.stats.percentile }}%</span>
+                <span class="label">of Volunteers</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Milestones -->
+    <section class="milestones-section">
+      <div class="container">
+        <div class="milestones-header">
+          <h2 class="section-title">Milestones</h2>
+          <span class="milestones-count">{{ milestonesCompleted }}/{{ milestones.length }} Completed</span>
+        </div>
+        <div class="milestones-grid">
+          <div 
+            *ngFor="let milestone of milestones" 
+            class="milestone-card"
+            [class.completed]="milestone.completed"
+            [attr.data-testid]="'milestone-' + milestone.id">
+            <div class="milestone-icon">
+              <i class="fas" [ngClass]="milestone.icon"></i>
+            </div>
+            <div class="milestone-info">
+              <h4>{{ milestone.name }}</h4>
+              <p>{{ milestone.description }}</p>
+              <div class="progress-bar">
+                <div class="progress-fill" [style.width.%]="getProgressPercentage(milestone.current, milestone.target)"></div>
+              </div>
+              <span class="progress-text">{{ milestone.current }}/{{ milestone.target }}</span>
+            </div>
+            <div class="milestone-check" *ngIf="milestone.completed">
+              <i class="fas fa-check-circle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-card">
+          <h3>Ready to Make More Impact?</h3>
+          <p>Check out help requests in your area and continue making a difference!</p>
+          <a routerLink="/volunteer-dashboard" class="cta-btn">
+            <i class="fas fa-hand-holding-heart"></i> View Available Requests
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Share Modal -->
+  <div class="modal-overlay" *ngIf="showShareModal" (click)="closeShareModal()">
+    <div class="share-modal" (click)="$event.stopPropagation()">
+      <button class="close-btn" (click)="closeShareModal()">
+        <i class="fas fa-times"></i>
+      </button>
+      <h3><i class="fas fa-share-alt"></i> Share Your Impact</h3>
+      <p class="share-preview">{{ shareText }}</p>
+      <div class="share-buttons">
+        <button class="share-option twitter" (click)="shareOnTwitter()">
+          <i class="fab fa-twitter"></i> Twitter
+        </button>
+        <button class="share-option facebook" (click)="shareOnFacebook()">
+          <i class="fab fa-facebook-f"></i> Facebook
+        </button>
+        <button class="share-option whatsapp" (click)="shareOnWhatsApp()">
+          <i class="fab fa-whatsapp"></i> WhatsApp
+        </button>
+        <button class="share-option copy" (click)="copyShareLink()">
+          <i class="fas fa-copy"></i> Copy
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
