@@ -362,136 +362,170 @@
 
 /* ============================================
    LIGHT MODE SUPPORT FOR LEADERBOARD
+   Using :host-context for Angular encapsulation
    ============================================ */
 
-[data-theme="light"] .leaderboard-page {
+:host-context([data-theme="light"]) .leaderboard-page,
+:host-context(.light-theme) .leaderboard-page {
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
   color: #1e293b;
 }
 
-[data-theme="light"] .tab-btn {
+:host-context([data-theme="light"]) .tab-btn,
+:host-context(.light-theme) .tab-btn {
   background: rgba(0,0,0,0.05);
   border: 1px solid rgba(0,0,0,0.1);
   color: #1e293b;
 }
 
-[data-theme="light"] .tab-btn:hover {
+:host-context([data-theme="light"]) .tab-btn:hover,
+:host-context(.light-theme) .tab-btn:hover {
   background: rgba(0,0,0,0.1);
 }
 
-[data-theme="light"] .tab-btn.active {
+:host-context([data-theme="light"]) .tab-btn.active,
+:host-context(.light-theme) .tab-btn.active {
   background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
   color: white;
   border-color: transparent;
 }
 
-[data-theme="light"] .filter-bar {
+:host-context([data-theme="light"]) .filter-bar,
+:host-context(.light-theme) .filter-bar {
   background: rgba(255,255,255,0.8);
   border: 1px solid rgba(0,0,0,0.1);
 }
 
-[data-theme="light"] .filter-bar .form-select {
+:host-context([data-theme="light"]) .filter-bar .form-select,
+:host-context(.light-theme) .filter-bar .form-select {
   background: white;
   border: 1px solid #cbd5e1;
   color: #1e293b;
 }
 
-[data-theme="light"] .filter-bar .form-select option {
+:host-context([data-theme="light"]) .filter-bar .form-select option,
+:host-context(.light-theme) .filter-bar .form-select option {
   background: white;
   color: #1e293b;
 }
 
-[data-theme="light"] .podium-card {
+:host-context([data-theme="light"]) .podium-card,
+:host-context(.light-theme) .podium-card {
   background: rgba(255,255,255,0.9);
   border: 1px solid rgba(0,0,0,0.1);
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
 
-[data-theme="light"] .podium-card.gold {
+:host-context([data-theme="light"]) .podium-card.gold,
+:host-context(.light-theme) .podium-card.gold {
   background: linear-gradient(135deg, rgba(255,215,0,0.2) 0%, rgba(255,165,0,0.2) 100%);
   border-color: rgba(255,215,0,0.5);
 }
 
-[data-theme="light"] .podium-card.silver {
+:host-context([data-theme="light"]) .podium-card.silver,
+:host-context(.light-theme) .podium-card.silver {
   background: linear-gradient(135deg, rgba(192,192,192,0.3) 0%, rgba(169,169,169,0.3) 100%);
   border-color: rgba(192,192,192,0.5);
 }
 
-[data-theme="light"] .podium-card.bronze {
+:host-context([data-theme="light"]) .podium-card.bronze,
+:host-context(.light-theme) .podium-card.bronze {
   background: linear-gradient(135deg, rgba(205,127,50,0.2) 0%, rgba(184,115,51,0.2) 100%);
   border-color: rgba(205,127,50,0.5);
 }
 
-[data-theme="light"] .podium-card h5,
-[data-theme="light"] .podium-card .points-display {
+:host-context([data-theme="light"]) .podium-card h5,
+:host-context([data-theme="light"]) .podium-card .points-display,
+:host-context(.light-theme) .podium-card h5,
+:host-context(.light-theme) .podium-card .points-display {
   color: #1e293b;
 }
 
-[data-theme="light"] .leaderboard-table {
+:host-context([data-theme="light"]) .leaderboard-table,
+:host-context(.light-theme) .leaderboard-table {
   background: white;
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
 
-[data-theme="light"] .leaderboard-table table {
+:host-context([data-theme="light"]) .leaderboard-table table,
+:host-context(.light-theme) .leaderboard-table table {
   color: #1e293b;
 }
 
-[data-theme="light"] .leaderboard-table thead {
+:host-context([data-theme="light"]) .leaderboard-table thead,
+:host-context(.light-theme) .leaderboard-table thead {
   background: #f1f5f9;
 }
 
-[data-theme="light"] .leaderboard-table th {
-  color: #475569;
+:host-context([data-theme="light"]) .leaderboard-table th,
+:host-context(.light-theme) .leaderboard-table th {
+  color: #475569 !important;
   border-bottom: 2px solid #e2e8f0;
 }
 
-[data-theme="light"] .leaderboard-table td {
+:host-context([data-theme="light"]) .leaderboard-table td,
+:host-context(.light-theme) .leaderboard-table td {
   border-bottom: 1px solid #e2e8f0;
   color: #1e293b;
 }
 
-[data-theme="light"] .leaderboard-table tr:hover {
+:host-context([data-theme="light"]) .leaderboard-table tr:hover,
+:host-context(.light-theme) .leaderboard-table tr:hover {
   background: #f8fafc;
 }
 
-[data-theme="light"] .leaderboard-table tr.gold { background: rgba(255,215,0,0.15); }
-[data-theme="light"] .leaderboard-table tr.silver { background: rgba(192,192,192,0.2); }
-[data-theme="light"] .leaderboard-table tr.bronze { background: rgba(205,127,50,0.15); }
+:host-context([data-theme="light"]) .leaderboard-table tr.gold,
+:host-context(.light-theme) .leaderboard-table tr.gold { background: rgba(255,215,0,0.15); }
 
-[data-theme="light"] .rank-number {
+:host-context([data-theme="light"]) .leaderboard-table tr.silver,
+:host-context(.light-theme) .leaderboard-table tr.silver { background: rgba(192,192,192,0.2); }
+
+:host-context([data-theme="light"]) .leaderboard-table tr.bronze,
+:host-context(.light-theme) .leaderboard-table tr.bronze { background: rgba(205,127,50,0.15); }
+
+:host-context([data-theme="light"]) .rank-number,
+:host-context(.light-theme) .rank-number {
   background: #e2e8f0;
   color: #1e293b;
 }
 
-[data-theme="light"] .parish-card {
+:host-context([data-theme="light"]) .parish-card,
+:host-context(.light-theme) .parish-card {
   background: white;
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
 
-[data-theme="light"] .parish-card h4 {
+:host-context([data-theme="light"]) .parish-card h4,
+:host-context(.light-theme) .parish-card h4 {
   color: #1e293b;
 }
 
-[data-theme="light"] .region-badge {
+:host-context([data-theme="light"]) .region-badge,
+:host-context(.light-theme) .region-badge {
   color: #64748b;
 }
 
-[data-theme="light"] .parish-stats .stat-label {
+:host-context([data-theme="light"]) .parish-stats .stat-label,
+:host-context(.light-theme) .parish-stats .stat-label {
   color: #64748b;
 }
 
-[data-theme="light"] .parish-stats .stat-value {
+:host-context([data-theme="light"]) .parish-stats .stat-value,
+:host-context(.light-theme) .parish-stats .stat-value {
   color: #1e293b;
 }
 
-[data-theme="light"] .cta-section .cta-card {
+:host-context([data-theme="light"]) .cta-section .cta-card,
+:host-context(.light-theme) .cta-section .cta-card {
   background: linear-gradient(135deg, rgba(0,176,155,0.1) 0%, rgba(150,201,61,0.1) 100%);
   border: 1px solid rgba(0,176,155,0.3);
 }
 
-[data-theme="light"] .cta-section .cta-card h4,
-[data-theme="light"] .cta-section .cta-card p {
+:host-context([data-theme="light"]) .cta-section .cta-card h4,
+:host-context([data-theme="light"]) .cta-section .cta-card p,
+:host-context(.light-theme) .cta-section .cta-card h4,
+:host-context(.light-theme) .cta-section .cta-card p {
   color: #1e293b;
 }

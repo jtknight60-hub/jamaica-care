@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -54,6 +54,7 @@ interface Milestone {
 export class ImpactDashboardComponent implements OnInit {
   private http = inject(HttpClient);
   private toastr = inject(ToastrService);
+  private cdr = inject(ChangeDetectorRef);
 
   loading = true;
   stats: ImpactStats | null = null;
@@ -68,24 +69,27 @@ export class ImpactDashboardComponent implements OnInit {
   }
 
   loadStats() {
-    this.http.get<ImpactStats>(`${environment.apiUrl}/volunteer/impact/stats`).subscribe({
+    this.http.get<ImpactStats>(`${environment.apiUrl}/impact/stats`).subscribe({
       next: (data) => {
         this.stats = data;
         this.loading = false;
         this.generateShareText();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.toastr.error('Failed to load impact stats');
         this.loading = false;
+        this.cdr.detectChanges();
       }
     });
   }
 
   loadMilestones() {
-    this.http.get<any>(`${environment.apiUrl}/volunteer/impact/milestones`).subscribe({
+    this.http.get<any>(`${environment.apiUrl}/impact/milestones`).subscribe({
       next: (data) => {
         this.milestones = data.milestones;
         this.milestonesCompleted = data.completed_count;
+        this.cdr.detectChanges();
       },
       error: () => {}
     });

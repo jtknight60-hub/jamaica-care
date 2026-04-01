@@ -23,10 +23,10 @@ except ImportError:
     pass
 
 from database import get_db
-from models import User, Request as HelpRequest, VolunteerStats
+from models import User, Request as HelpRequest, Offer, VolunteerStats
 from utils import get_current_user
 
-router = APIRouter(prefix="/api/volunteer/impact", tags=["Volunteer Impact"])
+router = APIRouter(prefix="/api/impact", tags=["Volunteer Impact"])
 logger = logging.getLogger(__name__)
 
 
@@ -44,24 +44,25 @@ async def get_impact_stats(
     )
     stats = stats_result.scalar_one_or_none()
     
-    # Get completed requests this month
-    now = datetime.now(timezone.utc)
+    # Get completed offers this month (volunteer's accepted offers that were completed)
+    # Use timezone-naive datetime to match DB schema
+    now = datetime.utcnow()
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     
     monthly_result = await db.execute(
-        select(func.count(HelpRequest.id)).where(
-            HelpRequest.assigned_volunteer_id == current_user.id,
-            HelpRequest.status == 'completed',
-            HelpRequest.updated_at >= start_of_month
+        select(func.count(Offer.id)).where(
+            Offer.user_id == current_user.id,
+            Offer.status == 'completed',
+            Offer.updated_at >= start_of_month
         )
     )
     monthly_completions = monthly_result.scalar() or 0
     
-    # Get total completed requests
+    # Get total completed offers
     total_result = await db.execute(
-        select(func.count(HelpRequest.id)).where(
-            HelpRequest.assigned_volunteer_id == current_user.id,
-            HelpRequest.status == 'completed'
+        select(func.count(Offer.id)).where(
+            Offer.user_id == current_user.id,
+            Offer.status == 'completed'
         )
     )
     total_completions = total_result.scalar() or 0
@@ -71,10 +72,10 @@ async def get_impact_stats(
     start_of_week = start_of_week.replace(hour=0, minute=0, second=0, microsecond=0)
     
     weekly_result = await db.execute(
-        select(func.count(HelpRequest.id)).where(
-            HelpRequest.assigned_volunteer_id == current_user.id,
-            HelpRequest.status == 'completed',
-            HelpRequest.updated_at >= start_of_week
+        select(func.count(Offer.id)).where(
+            Offer.user_id == current_user.id,
+            Offer.status == 'completed',
+            Offer.updated_at >= start_of_week
         )
     )
     weekly_completions = weekly_result.scalar() or 0
@@ -86,7 +87,7 @@ async def get_impact_stats(
     # Get rank among all volunteers
     rank_result = await db.execute(
         select(func.count(VolunteerStats.id)).where(
-            VolunteerStats.points > (stats.points if stats else 0)
+            VolunteerStats.total_points > (stats.total_points if stats else 0)
         )
     )
     rank = (rank_result.scalar() or 0) + 1
@@ -97,6 +98,15 @@ async def get_impact_stats(
     )
     total_volunteers = total_volunteers_result.scalar() or 1
     
+    # Parse badges from JSON string
+    badges_list = []
+    if stats and stats.badges:
+        import json
+        try:
+            badges_list = json.loads(stats.badges) if isinstance(stats.badges, str) else stats.badges
+        except:
+            badges_list = []
+    
     return {
         "user": {
             "id": current_user.id,
@@ -106,13 +116,13 @@ async def get_impact_stats(
             "member_since": current_user.created_at.isoformat() if current_user.created_at else None
         },
         "stats": {
-            "total_people_helped": stats.people_helped if stats else 0,
+            "total_people_helped": stats.requests_completed if stats else 0,
             "requests_completed": total_completions,
             "monthly_completions": monthly_completions,
             "weekly_completions": weekly_completions,
-            "points": stats.points if stats else 0,
+            "points": stats.total_points if stats else 0,
             "level": stats.level if stats else 1,
-            "badges": stats.badges if stats else [],
+            "badges": badges_list,
             "total_hours": estimated_hours,
             "monthly_hours": monthly_hours,
             "rank": rank,
@@ -122,7 +132,7 @@ async def get_impact_stats(
         "achievements": {
             "is_verified": current_user.is_verified,
             "training_completed": current_user.training_completed if hasattr(current_user, 'training_completed') else False,
-            "badge_count": len(stats.badges) if stats and stats.badges else 0
+            "badge_count": len(badges_list)
         }
     }
 
@@ -145,11 +155,11 @@ async def generate_social_card(
     )
     stats = stats_result.scalar_one_or_none()
     
-    # Get completed requests count
+    # Get completed offers count (volunteer's completed assignments)
     completed_result = await db.execute(
-        select(func.count(HelpRequest.id)).where(
-            HelpRequest.assigned_volunteer_id == current_user.id,
-            HelpRequest.status == 'completed'
+        select(func.count(Offer.id)).where(
+            Offer.user_id == current_user.id,
+            Offer.status == 'completed'
         )
     )
     completed_count = completed_result.scalar() or 0
@@ -199,7 +209,7 @@ async def generate_social_card(
     c.roundRect(30, stats_y - 60, box_width, 70, 10, fill=True, stroke=False)
     c.setFillColor(HexColor('#00b09b'))
     c.setFont("Helvetica-Bold", 28)
-    people_helped = stats.people_helped if stats else 0
+    people_helped = stats.requests_completed if stats else 0
     c.drawCentredString(30 + box_width/2, stats_y - 15, str(people_helped))
     c.setFillColor(HexColor('#94a3b8'))
     c.setFont("Helvetica", 11)
@@ -210,7 +220,7 @@ async def generate_social_card(
     c.roundRect(210, stats_y - 60, box_width, 70, 10, fill=True, stroke=False)
     c.setFillColor(HexColor('#f59e0b'))
     c.setFont("Helvetica-Bold", 28)
-    points = stats.points if stats else 0
+    points = stats.total_points if stats else 0
     c.drawCentredString(210 + box_width/2, stats_y - 15, str(points))
     c.setFillColor(HexColor('#94a3b8'))
     c.setFont("Helvetica", 11)
@@ -264,8 +274,8 @@ async def get_milestones(
     )
     stats = stats_result.scalar_one_or_none()
     
-    people_helped = stats.people_helped if stats else 0
-    points = stats.points if stats else 0
+    people_helped = stats.requests_completed if stats else 0
+    points = stats.total_points if stats else 0
     
     milestones = [
         {"id": "first_help", "name": "First Helper", "description": "Help your first person", "target": 1, "current": people_helped, "completed": people_helped >= 1, "icon": "fa-hand-holding-heart"},

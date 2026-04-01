@@ -109,6 +109,7 @@ app.include_router(users_router)
 app.include_router(requests_router)
 app.include_router(offers_router)
 app.include_router(messages_router)
+app.include_router(impact_dashboard_router)  # Must come before volunteers_router to avoid route shadowing
 app.include_router(volunteers_router)
 app.include_router(reviews_router)
 app.include_router(admin_router)
@@ -125,7 +126,6 @@ app.include_router(corporate_router)
 app.include_router(admin_premium_router)
 app.include_router(advanced_analytics_router)
 app.include_router(volunteer_matching_router)
-app.include_router(impact_dashboard_router)
 
 
 # ============== WEBSOCKET (kept in main for connection management) ==============

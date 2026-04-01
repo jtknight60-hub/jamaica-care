@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -37,6 +37,7 @@ interface ParishStats {
 })
 export class LeaderboardComponent implements OnInit {
   private http = inject(HttpClient);
+  private cdr = inject(ChangeDetectorRef);
 
   leaderboard: LeaderboardEntry[] = [];
   parishStats: ParishStats[] = [];
@@ -77,10 +78,12 @@ export class LeaderboardComponent implements OnInit {
       next: (data) => {
         this.leaderboard = data.leaderboard || [];
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.leaderboard = [];
         this.loading = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -88,10 +91,12 @@ export class LeaderboardComponent implements OnInit {
   loadParishStats() {
     this.http.get<any>(`${environment.apiUrl}/leaderboard/parish-stats`).subscribe({
       next: (data) => {
-        this.parishStats = data.parishes || [];
+        this.parishStats = data.parish_stats || [];
+        this.cdr.detectChanges();
       },
       error: () => {
         this.parishStats = [];
+        this.cdr.detectChanges();
       }
     });
   }
@@ -126,7 +131,10 @@ export class LeaderboardComponent implements OnInit {
     return '#64748b'; // Gray
   }
 
-  formatPoints(points: number): string {
+  formatPoints(points: number | undefined | null): string {
+    if (points === undefined || points === null) {
+      return '0';
+    }
     if (points >= 1000) {
       return (points / 1000).toFixed(1) + 'k';
     }
