@@ -18,10 +18,11 @@ from utils import get_current_user
 router = APIRouter(prefix="/api", tags=["Push & SOS"])
 logger = logging.getLogger(__name__)
 
-# VAPID keys for Web Push (generate once and store securely)
+# VAPID keys for Web Push (loaded from environment)
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
-VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', 'BLBx-hf2WNgdlWYmUAzxJCJ4WjCJ6kx-kXJY8xUGI_kWkGmqCv5HbCJJxpnWqYpPz5mUjdXJb7WxrNI0k1Ny7mI')
-VAPID_CLAIMS = {"sub": "mailto:admin@jamaica-care.com"}
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', 'BGroWzjXrwIiH6pX5lmrdJ9hXfvUOb1iZsiAV69ZqstxuRHd_PJf_oZMFAYztONwvWTcrrCVTCKkFk6N-0dyTns')
+VAPID_CLAIMS_EMAIL = os.environ.get('VAPID_CLAIMS_EMAIL', 'admin@jamaica-care.com')
+VAPID_CLAIMS = {"sub": f"mailto:{VAPID_CLAIMS_EMAIL}"}
 
 
 # ============== PUSH NOTIFICATION MODELS ==============
@@ -225,6 +226,73 @@ async def test_push_notification(
     return {
         "success": success,
         "message": "Test notification sent" if success else "Failed to send test notification"
+    }
+
+
+class BroadcastNotificationRequest(BaseModel):
+    title: str
+    body: str
+    url: Optional[str] = "/"
+    target_parish: Optional[str] = None  # None = all volunteers
+    target_role: Optional[str] = "volunteer"  # volunteer, requester, all
+
+
+@router.post("/push/broadcast")
+async def broadcast_push_notification(
+    data: BroadcastNotificationRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Send a push notification to multiple users (admin only).
+    Can target by parish and/or role.
+    """
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Build query for target users
+    query = select(User).where(User.notify_push == True)
+    
+    if data.target_parish:
+        query = query.where(User.parish == data.target_parish)
+    
+    if data.target_role and data.target_role != 'all':
+        query = query.where(User.role == data.target_role)
+    
+    result = await db.execute(query)
+    target_users = result.scalars().all()
+    
+    if not target_users:
+        return {"success": False, "message": "No users found matching criteria", "sent": 0, "total": 0}
+    
+    sent_count = 0
+    for user in target_users:
+        success = await send_push_notification(
+            user_id=user.id,
+            title=data.title,
+            body=data.body,
+            data={"type": "broadcast", "url": data.url},
+            db=db
+        )
+        if success:
+            sent_count += 1
+    
+    return {
+        "success": sent_count > 0,
+        "message": f"Broadcast sent to {sent_count} users",
+        "sent": sent_count,
+        "total": len(target_users)
+    }
+
+
+@router.get("/push/debug-config")
+async def debug_push_config():
+    """Check VAPID key configuration (non-sensitive info only)"""
+    return {
+        "vapid_public_key_set": bool(VAPID_PUBLIC_KEY),
+        "vapid_private_key_set": bool(VAPID_PRIVATE_KEY),
+        "vapid_public_key_preview": VAPID_PUBLIC_KEY[:20] + "..." if VAPID_PUBLIC_KEY else None,
+        "claims_email": VAPID_CLAIMS_EMAIL
     }
 
 

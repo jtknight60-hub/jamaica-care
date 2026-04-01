@@ -199,6 +199,7 @@ async def get_offers_for_request(
 async def update_offer(
     offer_id: str,
     data: OfferUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -206,7 +207,7 @@ async def update_offer(
     result = await db.execute(
         select(Offer)
         .where(Offer.id == offer_id)
-        .options(selectinload(Offer.request))
+        .options(selectinload(Offer.request), selectinload(Offer.user))
     )
     offer = result.scalar_one_or_none()
     
@@ -219,9 +220,24 @@ async def update_offer(
     
     offer.status = data.status
     
-    # If offer is accepted, update request status
+    # If offer is accepted, update request status and notify volunteer
     if data.status == 'accepted':
         offer.request.status = 'accepted'
+        
+        # Send push notification to the volunteer
+        try:
+            from services.notification_triggers import notify_offer_accepted
+            background_tasks.add_task(
+                notify_offer_accepted,
+                volunteer_id=offer.user_id,
+                request_id=offer.request_id,
+                requester_name=current_user.name,
+                request_type=offer.request.category or 'help',
+                db=db
+            )
+        except Exception as e:
+            import logging
+            logging.warning(f"Failed to queue offer accepted notification: {e}")
     
     await db.commit()
     await db.refresh(offer)

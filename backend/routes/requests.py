@@ -3,6 +3,7 @@ Help Request routes - CRUD operations for help requests
 """
 import io
 import csv
+import logging
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Request, BackgroundTasks
 from fastapi.responses import Response
@@ -17,6 +18,7 @@ from utils import get_current_user
 from email_service import send_help_request_notification
 
 router = APIRouter(prefix="/api/requests", tags=["Requests"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/categories")
@@ -84,6 +86,20 @@ async def create_request(
                     help_request.id,
                     frontend_url
                 )
+        
+        # Send push notifications to volunteers in the area
+        try:
+            from services.notification_triggers import notify_new_help_request_in_area
+            background_tasks.add_task(
+                notify_new_help_request_in_area,
+                request_id=help_request.id,
+                parish=data.parish,
+                request_type=data.category or 'general',
+                urgency=data.urgency or 'medium',
+                db=db
+            )
+        except Exception as e:
+            logger.warning(f"Failed to queue push notifications: {e}")
     
     return {
         "id": help_request.id,
@@ -341,11 +357,16 @@ async def get_request(
 async def update_request(
     request_id: str,
     data: RequestUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Update a request"""
-    result = await db.execute(select(HelpRequest).where(HelpRequest.id == request_id))
+    result = await db.execute(
+        select(HelpRequest)
+        .where(HelpRequest.id == request_id)
+        .options(selectinload(HelpRequest.offers))
+    )
     help_request = result.scalar_one_or_none()
     
     if not help_request:
@@ -354,6 +375,8 @@ async def update_request(
     # Only owner or admin can update
     if help_request.user_id != current_user.id and current_user.role != 'admin':
         raise HTTPException(status_code=403, detail="Not authorized")
+    
+    old_status = help_request.status
     
     if data.title is not None:
         help_request.title = data.title
@@ -372,6 +395,28 @@ async def update_request(
     
     await db.commit()
     await db.refresh(help_request)
+    
+    # If request was marked as completed, notify the volunteer
+    if data.status == 'completed' and old_status != 'completed':
+        # Find the accepted offer (the volunteer who helped)
+        accepted_offer = next((o for o in help_request.offers if o.status == 'accepted'), None)
+        if accepted_offer:
+            # Update offer status to completed too
+            accepted_offer.status = 'completed'
+            await db.commit()
+            
+            # Send push notification to volunteer
+            try:
+                from services.notification_triggers import notify_offer_completed
+                background_tasks.add_task(
+                    notify_offer_completed,
+                    volunteer_id=accepted_offer.user_id,
+                    request_type=help_request.category or 'help',
+                    points_earned=25,  # Base points for completing a task
+                    db=db
+                )
+            except Exception as e:
+                logger.warning(f"Failed to queue completion notification: {e}")
     
     return {
         "id": help_request.id,

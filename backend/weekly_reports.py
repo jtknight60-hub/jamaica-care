@@ -4,7 +4,7 @@ Sends weekly summary emails to volunteers
 """
 import os
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Load dotenv
@@ -218,18 +218,39 @@ async def send_weekly_reports():
         volunteers = result.scalars().all()
         
         sent_count = 0
+        push_sent = 0
+        
         for volunteer in volunteers:
             try:
                 stats = await get_volunteer_weekly_stats(volunteer.id, db)
-                success = await send_weekly_email(
+                
+                # Send email
+                email_success = await send_weekly_email(
                     user_email=volunteer.email,
                     user_name=volunteer.name,
                     stats=stats
                 )
-                if success:
+                if email_success:
                     sent_count += 1
+                
+                # Send push notification if user has push enabled
+                if hasattr(volunteer, 'notify_push') and volunteer.notify_push:
+                    try:
+                        from services.notification_triggers import notify_weekly_progress
+                        push_success = await notify_weekly_progress(
+                            volunteer_id=volunteer.id,
+                            tasks_completed=stats['completed_this_week'],
+                            points_earned=stats['total_points'],
+                            rank=stats['rank'],
+                            db=db
+                        )
+                        if push_success:
+                            push_sent += 1
+                    except Exception as pe:
+                        logger.warning(f"Push notification failed for {volunteer.id}: {pe}")
+                        
             except Exception as e:
                 logger.error(f"Error sending weekly report to {volunteer.email}: {str(e)}")
         
-        logger.info(f"Weekly reports sent: {sent_count}/{len(volunteers)}")
-        return {"sent": sent_count, "total": len(volunteers)}
+        logger.info(f"Weekly reports sent: {sent_count} emails, {push_sent} push notifications / {len(volunteers)} volunteers")
+        return {"sent_emails": sent_count, "sent_push": push_sent, "total": len(volunteers)}
