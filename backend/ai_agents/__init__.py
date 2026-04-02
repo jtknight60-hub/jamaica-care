@@ -375,6 +375,25 @@ Keep responses concise but impactful.
 Always thank them for their generosity and interest in helping Jamaica."""
 
 
+DONATION_SUGGESTION_PROMPT = """You are the Jamaica Care Donation Advisor. Based on the conversation context and donor's interests, suggest an appropriate donation amount.
+
+Consider:
+1. What the donor mentioned wanting to support (specific needs, parishes, causes)
+2. Their apparent budget comfort level from the conversation
+3. Impact tiers: $5=helps 1 person, $25=covers transport, $50=week of meals, $100=emergency fund
+
+Return a JSON response:
+{
+    "suggested_amount": 25,
+    "reason": "Brief personalized reason based on conversation",
+    "impact": "What this amount achieves",
+    "alternatives": [10, 50],
+    "monthly_option": true
+}
+
+Always return valid JSON only. Keep reason under 50 words."""
+
+
 async def assist_donor(
     question: str,
     donation_stats: Dict = None,
@@ -401,6 +420,49 @@ Platform Impact:
         return "Thank you for your interest in supporting Jamaica Care! Your donation helps us connect volunteers with community members in need across Jamaica's 14 parishes. Every dollar goes directly to supporting our mission. Would you like to make a one-time donation or set up monthly giving?"
     
     return response
+
+
+async def suggest_donation_amount(
+    conversation_context: str,
+    donor_interests: List[str] = None,
+    session_id: str = None
+) -> Dict:
+    """
+    Suggest an appropriate donation amount based on conversation context.
+    Returns a personalized suggestion with impact explanation.
+    """
+    interests_str = ", ".join(donor_interests) if donor_interests else "general support"
+    
+    user_message = f"""
+Conversation context: {conversation_context}
+Donor interests: {interests_str}
+
+Based on this, suggest an appropriate donation amount.
+"""
+    
+    response = await call_llm(DONATION_SUGGESTION_PROMPT, user_message, session_id=session_id)
+    
+    if not response:
+        # Fallback suggestion
+        return {
+            "suggested_amount": 25,
+            "reason": "This amount helps provide transportation for community members in need.",
+            "impact": "Covers 5 trips for elderly or disabled individuals to medical appointments",
+            "alternatives": [10, 50, 100],
+            "monthly_option": True
+        }
+    
+    try:
+        return json.loads(response)
+    except json.JSONDecodeError:
+        logger.error(f"Invalid JSON from donation suggestion: {response}")
+        return {
+            "suggested_amount": 25,
+            "reason": "A meaningful contribution to help our community.",
+            "impact": "Supports multiple help requests",
+            "alternatives": [10, 50],
+            "monthly_option": True
+        }
 
 
 # ============================================================

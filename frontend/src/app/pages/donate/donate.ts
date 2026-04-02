@@ -35,6 +35,17 @@ export class DonateComponent {
     this.selectedAmount = null;
   }
 
+  onAmountSelected(amount: number) {
+    // Handle amount selected from AI assistant
+    this.selectAmount(amount);
+    // Scroll to donation form
+    const formElement = document.querySelector('[data-testid="donation-form"]');
+    if (formElement) {
+      formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    this.toastr.success(`Amount set to $${amount} based on AI recommendation!`);
+  }
+
   getFinalAmount(): number {
     return this.customAmount || this.selectedAmount || 0;
   }

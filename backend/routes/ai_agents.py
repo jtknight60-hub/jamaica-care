@@ -18,6 +18,7 @@ from ai_agents import (
     handle_sos_message,
     coach_volunteer,
     assist_donor,
+    suggest_donation_amount,
     moderate_content,
     translate_content
 )
@@ -53,6 +54,12 @@ class CoachQuestion(BaseModel):
 class DonorQuestion(BaseModel):
     question: str
     session_id: Optional[str] = None  # For multi-turn conversations
+
+
+class DonationSuggestionRequest(BaseModel):
+    conversation_context: str
+    interests: Optional[List[str]] = None
+    session_id: Optional[str] = None
 
 
 class ModerateRequest(BaseModel):
@@ -261,6 +268,29 @@ async def api_donation_assist(
     
     return {
         "response": response,
+        "session_id": session_id
+    }
+
+
+@router.post("/donation-suggest")
+async def api_donation_suggest(
+    data: DonationSuggestionRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get AI-powered donation amount suggestion based on conversation context (public endpoint)"""
+    import uuid
+    
+    # Generate session ID if not provided
+    session_id = data.session_id or f"suggest_{uuid.uuid4().hex[:8]}"
+    
+    result = await suggest_donation_amount(
+        conversation_context=data.conversation_context,
+        donor_interests=data.interests,
+        session_id=session_id
+    )
+    
+    return {
+        "suggestion": result,
         "session_id": session_id
     }
 

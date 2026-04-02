@@ -98,6 +98,13 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - Suggested questions for common donor inquiries
   - Session-aware for multi-turn conversations
 
+- [x] **AI-Powered Donation Amount Suggestions (April 2, 2026)**
+  - New API endpoint: `POST /api/ai/donation-suggest`
+  - Analyzes conversation context and donor interests
+  - Returns personalized amount with impact explanation
+  - Frontend: "Suggest Amount" button in Donation Assistant
+  - Displays suggestion card with alternatives and "Use This Amount" action
+
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
   - `parish_sponsors`

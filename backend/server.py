@@ -200,6 +200,22 @@ async def websocket_endpoint(websocket: WebSocket, user_id: str):
         manager.disconnect(websocket, user_id)
 
 
+@app.websocket("/api/ws/notifications/{user_id}")
+async def notifications_websocket_endpoint(websocket: WebSocket, user_id: str):
+    """WebSocket endpoint for frontend notifications (via /api prefix)"""
+    await manager.connect(websocket, user_id)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            # Handle ping/pong for keep-alive
+            if data == "ping":
+                await websocket.send_text("pong")
+            else:
+                await websocket.send_text(f"received: {data}")
+    except WebSocketDisconnect:
+        manager.disconnect(websocket, user_id)
+
+
 @app.websocket("/ws/admin/live")
 async def admin_websocket_endpoint(websocket: WebSocket):
     """WebSocket endpoint for admin real-time updates"""

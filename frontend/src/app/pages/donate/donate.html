@@ -135,7 +135,7 @@
             </button>
           </div>
           <div class="assistant-content" [class.expanded]="showAssistant">
-            <app-donation-assistant *ngIf="showAssistant"></app-donation-assistant>
+            <app-donation-assistant *ngIf="showAssistant" (amountSelected)="onAmountSelected($event)"></app-donation-assistant>
           </div>
         </div>
 
