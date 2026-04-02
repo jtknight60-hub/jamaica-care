@@ -228,6 +228,31 @@ async def verify_auth(current_user: User = Depends(get_current_user), db: AsyncS
     }
 
 
+@router.post("/refresh")
+async def refresh_token(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Refresh the authentication token - returns a new token with extended expiry"""
+    is_premium = await check_user_premium(current_user.id, db)
+    
+    # Create new token
+    new_token = create_token(current_user.id, current_user.role)
+    
+    return {
+        "token": new_token,
+        "user": {
+            "id": current_user.id,
+            "name": current_user.name,
+            "email": current_user.email,
+            "role": current_user.role,
+            "is_active": current_user.is_active,
+            "phone": current_user.phone,
+            "parish": current_user.parish,
+            "avatar_url": current_user.avatar_url,
+            "is_verified": current_user.is_verified,
+            "is_premium": is_premium
+        }
+    }
+
+
 @router.post("/forgotpassword")
 async def forgot_password(data: ForgotPasswordRequest, request: Request, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     """Send password reset email"""

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 
@@ -8,6 +8,7 @@ import { AiChatComponent } from './shared/components/ai-chat/ai-chat';
 import { PwaInstallComponent } from './shared/components/pwa-install/pwa-install';
 import { CookieConsentComponent } from './shared/components/cookie-consent/cookie-consent';
 import { SosButtonComponent } from './shared/components/sos-button/sos-button.component';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -16,10 +17,18 @@ import { SosButtonComponent } from './shared/components/sos-button/sos-button.co
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
 })
-export class App {
+export class App implements OnInit {
   protected readonly title = signal('jamaica-care');
 
-  constructor(private toastr: ToastrService) {}
+  constructor(
+    private toastr: ToastrService,
+    private authService: AuthService
+  ) {}
+  
+  ngOnInit(): void {
+    // Auto-refresh token if expiring soon
+    this.authService.autoRefreshIfNeeded();
+  }
 
   showSuccess(msg: string) {
     this.toastr.success(msg);

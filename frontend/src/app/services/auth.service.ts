@@ -103,6 +103,66 @@ export class AuthService {
   getToken(): string | null {
     return localStorage.getItem('token');
   }
+  
+  /**
+   * Check if token is about to expire (within 1 day)
+   */
+  isTokenExpiringSoon(): boolean {
+    const token = this.getToken();
+    if (!token) return false;
+    
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const exp = payload.exp * 1000; // Convert to milliseconds
+      const oneDayFromNow = Date.now() + (24 * 60 * 60 * 1000);
+      return exp < oneDayFromNow;
+    } catch {
+      return true; // If we can't parse, assume it needs refresh
+    }
+  }
+  
+  /**
+   * Check if token is expired
+   */
+  isTokenExpired(): boolean {
+    const token = this.getToken();
+    if (!token) return true;
+    
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const exp = payload.exp * 1000;
+      return Date.now() > exp;
+    } catch {
+      return true;
+    }
+  }
+  
+  /**
+   * Refresh the authentication token
+   */
+  refreshToken(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/refresh`, {}).pipe(
+      tap((response) => {
+        if (response.token && response.user) {
+          localStorage.setItem('token', response.token);
+          localStorage.setItem('user', JSON.stringify(response.user));
+          this.userSubject.next(response.user);
+        }
+      })
+    );
+  }
+  
+  /**
+   * Auto refresh token if expiring soon
+   */
+  autoRefreshIfNeeded(): void {
+    if (this.isLoggedIn() && this.isTokenExpiringSoon() && !this.isTokenExpired()) {
+      this.refreshToken().subscribe({
+        next: () => console.log('Token refreshed successfully'),
+        error: (err) => console.warn('Token refresh failed:', err)
+      });
+    }
+  }
 
   getAuthHeaders(): HttpHeaders {
     const token = this.getToken();
