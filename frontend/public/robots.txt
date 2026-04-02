@@ -1,5 +1,6 @@
 # Jamaica Care - Robots.txt
 # https://jamaica-care.com
+# Last Updated: April 2, 2026
 
 User-agent: *
 Allow: /
@@ -7,24 +8,100 @@ Allow: /
 # Sitemap location
 Sitemap: https://jamaica-care.com/sitemap.xml
 
-# Disallow admin and private areas
-Disallow: /admin
-Disallow: /api/
-Disallow: /profile
-Disallow: /settings
-Disallow: /messages
-Disallow: /my-requests
-Disallow: /my-offers
+# ==================== DISALLOW (Private/Auth Required) ====================
 
-# Allow important pages for indexing
+# Admin areas
+Disallow: /admin
+Disallow: /admin-dashboard
+Disallow: /admin/
+
+# User private areas
+Disallow: /profile
+Disallow: /messages
+Disallow: /notifications
+Disallow: /my-impact
+Disallow: /change-password
+
+# Dashboard areas (require auth)
+Disallow: /user-dashboard
+Disallow: /volunteer-dashboard
+Disallow: /dashboard
+
+# Volunteer private areas
+Disallow: /volunteer-offers
+Disallow: /volunteer-calendar
+Disallow: /volunteer-training
+Disallow: /background-check
+
+# Request/Offer management
+Disallow: /offers
+Disallow: /requests
+Disallow: /request-details
+
+# API endpoints
+Disallow: /api/
+
+# Auth callbacks
+Disallow: /google-callback
+Disallow: /facebook-callback
+Disallow: /social-callback
+Disallow: /verify-email
+
+# Payment pages
+Disallow: /payment/
+Disallow: /donation/success
+
+# ==================== ALLOW (Public Pages for SEO) ====================
+
+Allow: /
+Allow: /home
 Allow: /about
 Allow: /contact
+Allow: /volunteer
 Allow: /community
-Allow: /donate
-Allow: /volunteers
-Allow: /requests
 Allow: /leaderboard
-Allow: /corporate
+Allow: /live-map
+Allow: /donate
 Allow: /pricing
+Allow: /sos
+Allow: /privacy
+Allow: /terms
+Allow: /disclaimer
 Allow: /login
 Allow: /register
+Allow: /forgot-password
+Allow: /corporate
+Allow: /corporate/register
+Allow: /corporate/pricing
+Allow: /corporate/leaderboard
+Allow: /premium/recurring-donations
+Allow: /premium/sponsor-parish
+Allow: /premium/business-badge
+Allow: /premium/volunteer-tools
+
+# ==================== CRAWL DELAY ====================
+
+# Be nice to our servers
+Crawl-delay: 1
+
+# ==================== SPECIFIC BOTS ====================
+
+# Google
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+# Bing
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+# Block bad bots
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /

@@ -1,109 +1,174 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Main Pages -->
+  
+  <!-- ==================== PUBLIC PAGES ==================== -->
+  
+  <!-- Home -->
   <url>
     <loc>https://jamaica-care.com/</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/home</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  
+  <!-- About -->
   <url>
     <loc>https://jamaica-care.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  
+  <!-- Contact -->
   <url>
     <loc>https://jamaica-care.com/contact</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
   </url>
+  
+  <!-- Volunteer Info -->
+  <url>
+    <loc>https://jamaica-care.com/volunteer</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  
+  <!-- Community -->
   <url>
     <loc>https://jamaica-care.com/community</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
-  <!-- Features -->
-  <url>
-    <loc>https://jamaica-care.com/requests</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://jamaica-care.com/volunteers</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
+  <!-- Leaderboard -->
   <url>
     <loc>https://jamaica-care.com/leaderboard</loc>
-    <changefreq>daily</changefreq>
+    <changefreq>hourly</changefreq>
     <priority>0.7</priority>
   </url>
+  
+  <!-- Live Map -->
   <url>
     <loc>https://jamaica-care.com/live-map</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.7</priority>
-  </url>
-  
-  <!-- Corporate -->
-  <url>
-    <loc>https://jamaica-care.com/corporate</loc>
-    <changefreq>monthly</changefreq>
+    <changefreq>always</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://jamaica-care.com/corporate/pricing</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jamaica-care.com/corporate/register</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://jamaica-care.com/corporate/leaderboard</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
   
-  <!-- Donations & Payments -->
+  <!-- Donate -->
   <url>
     <loc>https://jamaica-care.com/donate</loc>
-    <changefreq>monthly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  
+  <!-- Pricing -->
   <url>
     <loc>https://jamaica-care.com/pricing</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   
-  <!-- Authentication -->
+  <!-- SOS Emergency -->
   <url>
-    <loc>https://jamaica-care.com/login</loc>
+    <loc>https://jamaica-care.com/sos</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://jamaica-care.com/register</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.9</priority>
   </url>
   
-  <!-- Legal Pages -->
-  <url>
-    <loc>https://jamaica-care.com/terms</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
+  <!-- ==================== LEGAL PAGES ==================== -->
+  
   <url>
     <loc>https://jamaica-care.com/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  
   <url>
     <loc>https://jamaica-care.com/disclaimer</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+  
+  <!-- ==================== AUTH PAGES ==================== -->
+  
+  <url>
+    <loc>https://jamaica-care.com/login</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/register</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/forgot-password</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  
+  <!-- ==================== CORPORATE PAGES ==================== -->
+  
+  <url>
+    <loc>https://jamaica-care.com/corporate</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/corporate/register</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/corporate/pricing</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/corporate/leaderboard</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <!-- ==================== PREMIUM FEATURES ==================== -->
+  
+  <url>
+    <loc>https://jamaica-care.com/premium/recurring-donations</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/premium/sponsor-parish</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/premium/business-badge</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://jamaica-care.com/premium/volunteer-tools</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
 </urlset>
