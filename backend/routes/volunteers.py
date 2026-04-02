@@ -343,6 +343,75 @@ async def complete_training(
 
 # ============== STATS ==============
 
+@router.get("/my-requests")
+async def get_my_volunteer_requests(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get requests that this volunteer has offered to help with"""
+    from models import Request, Offer
+    
+    # Get offers made by this volunteer (user_id in Offer table)
+    result = await db.execute(
+        select(Offer, Request)
+        .join(Request, Offer.request_id == Request.id)
+        .where(Offer.user_id == current_user.id)
+        .order_by(Offer.created_at.desc())
+    )
+    rows = result.all()
+    
+    requests = []
+    for offer, request in rows:
+        requests.append({
+            "id": request.id,
+            "title": request.title,
+            "description": request.description,
+            "status": request.status,
+            "parish": request.parish,
+            "urgency": request.urgency,
+            "offer_status": offer.status,
+            "offer_id": offer.id,
+            "created_at": request.created_at.isoformat() if request.created_at else None
+        })
+    
+    return {"requests": requests}
+
+
+@router.get("/stats/me")
+async def get_my_stats(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current volunteer's statistics"""
+    stats_result = await db.execute(
+        select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
+    )
+    stats = stats_result.scalar_one_or_none()
+    
+    if not stats:
+        return {
+            "user_id": current_user.id,
+            "name": current_user.name,
+            "avatar_url": current_user.avatar_url,
+            "points": 0,
+            "level": 1,
+            "badges": [],
+            "requests_completed": 0,
+            "people_helped": 0
+        }
+    
+    return {
+        "user_id": current_user.id,
+        "name": current_user.name,
+        "avatar_url": current_user.avatar_url,
+        "points": stats.points,
+        "level": stats.level,
+        "badges": stats.badges or [],
+        "requests_completed": stats.requests_completed,
+        "people_helped": stats.people_helped
+    }
+
+
 @router.get("/{user_id}/stats")
 async def get_volunteer_stats(user_id: str, db: AsyncSession = Depends(get_db)):
     """Get volunteer statistics and achievements"""

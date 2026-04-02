@@ -132,6 +132,54 @@ app.include_router(scheduler_router)
 app.include_router(ai_agents_router)
 
 
+# ============== ALIAS ROUTES (for frontend compatibility) ==============
+# Frontend calls /api/volunteers/{id}/stats but route is /api/volunteer/{id}/stats
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from database import get_db
+from models import User, VolunteerStats
+from sqlalchemy import select
+
+alias_router = APIRouter(prefix="/api/volunteers", tags=["Volunteers Alias"])
+
+@alias_router.get("/{user_id}/stats")
+async def get_volunteer_stats_alias(user_id: str, db: AsyncSession = Depends(get_db)):
+    """Alias for /api/volunteer/{user_id}/stats - frontend compatibility"""
+    user_result = await db.execute(select(User).where(User.id == user_id))
+    user = user_result.scalar_one_or_none()
+    
+    if not user:
+        return {"user_id": user_id, "points": 0, "level": 1, "badges": [], "requests_completed": 0, "people_helped": 0}
+    
+    stats_result = await db.execute(select(VolunteerStats).where(VolunteerStats.user_id == user_id))
+    stats = stats_result.scalar_one_or_none()
+    
+    if not stats:
+        return {
+            "user_id": user_id,
+            "name": user.name,
+            "avatar_url": user.avatar_url,
+            "points": 0,
+            "level": 1,
+            "badges": [],
+            "requests_completed": 0,
+            "people_helped": 0
+        }
+    
+    return {
+        "user_id": user_id,
+        "name": user.name,
+        "avatar_url": user.avatar_url,
+        "points": stats.points,
+        "level": stats.level,
+        "badges": stats.badges or [],
+        "requests_completed": stats.requests_completed,
+        "people_helped": stats.people_helped
+    }
+
+app.include_router(alias_router)
+
+
 # ============== WEBSOCKET (kept in main for connection management) ==============
 class ConnectionManager:
     """WebSocket connection manager for real-time features"""
