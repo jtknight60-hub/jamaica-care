@@ -130,23 +130,19 @@ async def create_donation(
         # Generate idempotency key if not provided
         idempotency_key = request.idempotency_key or str(uuid.uuid4())
         
-        # Create payment using new SDK format
-        from square.types import CreatePaymentRequest, Money
-        
-        payment_request = CreatePaymentRequest(
+        # Create payment using the correct SDK method
+        result = client.payments.create(
             source_id=request.source_id,
             idempotency_key=idempotency_key,
-            amount_money=Money(
-                amount=request.amount_cents,
-                currency="USD"
-            ),
+            amount_money={
+                "amount": request.amount_cents,
+                "currency": "USD"
+            },
             autocomplete=True,
             location_id=location_id,
             note=request.note or f"Donation from {request.donor_name}",
             buyer_email_address=request.donor_email
         )
-        
-        result = client.payments.create(body=payment_request)
         
         if result.payment:
             payment = result.payment
@@ -210,78 +206,71 @@ async def create_recurring_donation(
         idempotency_key = request.idempotency_key or str(uuid.uuid4())
         
         # Step 1: Create customer
-        customer_body = {
-            "idempotency_key": f"{idempotency_key}_customer",
-            "given_name": request.donor_name.split()[0] if request.donor_name else "Donor",
-            "family_name": request.donor_name.split()[-1] if len(request.donor_name.split()) > 1 else "",
-            "email_address": request.donor_email,
-            "note": "Recurring donation subscriber"
-        }
+        customer_result = client.customers.create(
+            idempotency_key=f"{idempotency_key}_customer",
+            given_name=request.donor_name.split()[0] if request.donor_name else "Donor",
+            family_name=request.donor_name.split()[-1] if len(request.donor_name.split()) > 1 else "",
+            email_address=request.donor_email,
+            note="Recurring donation subscriber"
+        )
         
-        customer_result = client.customers.create_customer(body=customer_body)
+        if not customer_result.customer:
+            error_msg = "Failed to create customer"
+            if hasattr(customer_result, 'errors') and customer_result.errors:
+                error_msg = "; ".join([f"{e.code}: {e.detail}" for e in customer_result.errors])
+            raise HTTPException(status_code=400, detail=error_msg)
         
-        if not customer_result.is_success():
-            errors = customer_result.errors or []
-            error_msg = "; ".join([f"{e.get('code')}: {e.get('detail')}" for e in errors])
-            raise HTTPException(status_code=400, detail=f"Failed to create customer: {error_msg}")
-        
-        customer_id = customer_result.body["customer"]["id"]
+        customer_id = customer_result.customer.id
         
         # Step 2: Create card on file
-        card_body = {
-            "idempotency_key": f"{idempotency_key}_card",
-            "source_id": request.source_id,
-            "card": {
-                "customer_id": customer_id
-            }
-        }
+        card_result = client.cards.create(
+            idempotency_key=f"{idempotency_key}_card",
+            source_id=request.source_id,
+            card={"customer_id": customer_id}
+        )
         
-        card_result = client.cards.create_card(body=card_body)
+        if not card_result.card:
+            error_msg = "Failed to save card"
+            if hasattr(card_result, 'errors') and card_result.errors:
+                error_msg = "; ".join([f"{e.code}: {e.detail}" for e in card_result.errors])
+            raise HTTPException(status_code=400, detail=error_msg)
         
-        if not card_result.is_success():
-            errors = card_result.errors or []
-            error_msg = "; ".join([f"{e.get('code')}: {e.get('detail')}" for e in errors])
-            raise HTTPException(status_code=400, detail=f"Failed to save card: {error_msg}")
-        
-        card_id = card_result.body["card"]["id"]
+        card_id = card_result.card.id
         
         # Step 3: Process first payment immediately
-        payment_body = {
-            "source_id": card_id,
-            "idempotency_key": f"{idempotency_key}_payment",
-            "amount_money": {
+        payment_result = client.payments.create(
+            source_id=card_id,
+            idempotency_key=f"{idempotency_key}_payment",
+            amount_money={
                 "amount": request.amount_cents,
                 "currency": "USD"
             },
-            "autocomplete": True,
-            "location_id": location_id,
-            "customer_id": customer_id,
-            "note": f"Recurring {request.frequency.lower()} donation from {request.donor_name}"
-        }
+            autocomplete=True,
+            location_id=location_id,
+            customer_id=customer_id,
+            note=f"Recurring {request.frequency.lower()} donation from {request.donor_name}"
+        )
         
-        payment_result = client.payments.create_payment(body=payment_body)
-        
-        if payment_result.is_success():
-            payment = payment_result.body.get("payment", {})
+        if payment_result.payment:
+            payment = payment_result.payment
             
-            # Store subscription record in database
-            # You could create a RecurringDonation model for this
             logger.info(f"Recurring donation created: {customer_id} - ${request.amount_cents/100}/{request.frequency}")
             
             return {
                 "success": True,
                 "customer_id": customer_id,
                 "card_id": card_id,
-                "payment_id": payment.get("id"),
+                "payment_id": payment.id,
                 "status": "ACTIVE",
                 "frequency": request.frequency,
                 "amount_cents": request.amount_cents,
                 "message": f"Thank you! Your {request.frequency.lower()} donation of ${request.amount_cents/100:.2f} has been set up."
             }
         else:
-            errors = payment_result.errors or []
-            error_msg = "; ".join([f"{e.get('code')}: {e.get('detail')}" for e in errors])
-            raise HTTPException(status_code=400, detail=f"First payment failed: {error_msg}")
+            error_msg = "First payment failed"
+            if hasattr(payment_result, 'errors') and payment_result.errors:
+                error_msg = "; ".join([f"{e.code}: {e.detail}" for e in payment_result.errors])
+            raise HTTPException(status_code=400, detail=error_msg)
             
     except HTTPException:
         raise
