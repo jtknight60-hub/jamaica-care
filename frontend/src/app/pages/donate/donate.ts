@@ -199,12 +199,15 @@ export class DonateComponent implements OnInit, AfterViewInit {
   processPayPalPayment(amount: number) {
     this.loading = true;
     
-    this.http.post(`${environment.apiUrl}/payments/paypal/create`, {
+    this.http.post(`${environment.apiUrl}/payments/donate`, {
       amount,
-      donor_name: this.isAnonymous ? 'Anonymous' : this.donorName,
-      donor_email: this.donorEmail,
+      currency: 'USD',
+      provider: 'paypal',
+      donor_name: this.isAnonymous ? 'Anonymous' : (this.donorName || 'Supporter'),
+      donor_email: this.donorEmail || '',
       message: this.message,
-      is_anonymous: this.isAnonymous
+      is_anonymous: this.isAnonymous,
+      origin_url: window.location.origin
     }).subscribe({
       next: (response: any) => {
         if (response.approval_url) {
