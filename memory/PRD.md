@@ -81,11 +81,22 @@ Platform connecting people with disabilities to support and volunteers across Ja
   - APIs at `/api/ai/*`
   - **Smart Help Matching** - Auto-matches requests with best volunteers
   - **Request Triage** - Auto-categorizes and prioritizes requests
-  - **SOS Response** - Handles emergency conversations
-  - **Volunteer Coach** - Guides volunteers (UI widget for volunteers)
-  - **Donation Assistant** - Helps donors understand impact
+  - **SOS Response** - Handles emergency conversations (with session_id)
+  - **Volunteer Coach** - Guides volunteers (UI widget for volunteers) (with session_id)
+  - **Donation Assistant** - Helps donors understand impact (with session_id)
   - **Content Moderation** - Reviews posts for safety
   - **Translation** - Multi-language support (EN, ES, FR, Patois)
+
+- [x] **Session ID Support for Multi-Turn Conversations (April 2, 2026)**
+  - Added session_id to SOS Response, Volunteer Coach, and Donation Assistant
+  - Frontend components store and reuse session_id for conversation continuity
+  - APIs return session_id in response for client tracking
+
+- [x] **Donation Assistant Integration on /donate Page (April 2, 2026)**
+  - Expandable chat widget on donate page
+  - Public endpoint (no auth required)
+  - Suggested questions for common donor inquiries
+  - Session-aware for multi-turn conversations
 
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
