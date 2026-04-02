@@ -21,6 +21,176 @@ def require_admin(user: User) -> User:
     return user
 
 
+# ============== MANUAL USER VERIFICATION ==============
+
+@router.post("/verify-user")
+async def admin_verify_user(
+    data: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Manually verify a user who completed training but verification failed.
+    Admin only endpoint.
+    
+    Body: {"email": "user@example.com"} or {"user_id": "uuid"}
+    """
+    require_admin(current_user)
+    
+    email = data.get("email")
+    user_id = data.get("user_id")
+    
+    if not email and not user_id:
+        raise HTTPException(status_code=400, detail="Provide either 'email' or 'user_id'")
+    
+    # Find the user
+    if email:
+        result = await db.execute(select(User).where(User.email == email))
+    else:
+        result = await db.execute(select(User).where(User.id == user_id))
+    
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.is_verified and user.training_completed:
+        return {
+            "success": True,
+            "message": f"User {user.name} ({user.email}) is already verified",
+            "user_id": user.id,
+            "was_already_verified": True
+        }
+    
+    # Generate certificate
+    import uuid
+    from certificate_service import generate_certificate_pdf, send_certificate_email
+    
+    certificate_id = f"JC-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
+    
+    # Update user verification status
+    user.is_verified = True
+    user.training_completed = True
+    user.training_completed_at = datetime.utcnow()
+    
+    # Try to send certificate
+    try:
+        pdf_bytes = generate_certificate_pdf(
+            volunteer_name=user.name,
+            completion_date=datetime.utcnow(),
+            certificate_id=certificate_id
+        )
+        
+        email_sent = await send_certificate_email(
+            recipient_email=user.email,
+            recipient_name=user.name,
+            certificate_pdf=pdf_bytes,
+            certificate_id=certificate_id
+        )
+        
+        if email_sent:
+            user.certificate_sent = True
+    except Exception as e:
+        # Log but don't fail - user is still verified
+        import logging
+        logging.error(f"Certificate generation failed for {user.email}: {e}")
+    
+    await db.commit()
+    
+    return {
+        "success": True,
+        "message": f"User {user.name} ({user.email}) has been verified",
+        "user_id": user.id,
+        "certificate_id": certificate_id,
+        "certificate_sent": user.certificate_sent,
+        "verified_at": user.training_completed_at.isoformat() if user.training_completed_at else None
+    }
+
+
+@router.post("/bulk-verify-users")
+async def admin_bulk_verify_users(
+    data: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Bulk verify multiple users by email list.
+    Admin only endpoint.
+    
+    Body: {"emails": ["user1@example.com", "user2@example.com"]}
+    """
+    require_admin(current_user)
+    
+    emails = data.get("emails", [])
+    
+    if not emails:
+        raise HTTPException(status_code=400, detail="Provide list of emails")
+    
+    results = []
+    
+    for email in emails:
+        result = await db.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+        
+        if not user:
+            results.append({"email": email, "status": "not_found"})
+            continue
+        
+        if user.is_verified and user.training_completed:
+            results.append({"email": email, "status": "already_verified", "user_id": user.id})
+            continue
+        
+        # Verify user
+        user.is_verified = True
+        user.training_completed = True
+        user.training_completed_at = datetime.utcnow()
+        
+        results.append({"email": email, "status": "verified", "user_id": user.id})
+    
+    await db.commit()
+    
+    return {
+        "success": True,
+        "total_processed": len(emails),
+        "results": results
+    }
+
+
+@router.get("/unverified-volunteers")
+async def admin_get_unverified_volunteers(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get list of volunteers who are not yet verified.
+    Useful to find users affected by the verification bug.
+    """
+    require_admin(current_user)
+    
+    result = await db.execute(
+        select(User)
+        .where(User.role == 'volunteer')
+        .where((User.is_verified == False) | (User.is_verified == None))
+        .order_by(User.created_at.desc())
+    )
+    users = result.scalars().all()
+    
+    return {
+        "count": len(users),
+        "unverified_volunteers": [
+            {
+                "id": u.id,
+                "name": u.name,
+                "email": u.email,
+                "parish": u.parish,
+                "training_completed": u.training_completed,
+                "created_at": u.created_at.isoformat() if u.created_at else None
+            }
+            for u in users
+        ]
+    }
+
+
 @router.get("/users")
 async def get_all_users(
     current_user: User = Depends(get_current_user),
