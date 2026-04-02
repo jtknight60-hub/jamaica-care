@@ -42,6 +42,29 @@ async def create_request(
     db: AsyncSession = Depends(get_db)
 ):
     """Create a new help request"""
+    # Auto-triage the request using AI
+    triage_result = None
+    try:
+        from ai_agents import triage_request
+        triage_result = await triage_request(
+            title=data.title,
+            description=data.description,
+            user_parish=data.parish
+        )
+        logger.info(f"AI Triage result: {triage_result}")
+    except Exception as e:
+        logger.warning(f"AI triage failed: {e}")
+    
+    # Use AI-suggested category and urgency if not provided
+    category = data.category
+    urgency = data.urgency or 'medium'
+    
+    if triage_result:
+        if not category and triage_result.get('category'):
+            category = triage_result['category']
+        if not data.urgency and triage_result.get('urgency'):
+            urgency = triage_result['urgency']
+    
     help_request = HelpRequest(
         title=data.title,
         description=data.description,
@@ -49,8 +72,8 @@ async def create_request(
         parish=data.parish,
         latitude=data.latitude,
         longitude=data.longitude,
-        category=data.category,
-        urgency=data.urgency or 'medium',
+        category=category,
+        urgency=urgency,
         user_id=current_user.id
     )
     

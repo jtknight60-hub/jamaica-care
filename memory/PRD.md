@@ -77,6 +77,16 @@ Platform connecting people with disabilities to support and volunteers across Ja
     - Milestone achieved → notifies volunteer of new badge
     - Weekly progress → sent via scheduler with stats
 
+- [x] **7 AI Agents Implemented**
+  - APIs at `/api/ai/*`
+  - **Smart Help Matching** - Auto-matches requests with best volunteers
+  - **Request Triage** - Auto-categorizes and prioritizes requests
+  - **SOS Response** - Handles emergency conversations
+  - **Volunteer Coach** - Guides volunteers (UI widget for volunteers)
+  - **Donation Assistant** - Helps donors understand impact
+  - **Content Moderation** - Reviews posts for safety
+  - **Translation** - Multi-language support (EN, ES, FR, Patois)
+
 #### Security Fixes
 - [x] **Supabase RLS Enabled** on:
   - `parish_sponsors`
