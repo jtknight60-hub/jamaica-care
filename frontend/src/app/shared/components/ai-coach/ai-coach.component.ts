@@ -346,6 +346,7 @@ export class AiCoachComponent implements OnInit {
   isExpanded = false;
   isLoading = false;
   inputMessage = '';
+  sessionId = ''; // For multi-turn conversations
   messages: Message[] = [];
   
   ngOnInit() {
@@ -385,11 +386,16 @@ export class AiCoachComponent implements OnInit {
       content: m.content
     }));
     
-    this.http.post<{ response: string }>(`${environment.apiUrl}/ai/coach`, {
+    this.http.post<{ response: string; session_id: string }>(`${environment.apiUrl}/ai/coach`, {
       question: userMessage,
-      conversation_history: history
+      conversation_history: history,
+      session_id: this.sessionId || undefined
     }).subscribe({
       next: (res) => {
+        // Store session ID for multi-turn conversations
+        if (res.session_id) {
+          this.sessionId = res.session_id;
+        }
         this.messages.push({
           role: 'coach',
           content: res.response,

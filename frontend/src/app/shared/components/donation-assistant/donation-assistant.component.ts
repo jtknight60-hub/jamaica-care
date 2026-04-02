@@ -235,6 +235,7 @@ export class DonationAssistantComponent {
   
   question = '';
   isLoading = false;
+  sessionId = ''; // For multi-turn conversations
   messages: { text: string; isUser: boolean }[] = [
     { text: "Hi! I'm here to help you understand how your donation makes a difference in Jamaica. What would you like to know?", isUser: false }
   ];
@@ -252,10 +253,15 @@ export class DonationAssistantComponent {
     this.question = '';
     this.isLoading = true;
     
-    this.http.post<{ response: string }>(`${environment.apiUrl}/ai/donation-assist`, {
-      question: q
+    this.http.post<{ response: string; session_id: string }>(`${environment.apiUrl}/ai/donation-assist`, {
+      question: q,
+      session_id: this.sessionId || undefined
     }).subscribe({
       next: (res) => {
+        // Store session ID for multi-turn conversations
+        if (res.session_id) {
+          this.sessionId = res.session_id;
+        }
         this.messages.push({ text: res.response, isUser: false });
         this.isLoading = false;
       },

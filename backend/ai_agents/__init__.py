@@ -261,7 +261,8 @@ Keep responses brief (2-3 sentences max) to get critical info quickly."""
 async def handle_sos_message(
     user_message: str,
     conversation_history: List[Dict] = None,
-    user_location: str = None
+    user_location: str = None,
+    session_id: str = None
 ) -> Dict:
     """
     Handle an SOS emergency conversation.
@@ -279,7 +280,7 @@ async def handle_sos_message(
     
     full_message = f"{context}\nUser's current message: {user_message}"
     
-    response = await call_llm(SOS_RESPONSE_PROMPT, full_message)
+    response = await call_llm(SOS_RESPONSE_PROMPT, full_message, session_id=session_id)
     
     if not response:
         return {
@@ -324,7 +325,8 @@ Always encourage them to make a positive impact in their community."""
 async def coach_volunteer(
     question: str,
     volunteer_info: Dict = None,
-    conversation_history: List[Dict] = None
+    conversation_history: List[Dict] = None,
+    session_id: str = None
 ) -> str:
     """
     Provide coaching and guidance to volunteers.
@@ -347,7 +349,7 @@ Volunteer Info:
     
     full_message = f"{context}\nVolunteer's question: {question}"
     
-    response = await call_llm(VOLUNTEER_COACH_PROMPT, full_message)
+    response = await call_llm(VOLUNTEER_COACH_PROMPT, full_message, session_id=session_id)
     
     if not response:
         return "I'm here to help you on your volunteer journey! You can start by completing your training in the Volunteer section, then browse help requests in your area. Every small act of kindness makes a big difference! 🇯🇲"
@@ -375,7 +377,8 @@ Always thank them for their generosity and interest in helping Jamaica."""
 
 async def assist_donor(
     question: str,
-    donation_stats: Dict = None
+    donation_stats: Dict = None,
+    session_id: str = None
 ) -> str:
     """
     Assist potential or existing donors with questions.
@@ -392,7 +395,7 @@ Platform Impact:
     
     full_message = f"{context}\nDonor's question: {question}"
     
-    response = await call_llm(DONATION_ASSISTANT_PROMPT, full_message)
+    response = await call_llm(DONATION_ASSISTANT_PROMPT, full_message, session_id=session_id)
     
     if not response:
         return "Thank you for your interest in supporting Jamaica Care! Your donation helps us connect volunteers with community members in need across Jamaica's 14 parishes. Every dollar goes directly to supporting our mission. Would you like to make a one-time donation or set up monthly giving?"

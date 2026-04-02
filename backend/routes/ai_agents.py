@@ -40,16 +40,19 @@ class TriageRequest(BaseModel):
 
 class SOSMessage(BaseModel):
     message: str
+    session_id: Optional[str] = None  # For multi-turn conversations
     conversation_history: Optional[List[Dict]] = None
 
 
 class CoachQuestion(BaseModel):
     question: str
+    session_id: Optional[str] = None  # For multi-turn conversations
     conversation_history: Optional[List[Dict]] = None
 
 
 class DonorQuestion(BaseModel):
     question: str
+    session_id: Optional[str] = None  # For multi-turn conversations
 
 
 class ModerateRequest(BaseModel):
@@ -103,8 +106,9 @@ async def api_match_volunteers(
             "name": v.name,
             "parish": v.parish,
             "skills": v.skills.split(',') if v.skills else [],
-            "rating": stats.average_rating if stats else None,
-            "completed_tasks": stats.requests_completed if stats else 0
+            "rating": stats.level if stats else 1,  # Use level as a rating proxy
+            "completed_tasks": stats.requests_completed if stats else 0,
+            "total_points": stats.total_points if stats else 0
         })
     
     # Build request data
@@ -155,17 +159,22 @@ async def api_sos_chat(
     current_user: User = Depends(get_current_user)
 ):
     """Handle SOS emergency chat messages"""
+    # Generate session ID from user ID if not provided (for multi-turn)
+    session_id = data.session_id or f"sos_{current_user.id}"
+    
     result = await handle_sos_message(
         user_message=data.message,
         conversation_history=data.conversation_history,
-        user_location=current_user.parish
+        user_location=current_user.parish,
+        session_id=session_id
     )
     
     return {
         "response": result.get("response"),
         "urgency": result.get("urgency", "emergency"),
         "user_id": current_user.id,
-        "user_name": current_user.name
+        "user_name": current_user.name,
+        "session_id": session_id
     }
 
 
@@ -178,6 +187,9 @@ async def api_volunteer_coach(
     db: AsyncSession = Depends(get_db)
 ):
     """Get coaching and guidance as a volunteer"""
+    # Generate session ID from user ID if not provided (for multi-turn)
+    session_id = data.session_id or f"coach_{current_user.id}"
+    
     # Get volunteer stats
     stats_result = await db.execute(
         select(VolunteerStats).where(VolunteerStats.user_id == current_user.id)
@@ -194,12 +206,14 @@ async def api_volunteer_coach(
     response = await coach_volunteer(
         question=data.question,
         volunteer_info=volunteer_info,
-        conversation_history=data.conversation_history
+        conversation_history=data.conversation_history,
+        session_id=session_id
     )
     
     return {
         "response": response,
-        "volunteer_level": volunteer_info.get("level", 1)
+        "volunteer_level": volunteer_info.get("level", 1),
+        "session_id": session_id
     }
 
 
@@ -213,6 +227,10 @@ async def api_donation_assist(
     """Get assistance with donation questions (public endpoint)"""
     from sqlalchemy import func
     from models import Donation
+    import uuid
+    
+    # Generate session ID if not provided (for multi-turn)
+    session_id = data.session_id or f"donor_{uuid.uuid4().hex[:8]}"
     
     # Get platform stats for context
     try:
@@ -237,11 +255,13 @@ async def api_donation_assist(
     
     response = await assist_donor(
         question=data.question,
-        donation_stats=donation_stats
+        donation_stats=donation_stats,
+        session_id=session_id
     )
     
     return {
-        "response": response
+        "response": response,
+        "session_id": session_id
     }
 
 
