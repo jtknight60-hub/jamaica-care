@@ -118,6 +118,27 @@
           </div>
         </div>
 
+        <!-- Donation Assistant Section -->
+        <div class="assistant-section mt-5">
+          <div class="assistant-header" (click)="showAssistant = !showAssistant">
+            <div class="assistant-toggle">
+              <div class="assistant-icon">
+                <i class="fas fa-robot"></i>
+              </div>
+              <div class="assistant-info">
+                <h4>Have Questions?</h4>
+                <p>Our AI Donation Assistant can help you understand how your contribution makes a difference</p>
+              </div>
+            </div>
+            <button class="toggle-btn" data-testid="toggle-assistant-btn">
+              <i class="fas" [ngClass]="showAssistant ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </button>
+          </div>
+          <div class="assistant-content" [class.expanded]="showAssistant">
+            <app-donation-assistant *ngIf="showAssistant"></app-donation-assistant>
+          </div>
+        </div>
+
         <!-- Impact Stats -->
         <div class="row mt-5 g-4 text-center">
           <div class="col-md-4">

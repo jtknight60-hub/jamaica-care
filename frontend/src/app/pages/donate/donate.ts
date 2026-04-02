@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PaymentService } from '../../services/payment.service';
 import { ToastrService } from 'ngx-toastr';
+import { DonationAssistantComponent } from '../../shared/components/donation-assistant/donation-assistant.component';
 
 @Component({
   selector: 'app-donate',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DonationAssistantComponent],
   templateUrl: './donate.html',
   styleUrl: './donate.css'
 })
@@ -23,6 +24,7 @@ export class DonateComponent {
   message = '';
   isAnonymous = false;
   loading = false;
+  showAssistant = false;  // Toggle for donation assistant
 
   selectAmount(amount: number) {
     this.selectedAmount = amount;
