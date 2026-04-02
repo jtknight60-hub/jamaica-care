@@ -128,6 +128,32 @@
 
 .dropdown-menu {
   border-radius: 12px;
+  min-width: 260px;
+  max-width: 300px;
+  overflow: visible;
+}
+
+/* User dropdown specific styles */
+.dropdown-menu.dropdown-menu-end {
+  right: 0;
+  left: auto;
+}
+
+.dropdown-menu .dropdown-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0.5rem 1rem;
+}
+
+/* Ensure dropdown is not cut off by parent containers */
+.nav-item.dropdown {
+  position: relative;
+}
+
+.nav-item.dropdown .dropdown-menu {
+  position: absolute;
+  z-index: 1050;
 }
 
 .search-dropdown {

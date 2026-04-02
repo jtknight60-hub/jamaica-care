@@ -103,7 +103,7 @@
             </div>
             <span class="user-first-name" data-testid="user-first-name">{{ getFirstName() }}</span>
           </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 py-2" style="border-radius: 12px; min-width: 240px;">
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 py-2" style="border-radius: 12px; min-width: 280px; width: max-content;">
             <li class="px-3 pb-2 pt-1">
               <div class="fw-bold text-dark">{{ user.name }}</div>
               <div class="small text-muted">{{ user.email }}</div>
@@ -111,21 +111,21 @@
             </li>
             <li><hr class="dropdown-divider opacity-10 my-2"></li>
             
-            <li *ngIf="isUser()"><a class="dropdown-item py-2" routerLink="/user-dashboard">User Dashboard</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-dashboard">Volunteer Dashboard</a></li>
+            <li *ngIf="isUser()"><a class="dropdown-item py-2 px-3" routerLink="/user-dashboard">User Dashboard</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-dashboard">Volunteer Dashboard</a></li>
             
-            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/requests">Requests</a></li>
-            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2" routerLink="/offers">Offers</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-offers">My Volunteer Offers</a></li>
-            <li><a class="dropdown-item py-2" routerLink="/messages"><i class="fas fa-comments me-2"></i>Messages</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/volunteer-calendar"><i class="fas fa-calendar-alt me-2"></i>My Availability</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2" routerLink="/background-check"><i class="fas fa-shield-alt me-2"></i>Background Check</a></li>
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/requests">Requests</a></li>
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/offers">Offers</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-offers">My Volunteer Offers</a></li>
+            <li><a class="dropdown-item py-2 px-3" routerLink="/messages"><i class="fas fa-comments me-2"></i>Messages</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-calendar"><i class="fas fa-calendar-alt me-2"></i>My Availability</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/background-check"><i class="fas fa-shield-alt me-2"></i>Background Check</a></li>
             
-            <li *ngIf="isAdmin()"><a class="dropdown-item py-2 fw-semibold text-primary" routerLink="/admin-dashboard">Admin Dashboard</a></li>
+            <li *ngIf="isAdmin()"><a class="dropdown-item py-2 px-3 fw-semibold text-primary" routerLink="/admin-dashboard">Admin Dashboard</a></li>
             
             <li><hr class="dropdown-divider opacity-10 my-2"></li>
-            <li><a class="dropdown-item py-2" routerLink="/profile">Profile Settings</a></li>
-            <li><button class="dropdown-item py-2 text-danger fw-medium" (click)="logout()">Sign Out</button></li>
+            <li><a class="dropdown-item py-2 px-3" routerLink="/profile">Profile Settings</a></li>
+            <li><button class="dropdown-item py-2 px-3 text-danger fw-medium" (click)="logout()">Sign Out</button></li>
           </ul>
         </li>
       </ul>
