@@ -131,6 +131,10 @@ app.include_router(volunteer_matching_router)
 app.include_router(scheduler_router)
 app.include_router(ai_agents_router)
 
+# Square Payment Gateway
+from routes.square_payments import router as square_router
+app.include_router(square_router)
+
 
 # ============== ALIAS ROUTES (for frontend compatibility) ==============
 # Frontend calls /api/volunteers/{id}/stats but route is /api/volunteer/{id}/stats

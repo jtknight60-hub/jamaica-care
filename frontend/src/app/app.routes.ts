@@ -37,13 +37,6 @@ export const routes: Routes = [
         (m) => m.GoogleCallbackComponent,
       ),
   },
-  {
-    path: 'facebook-callback',
-    loadComponent: () =>
-      import('./features/auth/facebook-callback/facebook-callback').then(
-        (m) => m.FacebookCallbackComponent,
-      ),
-  },
   // Legacy route - redirect to google-callback
   {
     path: 'social-callback',

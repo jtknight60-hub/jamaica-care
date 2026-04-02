@@ -93,27 +93,53 @@
           <!-- Payment Buttons -->
           <div class="section">
             <h4 class="section-title">Payment Method</h4>
-            <div class="payment-buttons">
+            
+            <!-- Payment Method Selection -->
+            <div class="payment-method-tabs mb-4">
               <button 
-                class="btn btn-wipay btn-lg"
-                [disabled]="loading || !getFinalAmount()"
-                (click)="donate('wipay')"
-                data-testid="donate-wipay-btn">
+                class="method-tab"
+                [class.active]="paymentMethod === 'square'"
+                (click)="setPaymentMethod('square')"
+                data-testid="method-square">
                 <i class="fas fa-credit-card me-2"></i>
-                Pay with WiPay
+                Credit/Debit Card
               </button>
               <button 
-                class="btn btn-paypal btn-lg"
-                [disabled]="loading || !getFinalAmount()"
-                (click)="donate('paypal')"
-                data-testid="donate-paypal-btn">
+                class="method-tab"
+                [class.active]="paymentMethod === 'paypal'"
+                (click)="setPaymentMethod('paypal')"
+                data-testid="method-paypal">
                 <i class="fab fa-paypal me-2"></i>
-                Pay with PayPal
+                PayPal
               </button>
             </div>
+
+            <!-- Square Card Form -->
+            <div *ngIf="paymentMethod === 'square'" class="square-card-section">
+              <div id="square-card-container" class="square-card-container mb-3"></div>
+              <p *ngIf="!squareLoaded" class="text-muted small">
+                <i class="fas fa-spinner fa-spin me-1"></i> Loading secure payment form...
+              </p>
+            </div>
+
+            <!-- Submit Button -->
+            <button 
+              class="btn btn-donate btn-lg w-100"
+              [disabled]="loading || !getFinalAmount()"
+              (click)="donate()"
+              data-testid="donate-btn">
+              <span *ngIf="loading">
+                <i class="fas fa-spinner fa-spin me-2"></i> Processing...
+              </span>
+              <span *ngIf="!loading">
+                <i class="fas fa-heart me-2"></i>
+                Donate ${{ getFinalAmount() || '0' }}
+              </span>
+            </button>
+
             <p class="text-center text-muted mt-3 mb-0">
               <i class="fas fa-lock me-1"></i>
-              Secure payment processing • Caribbean-friendly payments
+              Secure payment powered by Square
             </p>
           </div>
         </div>

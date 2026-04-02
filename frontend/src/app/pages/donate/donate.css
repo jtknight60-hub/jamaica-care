@@ -64,6 +64,69 @@
   color: white;
 }
 
+/* Payment Method Tabs */
+.payment-method-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 12px;
+}
+
+.method-tab {
+  padding: 1rem;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.method-tab:hover {
+  color: #1e293b;
+}
+
+.method-tab.active {
+  background: white;
+  color: #1e293b;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Square Card Container */
+.square-card-container {
+  min-height: 60px;
+  padding: 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.btn-donate {
+  background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+  border: none;
+  color: white;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 1rem 2rem;
+  font-size: 1.1rem;
+}
+
+.btn-donate:hover {
+  background: linear-gradient(135deg, #db2777 0%, #e11d48 100%);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(236, 72, 153, 0.3);
+}
+
+.btn-donate:disabled {
+  background: #94a3b8;
+  transform: none;
+  box-shadow: none;
+}
+
 .payment-buttons {
   display: grid;
   grid-template-columns: 1fr 1fr;
