@@ -298,9 +298,9 @@ async def complete_training(
     if score < 80:
         raise HTTPException(status_code=400, detail="Score must be 80% or higher to pass")
     
-    # Mark training as complete
+    # Mark training as complete (use naive datetime for database compatibility)
     current_user.training_completed = True
-    current_user.training_completed_at = datetime.now(timezone.utc)
+    current_user.training_completed_at = datetime.utcnow()
     current_user.is_verified = True
     
     # Generate certificate
@@ -310,7 +310,7 @@ async def complete_training(
         # Generate PDF
         pdf_bytes = generate_certificate_pdf(
             volunteer_name=current_user.name,
-            completion_date=datetime.now(timezone.utc),
+            completion_date=datetime.utcnow(),
             certificate_id=certificate_id
         )
         
