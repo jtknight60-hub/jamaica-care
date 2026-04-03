@@ -7,11 +7,19 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Frontend**: Angular 21 + Tailwind CSS (PWA)
 - **Backend**: Python/FastAPI + SQLAlchemy + Supabase (PostgreSQL)
 - **AI Chat**: OpenAI gpt-4o-mini (Emergent LLM Key)
-- **Payments**: PayPal (PRODUCTION - WORKING)
-- **Auth**: JWT + Direct Google OAuth + Direct Facebook OAuth
+- **Payments**: PayPal (PRODUCTION - WORKING), Square (Configured - Pending Account Verification)
+- **Auth**: JWT + Direct Google OAuth (Facebook removed)
 - **Maps**: Google Maps API
 - **Email**: SendGrid (Certificates, Notifications)
 - **Security**: RLS Enabled, JWT, Rate Limiting
+
+## Latest Session Updates (April 3, 2026)
+- ✅ Frontend Performance Optimization Complete (Lazy-loaded AI/Socket services)
+- ✅ Square Payments Integration Complete (Code works, awaiting user's Square account verification)
+- ✅ Facebook OAuth Removed
+- ✅ SEO Infrastructure Added (sitemap.xml, robots.txt)
+- ✅ All 7 AI Agents support session_id for multi-turn conversations
+- ✅ Backend Pytest regression suite created
 
 ---
 
