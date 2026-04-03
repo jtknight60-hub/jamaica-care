@@ -13,31 +13,42 @@ export interface LiveLocation {
   providedIn: 'root',
 })
 export class SocketService {
-  private socket: Socket;
+  private socket: Socket | null = null;
 
   constructor() {
-    this.socket = io(environment.socketUrl, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 5,
-    });
+    // Socket connection is now lazy - only connects when needed
+  }
 
-    this.socket.on('connect', () => {
-      console.log('Socket connected:', this.socket.id);
-    });
+  private ensureConnected(): Socket {
+    if (!this.socket) {
+      this.socket = io(environment.socketUrl, {
+        transports: ['websocket', 'polling'],
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionAttempts: 5,
+        autoConnect: false // Don't auto-connect
+      });
 
-    this.socket.on('disconnect', () => {
-      console.log('Socket disconnected');
-    });
+      this.socket.on('connect', () => {
+        console.log('Socket connected:', this.socket?.id);
+      });
 
-    this.socket.on('connect_error', (error) => {
-      console.error('Socket connection error:', error);
-    });
+      this.socket.on('disconnect', () => {
+        console.log('Socket disconnected');
+      });
+
+      this.socket.on('connect_error', (error) => {
+        console.error('Socket connection error:', error);
+      });
+      
+      this.socket.connect();
+    }
+    return this.socket;
   }
 
   joinRoom(roomId: string): void {
     if (roomId) {
+      const socket = this.ensureConnected();
       let name: string | undefined;
       try {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -45,24 +56,25 @@ export class SocketService {
       } catch {
         name = undefined;
       }
-      this.socket.emit('joinRoom', { roomId, name });
+      socket.emit('joinRoom', { roomId, name });
     }
   }
 
   sendLocation(roomId: string, location: LiveLocation): void {
-    if (this.socket.connected) {
+    if (this.socket?.connected) {
       this.socket.emit('locationUpdate', { roomId, ...location });
     }
   }
 
   onLiveLocation(): Observable<LiveLocation> {
+    const socket = this.ensureConnected();
     return new Observable((observer) => {
-      this.socket.on('liveLocation', (loc: LiveLocation) => {
+      socket.on('liveLocation', (loc: LiveLocation) => {
         observer.next(loc);
       });
 
       return () => {
-        this.socket.off('liveLocation');
+        socket.off('liveLocation');
       };
     });
   }

@@ -45,8 +45,16 @@ export class AiChatComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Warm up the LLM on page load to reduce first message latency
-    this.warmUpLLM();
+    // Only warm up LLM when chat is first opened, not on page load
+    // This improves initial page load performance
+  }
+  
+  toggleChat(): void {
+    this.isOpen = !this.isOpen;
+    // Warm up LLM only when user first opens chat
+    if (this.isOpen && !this.isWarmedUp) {
+      this.warmUpLLM();
+    }
   }
 
   private warmUpLLM(): void {
