@@ -36,12 +36,14 @@
 
       <form (ngSubmit)="login()" class="mt-3">
         <div class="mb-3">
-          <label class="form-label">Email</label>
+          <label class="form-label" for="login-email">Email</label>
           <input
             type="email"
             class="form-control"
             [(ngModel)]="credentials.email"
             name="email"
+            id="login-email"
+            autocomplete="email"
             required
             [class.is-invalid]="errorMessage"
             data-testid="email-input"
@@ -49,12 +51,14 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Password</label>
+          <label class="form-label" for="login-password">Password</label>
           <input
             type="password"
             class="form-control"
             [(ngModel)]="credentials.password"
             name="password"
+            id="login-password"
+            autocomplete="current-password"
             required
             [class.is-invalid]="errorMessage"
             data-testid="password-input"

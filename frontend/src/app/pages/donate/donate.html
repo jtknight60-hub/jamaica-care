@@ -27,12 +27,14 @@
               </button>
             </div>
             <div class="custom-amount mt-3">
-              <label class="form-label">Or enter custom amount</label>
+              <label class="form-label" for="custom-amount">Or enter custom amount</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
                 <input 
                   type="number" 
                   class="form-control form-control-lg"
+                  id="custom-amount"
+                  name="customAmount"
                   [(ngModel)]="customAmount"
                   (focus)="useCustomAmount()"
                   placeholder="Enter amount"
@@ -51,6 +53,7 @@
                 type="checkbox" 
                 class="form-check-input" 
                 id="anonymous"
+                name="anonymous"
                 [(ngModel)]="isAnonymous"
                 data-testid="anonymous-checkbox">
               <label class="form-check-label" for="anonymous">
@@ -60,19 +63,25 @@
 
             <div class="row g-3" *ngIf="!isAnonymous">
               <div class="col-md-6">
-                <label class="form-label">Name</label>
+                <label class="form-label" for="donor-name">Name</label>
                 <input 
                   type="text" 
                   class="form-control"
+                  id="donor-name"
+                  name="donorName"
+                  autocomplete="name"
                   [(ngModel)]="donorName"
                   placeholder="Your name"
                   data-testid="donor-name-input">
               </div>
               <div class="col-md-6">
-                <label class="form-label">Email</label>
+                <label class="form-label" for="donor-email">Email</label>
                 <input 
                   type="email" 
                   class="form-control"
+                  id="donor-email"
+                  name="donorEmail"
+                  autocomplete="email"
                   [(ngModel)]="donorEmail"
                   placeholder="your@email.com"
                   data-testid="donor-email-input">
@@ -80,10 +89,12 @@
             </div>
 
             <div class="mt-3">
-              <label class="form-label">Message (Optional)</label>
+              <label class="form-label" for="donor-message">Message (Optional)</label>
               <textarea 
                 class="form-control" 
                 rows="3"
+                id="donor-message"
+                name="message"
                 [(ngModel)]="message"
                 placeholder="Leave a message of support..."
                 data-testid="donor-message-input"></textarea>

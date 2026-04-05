@@ -32,32 +32,36 @@
 
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="mt-4">
         <div class="mb-3">
-          <label class="form-label">Full Name</label>
-          <input type="text" formControlName="name" class="form-control" />
+          <label class="form-label" for="register-name">Full Name</label>
+          <input type="text" formControlName="name" class="form-control" id="register-name" autocomplete="name" />
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Email</label>
-          <input type="email" formControlName="email" class="form-control" />
+          <label class="form-label" for="register-email">Email</label>
+          <input type="email" formControlName="email" class="form-control" id="register-email" autocomplete="email" />
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Phone Number (Optional)</label>
+          <label class="form-label" for="register-phone">Phone Number (Optional)</label>
           <input
             type="tel"
             formControlName="phone"
             class="form-control"
+            id="register-phone"
+            autocomplete="tel"
             placeholder="e.g. 876-555-1234"
           />
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Password</label>
+          <label class="form-label" for="register-password">Password</label>
           <div class="input-group">
             <input 
               [type]="showPassword ? 'text' : 'password'" 
               formControlName="password" 
               class="form-control"
+              id="register-password"
+              autocomplete="new-password"
               data-testid="password-input"
             />
             <button 
@@ -94,12 +98,14 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Confirm Password</label>
+          <label class="form-label" for="register-confirm-password">Confirm Password</label>
           <div class="input-group">
             <input 
               [type]="showConfirmPassword ? 'text' : 'password'" 
               formControlName="confirmPassword" 
               class="form-control"
+              id="register-confirm-password"
+              autocomplete="new-password"
               data-testid="confirm-password-input"
             />
             <button 
@@ -120,16 +126,16 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Account Type</label>
-          <select formControlName="role" class="form-select">
+          <label class="form-label" for="register-role">Account Type</label>
+          <select formControlName="role" class="form-select" id="register-role">
             <option value="user">User</option>
             <option value="volunteer">Volunteer</option>
           </select>
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Disability Type (Optional)</label>
-          <select formControlName="disabilityType" class="form-select">
+          <label class="form-label" for="register-disability">Disability Type (Optional)</label>
+          <select formControlName="disabilityType" class="form-select" id="register-disability">
             <option value="">Select if applicable</option>
             <option value="visual">Visual Impairment</option>
             <option value="hearing">Hearing Impairment</option>
@@ -142,8 +148,8 @@
         </div>
 
         <div class="form-check mb-3">
-          <input type="checkbox" formControlName="agreeToTerms" class="form-check-input" />
-          <label class="form-check-label">
+          <input type="checkbox" formControlName="agreeToTerms" class="form-check-input" id="register-terms" />
+          <label class="form-check-label" for="register-terms">
             I agree to the
             <a routerLink="/terms">Terms of Service</a>
             and
