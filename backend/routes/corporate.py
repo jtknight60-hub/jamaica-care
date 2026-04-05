@@ -988,3 +988,73 @@ async def get_corporate_plans(
             for p in plans
         ]
     }
+
+
+
+# ============== ADMIN: UPDATE PLANS ==============
+
+class PlanUpdate(BaseModel):
+    price_monthly: Optional[float] = None
+    price_yearly: Optional[float] = None
+    currency: Optional[str] = None
+    max_members: Optional[int] = None
+    max_events_per_month: Optional[int] = None
+    features: Optional[List[str]] = None
+
+@router.put("/plans/{plan_id}")
+async def update_corporate_plan(
+    plan_id: str,
+    data: PlanUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update a corporate plan (Admin only)"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(
+        select(CorporatePlan).where(CorporatePlan.id == plan_id)
+    )
+    plan = result.scalar_one_or_none()
+    
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    
+    # Update fields
+    if data.price_monthly is not None:
+        plan.price_monthly = data.price_monthly
+    if data.price_yearly is not None:
+        plan.price_yearly = data.price_yearly
+    if data.currency is not None:
+        plan.currency = data.currency
+    if data.max_members is not None:
+        plan.max_members = data.max_members
+    if data.max_events_per_month is not None:
+        plan.max_events_per_month = data.max_events_per_month
+    if data.features is not None:
+        plan.features = json.dumps(data.features)
+    
+    await db.commit()
+    
+    return {"success": True, "message": f"Plan {plan.name} updated"}
+
+
+@router.post("/plans/update-all-currency")
+async def update_all_plans_currency(
+    currency: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update currency for all plans (Admin only)"""
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.execute(select(CorporatePlan))
+    plans = result.scalars().all()
+    
+    for plan in plans:
+        plan.currency = currency
+    
+    await db.commit()
+    
+    return {"success": True, "message": f"All plans updated to {currency}", "plans_updated": len(plans)}
