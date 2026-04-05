@@ -213,13 +213,11 @@ async def toggle_location_sharing(
     location = result.scalar_one_or_none()
     
     if not location:
-        location = VolunteerLocation(user_id=current_user.id)
+        location = VolunteerLocation(user_id=current_user.id, latitude=0.0, longitude=0.0)
         db.add(location)
     
     location.is_active = data.is_sharing
-    if not data.is_sharing:
-        location.latitude = None
-        location.longitude = None
+    # Don't set latitude/longitude to None as DB has NOT NULL constraint
     
     await db.commit()
     
