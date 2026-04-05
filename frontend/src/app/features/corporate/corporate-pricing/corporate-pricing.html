@@ -28,13 +28,13 @@
           </div>
           
           <div class="plan-price">
-            <span class="currency">JMD</span>
+            <span class="currency">{{ plan.currency || 'USD' }}</span>
             <span class="amount">{{ (isYearly && plan.price_yearly ? plan.price_yearly / 12 : plan.price_monthly) | number:'1.0-0' }}</span>
             <span class="period">/month</span>
           </div>
           
           <div class="billed-note" *ngIf="isYearly && plan.price_yearly">
-            Billed {{ plan.price_yearly | number:'1.0-0' }} {{ plan.currency }} yearly
+            Billed {{ plan.price_yearly | number:'1.0-0' }} {{ plan.currency || 'USD' }} yearly
           </div>
           
           <ul class="features-list">

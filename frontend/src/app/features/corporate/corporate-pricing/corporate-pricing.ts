@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CorporateService, CorporatePlan } from '../../../services/corporate.service';
@@ -13,6 +13,7 @@ import { CorporateService, CorporatePlan } from '../../../services/corporate.ser
 })
 export class CorporatePricingComponent implements OnInit {
   private corporateService = inject(CorporateService);
+  private cdr = inject(ChangeDetectorRef);
   
   plans: CorporatePlan[] = [];
   isLoading = true;
@@ -27,9 +28,11 @@ export class CorporatePricingComponent implements OnInit {
       next: (res) => {
         this.plans = res.plans || [];
         this.isLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.isLoading = false;
+        this.cdr.detectChanges();
       }
     });
   }
