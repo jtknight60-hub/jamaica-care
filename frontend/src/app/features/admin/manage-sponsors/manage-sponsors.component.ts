@@ -540,29 +540,49 @@ export class ManageSponsorsComponent implements OnInit {
     });
   }
 
+  private wsRetryCount = 0;
+  private maxWsRetries = 3;
+
   connectWebSocket() {
+    // Don't attempt WebSocket connection if we've exceeded retry limit
+    if (this.wsRetryCount >= this.maxWsRetries) {
+      console.log('WebSocket: Max retries reached, using polling instead');
+      return;
+    }
+
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${wsProtocol}//${window.location.host}/ws/admin/live`;
     
     try {
       this.ws = new WebSocket(wsUrl);
       
+      this.ws.onopen = () => {
+        console.log('WebSocket connected');
+        this.wsRetryCount = 0; // Reset on successful connection
+      };
+      
       this.ws.onmessage = (event) => {
         const message = JSON.parse(event.data);
         if (message.type === 'new_sponsor_application') {
-          // Add new sponsor to the list
           this.sponsors.unshift({
             ...message.data,
             status: 'pending'
           });
-          // Show notification
           this.showNotification(`New sponsor application from ${message.data.company_name}`);
         }
       };
       
+      this.ws.onerror = () => {
+        // Silently handle error - onclose will handle reconnection
+      };
+      
       this.ws.onclose = () => {
-        // Reconnect after 5 seconds
-        setTimeout(() => this.connectWebSocket(), 5000);
+        this.wsRetryCount++;
+        if (this.wsRetryCount < this.maxWsRetries) {
+          // Exponential backoff: 5s, 10s, 20s
+          const delay = 5000 * Math.pow(2, this.wsRetryCount - 1);
+          setTimeout(() => this.connectWebSocket(), delay);
+        }
       };
     } catch (e) {
       console.error('WebSocket connection failed:', e);

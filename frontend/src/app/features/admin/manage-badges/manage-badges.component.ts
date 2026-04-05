@@ -675,17 +675,30 @@ export class ManageBadgesComponent implements OnInit, OnDestroy {
     });
   }
 
+  private wsRetryCount = 0;
+  private maxWsRetries = 3;
+
   connectWebSocket() {
+    // Don't attempt WebSocket connection if we've exceeded retry limit
+    if (this.wsRetryCount >= this.maxWsRetries) {
+      console.log('WebSocket: Max retries reached, using polling instead');
+      return;
+    }
+
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${wsProtocol}//${window.location.host}/ws/admin/live`;
     
     try {
       this.ws = new WebSocket(wsUrl);
       
+      this.ws.onopen = () => {
+        console.log('WebSocket connected');
+        this.wsRetryCount = 0; // Reset on successful connection
+      };
+      
       this.ws.onmessage = (event) => {
         const message = JSON.parse(event.data);
         if (message.type === 'new_badge_application') {
-          // Add new badge application to the list
           this.applications.unshift({
             ...message.data,
             status: 'pending',
@@ -695,8 +708,17 @@ export class ManageBadgesComponent implements OnInit, OnDestroy {
         }
       };
       
+      this.ws.onerror = () => {
+        // Silently handle error - onclose will handle reconnection
+      };
+      
       this.ws.onclose = () => {
-        setTimeout(() => this.connectWebSocket(), 5000);
+        this.wsRetryCount++;
+        if (this.wsRetryCount < this.maxWsRetries) {
+          // Exponential backoff: 5s, 10s, 20s
+          const delay = 5000 * Math.pow(2, this.wsRetryCount - 1);
+          setTimeout(() => this.connectWebSocket(), delay);
+        }
       };
     } catch (e) {
       console.error('WebSocket connection failed:', e);

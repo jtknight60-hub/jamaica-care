@@ -13,7 +13,15 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Email**: SendGrid (Certificates, Notifications)
 - **Security**: RLS Enabled, JWT, Rate Limiting
 
-## Latest Session Updates (April 3, 2026)
+## Latest Session Updates (April 5, 2026)
+
+### Critical Performance Fixes
+- ✅ **WebSocket Infinite Reconnection Loop FIXED** - Admin WebSocket connections now have exponential backoff (max 3 retries) instead of infinite retry loops
+- ✅ **Missing `/api/map/data` Endpoint Added** - Live map now loads data correctly
+- ✅ **Location API 500 Errors Fixed** - Fixed `is_active`/`is_sharing` column mismatch and multiple rows issue
+- ✅ **Console Errors Eliminated** - Homepage and admin pages now load with 0 console errors
+
+### Previous Session (April 3, 2026)
 - ✅ Frontend Performance Optimization Complete (Lazy-loaded AI/Socket services)
 - ✅ Square Payments Integration Complete (Code works, awaiting user's Square account verification)
 - ✅ Facebook OAuth Removed

@@ -179,7 +179,7 @@ async def update_volunteer_location(
     
     # Get or create location record
     result = await db.execute(
-        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id).order_by(VolunteerLocation.created_at.desc()).limit(1)
     )
     location = result.scalar_one_or_none()
     
@@ -208,7 +208,7 @@ async def toggle_location_sharing(
         raise HTTPException(status_code=403, detail="Only volunteers can share location")
     
     result = await db.execute(
-        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id).order_by(VolunteerLocation.created_at.desc()).limit(1)
     )
     location = result.scalar_one_or_none()
     
@@ -216,14 +216,14 @@ async def toggle_location_sharing(
         location = VolunteerLocation(user_id=current_user.id)
         db.add(location)
     
-    location.is_sharing = data.is_sharing
+    location.is_active = data.is_sharing
     if not data.is_sharing:
         location.latitude = None
         location.longitude = None
     
     await db.commit()
     
-    return {"success": True, "is_sharing": location.is_sharing}
+    return {"success": True, "is_sharing": location.is_active}
 
 
 @router.get("/location/status")
@@ -233,7 +233,7 @@ async def get_location_status(
 ):
     """Get current location sharing status"""
     result = await db.execute(
-        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id)
+        select(VolunteerLocation).where(VolunteerLocation.user_id == current_user.id).order_by(VolunteerLocation.created_at.desc()).limit(1)
     )
     location = result.scalar_one_or_none()
     
@@ -246,7 +246,7 @@ async def get_location_status(
         }
     
     return {
-        "is_sharing": location.is_sharing,
+        "is_sharing": location.is_active,
         "latitude": location.latitude,
         "longitude": location.longitude,
         "last_updated": location.last_updated.isoformat() if location.last_updated else None

@@ -293,12 +293,21 @@ class VolunteerLocation(Base):
     
     id = Column(String(36), primary_key=True, default=generate_uuid)
     user_id = Column(String(36), ForeignKey('users.id'), nullable=False, index=True)
-    latitude = Column(Float, nullable=False)
-    longitude = Column(Float, nullable=False)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     accuracy = Column(Float, nullable=True)  # GPS accuracy in meters
-    is_active = Column(Boolean, default=True)  # Whether volunteer is currently sharing location
+    is_active = Column(Boolean, default=False)  # Whether volunteer is currently sharing location
     last_updated = Column(DateTime, default=utc_now, onupdate=utc_now)
     created_at = Column(DateTime, default=utc_now)
+    
+    # Alias for compatibility with frontend
+    @property
+    def is_sharing(self):
+        return self.is_active
+    
+    @is_sharing.setter
+    def is_sharing(self, value):
+        self.is_active = value
     
     user = relationship('User', backref='location_history')
 

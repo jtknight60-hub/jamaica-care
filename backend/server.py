@@ -184,6 +184,96 @@ async def get_volunteer_stats_alias(user_id: str, db: AsyncSession = Depends(get
 app.include_router(alias_router)
 
 
+# ============== MAP DATA ENDPOINT ==============
+from datetime import datetime, timedelta
+from models import User, Request as HelpRequest, VolunteerLocation
+from sqlalchemy.orm import selectinload
+
+@app.get("/api/map/data")
+async def get_map_data(db: AsyncSession = Depends(get_db)):
+    """Get real-time map data for users and requests - public endpoint for map display"""
+    
+    # Get users with location data
+    users_result = await db.execute(
+        select(User).where(
+            User.is_active == True,
+            User.parish.isnot(None)
+        )
+    )
+    users = users_result.scalars().all()
+    
+    # Get active requests
+    requests_result = await db.execute(
+        select(HelpRequest)
+        .options(selectinload(HelpRequest.user))
+        .where(
+            HelpRequest.status.in_(['pending', 'accepted']),
+            HelpRequest.parish.isnot(None)
+        )
+        .order_by(HelpRequest.created_at.desc())
+    )
+    requests = requests_result.scalars().all()
+    
+    # Get active volunteer locations (updated in last 5 minutes)
+    five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
+    
+    try:
+        locations_result = await db.execute(
+            select(VolunteerLocation)
+            .options(selectinload(VolunteerLocation.user))
+            .where(
+                VolunteerLocation.is_active == True,
+                VolunteerLocation.last_updated >= five_minutes_ago
+            )
+        )
+        active_locations = locations_result.scalars().all()
+    except Exception as e:
+        logger.error(f"Error fetching volunteer locations: {e}")
+        active_locations = []
+    
+    return {
+        "users": [
+            {
+                "id": u.id,
+                "name": u.name,
+                "role": u.role,
+                "parish": u.parish,
+                "latitude": getattr(u, 'latitude', None),
+                "longitude": getattr(u, 'longitude', None),
+                "is_verified": u.is_verified,
+                "avatar_url": u.avatar_url
+            }
+            for u in users
+        ],
+        "requests": [
+            {
+                "id": r.id,
+                "title": r.title,
+                "status": r.status,
+                "parish": r.parish,
+                "latitude": getattr(r, 'latitude', None),
+                "longitude": getattr(r, 'longitude', None),
+                "user_name": r.user.name if r.user else "Unknown",
+                "is_featured": getattr(r, 'is_featured', False)
+            }
+            for r in requests
+        ],
+        "live_volunteers": [
+            {
+                "id": loc.user.id if loc.user else None,
+                "name": loc.user.name if loc.user else "Unknown",
+                "latitude": loc.latitude,
+                "longitude": loc.longitude,
+                "accuracy": loc.accuracy,
+                "is_verified": loc.user.is_verified if loc.user else False,
+                "avatar_url": loc.user.avatar_url if loc.user else None,
+                "last_updated": loc.last_updated.isoformat() if loc.last_updated else None
+            }
+            for loc in active_locations if loc.user
+        ]
+    }
+
+
 # ============== WEBSOCKET (kept in main for connection management) ==============
 class ConnectionManager:
     """WebSocket connection manager for real-time features"""
