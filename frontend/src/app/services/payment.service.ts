@@ -77,11 +77,10 @@ export class PaymentService {
     return this.http.get<PaymentStatusResponse>(`${this.apiUrl}/payments/wipay/status/${transactionId}`);
   }
 
-  // PayPal
+  // PayPal Premium Subscription
   createPayPalOrder(planId: string): Observable<PayPalOrderResponse> {
-    return this.http.post<PayPalOrderResponse>(`${this.apiUrl}/payments/paypal/create-order`, {
+    return this.http.post<PayPalOrderResponse>(`${this.apiUrl}/payments/subscribe`, {
       plan_id: planId,
-      provider: 'paypal',
       origin_url: window.location.origin
     });
   }

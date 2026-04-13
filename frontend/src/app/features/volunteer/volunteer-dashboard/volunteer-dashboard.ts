@@ -134,7 +134,7 @@ export class VolunteerDashboardComponent implements OnInit {
     this.acceptingRequestId = request.id;
 
     this.offerService.createOffer({ 
-      requestId: request.id, 
+      request_id: request.id, 
       message: 'I would like to help with this request.' 
     }).subscribe({
       next: (response: any) => {

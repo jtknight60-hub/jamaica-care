@@ -49,7 +49,7 @@ export class VolunteerOffersComponent implements OnInit {
 
   createOffer(request: any): void {
     const message = this.offerMessages[request.id] || 'I can help.';
-    this.offerService.createOffer({ requestId: request.id, message }).subscribe({
+    this.offerService.createOffer({ request_id: request.id, message }).subscribe({
       next: () => {
         this.offerMessages[request.id] = '';
         this.loadRequests();

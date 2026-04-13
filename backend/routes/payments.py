@@ -67,7 +67,112 @@ class PayPalCaptureRequest(BaseModel):
     order_id: str
 
 
-@router.get("/config")
+class PremiumSubscriptionRequest(BaseModel):
+    plan_id: str  # premium_monthly, premium_yearly
+    origin_url: Optional[str] = None
+
+
+# Premium plan definitions
+PREMIUM_PLANS = {
+    "premium_monthly": {
+        "name": "Premium Monthly",
+        "amount": 75.00,
+        "currency": "USD",
+        "period": "month"
+    },
+    "premium_yearly": {
+        "name": "Premium Yearly",
+        "amount": 750.00,
+        "currency": "USD",
+        "period": "year"
+    }
+}
+
+
+@router.get("/plans")
+async def get_premium_plans():
+    """Get available premium subscription plans"""
+    return {
+        "plans": PREMIUM_PLANS,
+        "transaction_fee_percent": 5
+    }
+
+
+@router.post("/subscribe")
+async def create_premium_subscription(
+    data: PremiumSubscriptionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Create PayPal subscription order for premium plan"""
+    if data.plan_id not in PREMIUM_PLANS:
+        raise HTTPException(status_code=400, detail=f"Invalid plan: {data.plan_id}")
+    
+    plan = PREMIUM_PLANS[data.plan_id]
+    PAYPAL_CLIENT_ID, PAYPAL_SECRET = get_paypal_credentials()
+    
+    if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
+        raise HTTPException(status_code=500, detail="PayPal not configured")
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            # Get access token
+            auth_response = await client.post(
+                f"{PAYPAL_BASE_URL}/v1/oauth2/token",
+                data={"grant_type": "client_credentials"},
+                auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET)
+            )
+            
+            if auth_response.status_code != 200:
+                raise HTTPException(status_code=500, detail="PayPal authentication failed")
+            
+            access_token = auth_response.json()["access_token"]
+            
+            # Create order
+            origin_url = data.origin_url or "https://jamaica-care.com"
+            order_response = await client.post(
+                f"{PAYPAL_BASE_URL}/v2/checkout/orders",
+                json={
+                    "intent": "CAPTURE",
+                    "purchase_units": [{
+                        "amount": {
+                            "currency_code": plan["currency"],
+                            "value": str(plan["amount"])
+                        },
+                        "description": f"Jamaica Care {plan['name']} Subscription"
+                    }],
+                    "application_context": {
+                        "return_url": f"{origin_url}/payment/success?provider=paypal&plan={data.plan_id}",
+                        "cancel_url": f"{origin_url}/payment/cancel"
+                    }
+                },
+                headers={"Authorization": f"Bearer {access_token}"}
+            )
+            
+            if order_response.status_code not in [200, 201]:
+                logger.error(f"PayPal order creation failed: {order_response.text}")
+                raise HTTPException(status_code=500, detail="Failed to create PayPal order")
+            
+            order_data = order_response.json()
+            
+            # Find approval URL
+            approval_url = None
+            for link in order_data.get("links", []):
+                if link["rel"] == "approve":
+                    approval_url = link["href"]
+                    break
+            
+            return {
+                "order_id": order_data["id"],
+                "approval_url": approval_url,
+                "plan": plan
+            }
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Premium subscription error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 async def get_payment_config():
     """Get payment configuration"""
     client_id, _ = get_paypal_credentials()

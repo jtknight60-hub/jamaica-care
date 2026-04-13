@@ -90,9 +90,13 @@ export class BackgroundCheckComponent implements OnInit {
     this.http.post<{ success: boolean; status: string }>(`${environment.apiUrl}/volunteer/background-check`, this.form)
       .subscribe({
         next: (res) => {
-          this.status = res.status;
+          if (res.success) {
+            this.status = res.status;
+            this.toastr.success('Background check application submitted!');
+            // Reload to show updated status
+            this.loadStatus();
+          }
           this.isSubmitting = false;
-          this.toastr.success('Background check application submitted!');
         },
         error: () => {
           this.isSubmitting = false;

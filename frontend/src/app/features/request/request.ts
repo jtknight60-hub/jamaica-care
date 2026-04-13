@@ -150,7 +150,7 @@ export class RequestsComponent implements OnInit {
   }
 
   acceptRequest(request: any): void {
-    this.offerService.createOffer({ requestId: request.id, message: 'I can help.' }).subscribe({
+    this.offerService.createOffer({ request_id: request.id, message: 'I can help.' }).subscribe({
       next: () => this.loadRequests(),
     });
   }
