@@ -21,18 +21,18 @@
 
     <div class="collapse navbar-collapse" id="navbarNav">
       <ul class="navbar-nav me-auto align-items-lg-center gap-lg-1">
-        <li class="nav-item"><a class="nav-link" routerLink="/home">Home</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/about">About</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/volunteer" data-testid="nav-volunteer">Volunteer</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/contact">Contact</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/home">{{ translationService.t('nav_home') }}</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/about">{{ translationService.t('nav_about') }}</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/volunteer" data-testid="nav-volunteer">{{ translationService.t('nav_volunteer') }}</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/contact">{{ translationService.t('nav_contact') }}</a></li>
         <li class="nav-item" *ngIf="user">
           <a class="nav-link" routerLink="/live-map" data-testid="nav-live-map">
-            <i class="fas fa-map-marked-alt me-1"></i>Live Map
+            <i class="fas fa-map-marked-alt me-1"></i>{{ translationService.t('nav_live_map') }}
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link" routerLink="/leaderboard" data-testid="nav-leaderboard">
-            <i class="fas fa-trophy me-1"></i>Leaderboard
+            <i class="fas fa-trophy me-1"></i>{{ translationService.t('nav_leaderboard') }}
           </a>
         </li>
       </ul>
@@ -41,21 +41,21 @@
         <!-- Pricing Link -->
         <li class="nav-item">
           <a class="nav-link fw-semibold" routerLink="/pricing" data-testid="nav-pricing">
-            <i class="fas fa-crown me-1"></i>Pricing
+            <i class="fas fa-crown me-1"></i>{{ translationService.t('nav_pricing') }}
           </a>
         </li>
         
         <!-- Corporate Link -->
         <li class="nav-item">
           <a class="nav-link fw-semibold" routerLink="/corporate" data-testid="nav-corporate">
-            <i class="fas fa-building me-1"></i>Corporate
+            <i class="fas fa-building me-1"></i>{{ translationService.t('nav_corporate') }}
           </a>
         </li>
         
         <!-- Donate Link -->
         <li class="nav-item">
           <a class="nav-link fw-semibold" routerLink="/donate" data-testid="nav-donate">
-            <i class="fas fa-heart me-1"></i>Donate
+            <i class="fas fa-heart me-1"></i>{{ translationService.t('nav_donate') }}
           </a>
         </li>
         
@@ -64,7 +64,7 @@
           <button 
             class="theme-toggle-btn" 
             (click)="toggleTheme()"
-            [title]="isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            [title]="isDarkMode() ? translationService.t('light_mode') : translationService.t('dark_mode')"
             data-testid="theme-toggle-btn"
           >
             <i class="fas" [ngClass]="isDarkMode() ? 'fa-sun' : 'fa-moon'"></i>
@@ -77,7 +77,7 @@
         </li>
 
         <li *ngIf="!user" class="nav-item mt-2 mt-lg-0">
-          <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/login">Login</a>
+          <a class="btn nav-cta w-100 rounded-pill px-4 fw-medium shadow-sm transition-all" routerLink="/login">{{ translationService.t('nav_login') }}</a>
         </li>
 
         <!-- Notification Bell -->
@@ -110,21 +110,21 @@
             </li>
             <li><hr class="dropdown-divider opacity-10 my-2"></li>
             
-            <li *ngIf="isUser()"><a class="dropdown-item py-2 px-3" routerLink="/user-dashboard">User Dashboard</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-dashboard">Volunteer Dashboard</a></li>
+            <li *ngIf="isUser()"><a class="dropdown-item py-2 px-3" routerLink="/user-dashboard">{{ translationService.t('user_dashboard') }}</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-dashboard">{{ translationService.t('volunteer_dashboard') }}</a></li>
             
-            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/requests">Requests</a></li>
-            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/offers">Offers</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-offers">My Volunteer Offers</a></li>
-            <li><a class="dropdown-item py-2 px-3" routerLink="/messages"><i class="fas fa-comments me-2"></i>Messages</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-calendar"><i class="fas fa-calendar-alt me-2"></i>My Availability</a></li>
-            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/background-check"><i class="fas fa-shield-alt me-2"></i>Background Check</a></li>
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/requests">{{ translationService.t('my_requests') }}</a></li>
+            <li *ngIf="isUser() || isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/offers">{{ translationService.t('my_offers') }}</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-offers">{{ translationService.t('volunteer_offers') }}</a></li>
+            <li><a class="dropdown-item py-2 px-3" routerLink="/messages"><i class="fas fa-comments me-2"></i>{{ translationService.t('messages') }}</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/volunteer-calendar"><i class="fas fa-calendar-alt me-2"></i>{{ translationService.t('calendar') }}</a></li>
+            <li *ngIf="isVolunteer()"><a class="dropdown-item py-2 px-3" routerLink="/background-check"><i class="fas fa-shield-alt me-2"></i>{{ translationService.t('background_check') }}</a></li>
             
-            <li *ngIf="isAdmin()"><a class="dropdown-item py-2 px-3 fw-semibold text-primary" routerLink="/admin-dashboard">Admin Dashboard</a></li>
+            <li *ngIf="isAdmin()"><a class="dropdown-item py-2 px-3 fw-semibold text-primary" routerLink="/admin-dashboard">{{ translationService.t('admin_dashboard') }}</a></li>
             
             <li><hr class="dropdown-divider opacity-10 my-2"></li>
-            <li><a class="dropdown-item py-2 px-3" routerLink="/profile">Profile Settings</a></li>
-            <li><button class="dropdown-item py-2 px-3 text-danger fw-medium" (click)="logout()">Sign Out</button></li>
+            <li><a class="dropdown-item py-2 px-3" routerLink="/profile">{{ translationService.t('profile') }}</a></li>
+            <li><button class="dropdown-item py-2 px-3 text-danger fw-medium" (click)="logout()">{{ translationService.t('logout') }}</button></li>
           </ul>
         </li>
       </ul>

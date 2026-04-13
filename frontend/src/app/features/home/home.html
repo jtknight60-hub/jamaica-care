@@ -8,22 +8,22 @@
           </span>
         </div>
         <h1 class="display-4 fw-bold mb-3 animate-fade" data-testid="hero-title">
-          Empowering Abilities,<br />Creating Possibilities
+          {{ translationService.t('hero_title') }}
         </h1>
         <p class="lead mb-4">
-          Connecting people with disabilities to the support and opportunities they deserve across all 14 parishes of Jamaica.
+          {{ translationService.t('hero_subtitle') }}
         </p>
         <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
           <a routerLink="/register" class="btn btn-warning btn-lg shadow-sm fw-bold text-dark" data-testid="join-btn">
-            <i class="fas fa-user-plus me-2"></i>Join Now
+            <i class="fas fa-user-plus me-2"></i>{{ translationService.t('join_now') }}
           </a>
           <a routerLink="/login" class="btn btn-light btn-lg text-primary shadow-sm fw-bold" data-testid="login-btn">
-            <i class="fas fa-sign-in-alt me-2"></i>Login
+            <i class="fas fa-sign-in-alt me-2"></i>{{ translationService.t('login') }}
           </a>
         </div>
         <div class="mt-4 d-flex gap-4 justify-content-center justify-content-lg-start text-white-50">
-          <div><i class="fas fa-users me-1"></i> 500+ Helped</div>
-          <div><i class="fas fa-hand-holding-heart me-1"></i> 200+ Volunteers</div>
+          <div><i class="fas fa-users me-1"></i> 500+ {{ translationService.t('people_helped') }}</div>
+          <div><i class="fas fa-hand-holding-heart me-1"></i> 200+ {{ translationService.t('active_volunteers') }}</div>
         </div>
       </div>
       <div class="col-12 col-lg-6">
@@ -44,8 +44,8 @@
 
 <section class="py-5 bg-light text-center" data-testid="services-section">
   <div class="container">
-    <h2 class="fw-bold mb-2 gradient-text">Our Core Services</h2>
-    <p class="text-muted mb-5">Supporting Jamaicans with care, compassion, and community</p>
+    <h2 class="fw-bold mb-2 gradient-text">{{ translationService.t('our_services') }}</h2>
+    <p class="text-muted mb-5">{{ translationService.t('services_subtitle') }}</p>
     <div class="row g-4">
       <div class="col-md-4">
         <div class="card border-0 shadow-sm h-100 card-hover">
@@ -53,12 +53,11 @@
             <div class="icon-circle bg-primary bg-gradient text-white mb-3 mx-auto">
               <i class="fas fa-hands-helping fs-3"></i>
             </div>
-            <h5 class="fw-bold mb-2">Request Assistance</h5>
+            <h5 class="fw-bold mb-2">{{ translationService.t('request_assistance') }}</h5>
             <p class="text-muted">
-              Get the support you need with ease. Submit help requests and get connected with
-              verified volunteers.
+              {{ translationService.t('request_assistance_desc') }}
             </p>
-            <a routerLink="/requests" class="btn btn-primary mt-2" data-testid="request-help-btn">Request Help</a>
+            <a routerLink="/requests" class="btn btn-primary mt-2" data-testid="request-help-btn">{{ translationService.t('request_help') }}</a>
           </div>
         </div>
       </div>
@@ -69,11 +68,11 @@
             <div class="icon-circle bg-success bg-gradient text-white mb-3 mx-auto">
               <i class="fas fa-user-friends fs-3"></i>
             </div>
-            <h5 class="fw-bold mb-2">Volunteer</h5>
+            <h5 class="fw-bold mb-2">{{ translationService.t('volunteer') }}</h5>
             <p class="text-muted">
-              Make a difference by offering your time and skills to assist those in your community.
+              {{ translationService.t('volunteer_desc') }}
             </p>
-            <a routerLink="/volunteer" class="btn btn-success mt-2" data-testid="become-volunteer-btn">Become a Volunteer</a>
+            <a routerLink="/volunteer" class="btn btn-success mt-2" data-testid="become-volunteer-btn">{{ translationService.t('become_volunteer') }}</a>
           </div>
         </div>
       </div>

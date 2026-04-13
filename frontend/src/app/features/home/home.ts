@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { TranslationService } from '../../services/translation.service';
 
 @Component({
   selector: 'app-home',
@@ -10,4 +11,6 @@ import { RouterModule } from '@angular/router';
   styleUrls: ['./home.css'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
-export class HomeComponent {}
+export class HomeComponent {
+  translationService = inject(TranslationService);
+}

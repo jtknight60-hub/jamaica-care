@@ -13,21 +13,31 @@ Platform connecting people with disabilities to support and volunteers across Ja
 - **Email**: SendGrid (Certificates, Notifications)
 - **Security**: RLS Enabled, JWT, Rate Limiting
 
-## Latest Session Updates (April 5, 2026)
+## Latest Session Updates (April 13, 2026)
 
-### Critical Performance Fixes
-- ✅ **WebSocket Infinite Reconnection Loop FIXED** - Admin WebSocket connections now have exponential backoff (max 3 retries) instead of infinite retry loops
-- ✅ **Missing `/api/map/data` Endpoint Added** - Live map now loads data correctly
-- ✅ **Location API 500 Errors Fixed** - Fixed `is_active`/`is_sharing` column mismatch and multiple rows issue
-- ✅ **Console Errors Eliminated** - Homepage and admin pages now load with 0 console errors
+### Bug Fixes
+- ✅ **PayPal Premium Payment Fixed** - Created new `/api/payments/subscribe` endpoint for subscription plans
+- ✅ **Volunteer Offer Creation Fixed** - Changed frontend from `requestId` to `request_id` (snake_case)
+- ✅ **Background Check Form Spinning Fixed** - Added proper state reset after successful submission
 
-### Previous Session (April 3, 2026)
-- ✅ Frontend Performance Optimization Complete (Lazy-loaded AI/Socket services)
-- ✅ Square Payments Integration Complete (Code works, awaiting user's Square account verification)
-- ✅ Facebook OAuth Removed
-- ✅ SEO Infrastructure Added (sitemap.xml, robots.txt)
-- ✅ All 7 AI Agents support session_id for multi-turn conversations
-- ✅ Backend Pytest regression suite created
+### Multi-Language Support IMPLEMENTED
+- ✅ **Full i18n Support** - Header, home page, and navigation now fully translated
+- ✅ **10 Languages Supported**: English, Spanish, French, German, Jamaican Patois, Chinese, Portuguese, Arabic, Hindi, Japanese
+- ✅ **RTL Support** - Arabic language displays right-to-left correctly
+- ✅ **Language Persistence** - Selected language saved to localStorage
+
+### Corporate Pricing Updated
+- ✅ **Currency Changed to USD**
+- ✅ **New Pricing Applied**:
+  - Starter: $49/month ($488/year)
+  - Business: $149/month ($1,484/year)
+  - Enterprise: $399/month ($3,974/year)
+
+### Previous Session (April 5, 2026)
+- ✅ WebSocket Infinite Reconnection Loop Fixed
+- ✅ Missing `/api/map/data` Endpoint Added
+- ✅ Location API 500 Errors Fixed
+- ✅ Console Errors Eliminated
 
 ---
 
