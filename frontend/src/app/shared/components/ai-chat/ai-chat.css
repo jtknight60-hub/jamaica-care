@@ -1,8 +1,8 @@
 .ai-chat-wrapper {
   position: fixed;
-  bottom: 24px;
+  bottom: 100px; /* Move up to avoid cookie banner overlap */
   right: 24px;
-  z-index: 9999;
+  z-index: 10003;
   font-family: 'Inter', 'Manrope', sans-serif;
 }
 
