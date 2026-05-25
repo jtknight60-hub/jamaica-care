@@ -101,6 +101,31 @@ export class TranslationService {
       request_assistance_desc: 'Get the support you need with ease. Submit help requests and get connected with verified volunteers.',
       volunteer_desc: 'Make a difference by offering your time and skills to assist those in your community.',
       donate_desc: 'Support our mission and help us expand services to all corners of Jamaica.',
+      offers_opportunities: 'Offers & Opportunities',
+      offers_opportunities_desc: 'Discover various offers, resources, and programs tailored to your specific needs.',
+      
+      // Features section
+      island_wide_coverage: 'Island-Wide Coverage',
+      support_personal: 'Support that feels personal',
+      support_personal_desc: 'Jamaica Care brings neighbors together with real-time location matching, guided requests, and clear communication between users and volunteers - from Kingston to Montego Bay.',
+      feature_1: 'Verified volunteer profiles and fast responses',
+      feature_2: 'Location-aware requests for timely help',
+      feature_3: 'Clear status tracking for each request',
+      feature_4: 'Coverage across all 14 parishes',
+      explore_requests: 'Explore Requests',
+      
+      // Videos section
+      watch_learn: 'Watch & Learn',
+      disability_awareness: 'Disability Awareness in Jamaica',
+      disability_awareness_desc: 'Learn about disability rights, inclusion, and community support in Jamaica',
+      
+      // CTA sections
+      support_mission: 'Support Our Mission',
+      support_mission_desc: 'Your donation helps us reach more Jamaicans in need. Every contribution makes a difference.',
+      join_community: 'Join the Jamaica Care community today',
+      join_community_desc: 'Together, we can build a more inclusive and supportive Jamaica.',
+      join_community_btn: 'Join the Community',
+      go_premium: 'Go Premium',
       
       // Status
       status_pending: 'Pending',
@@ -202,7 +227,36 @@ export class TranslationService {
       donate_now: 'Donar Ahora',
       dark_mode: 'Modo Oscuro',
       light_mode: 'Modo Claro',
-      language: 'Idioma'
+      language: 'Idioma',
+      // Services
+      our_services: 'Nuestros Servicios',
+      services_subtitle: 'Apoyando a los jamaicanos con cuidado, compasión y comunidad',
+      request_assistance: 'Solicitar Asistencia',
+      request_assistance_desc: 'Obtén el apoyo que necesitas fácilmente. Envía solicitudes de ayuda y conéctate con voluntarios verificados.',
+      volunteer_desc: 'Marca la diferencia ofreciendo tu tiempo y habilidades para ayudar a tu comunidad.',
+      offers_opportunities: 'Ofertas y Oportunidades',
+      offers_opportunities_desc: 'Descubre ofertas, recursos y programas adaptados a tus necesidades.',
+      view_offers: 'Ver Ofertas',
+      // Features
+      island_wide_coverage: 'Cobertura en Toda la Isla',
+      support_personal: 'Apoyo que se siente personal',
+      support_personal_desc: 'Jamaica Care conecta vecinos con ubicación en tiempo real, solicitudes guiadas y comunicación clara - desde Kingston hasta Montego Bay.',
+      feature_1: 'Perfiles de voluntarios verificados y respuestas rápidas',
+      feature_2: 'Solicitudes con reconocimiento de ubicación',
+      feature_3: 'Seguimiento claro del estado de cada solicitud',
+      feature_4: 'Cobertura en las 14 parroquias',
+      explore_requests: 'Explorar Solicitudes',
+      // Videos
+      watch_learn: 'Mira y Aprende',
+      disability_awareness: 'Conciencia sobre Discapacidad en Jamaica',
+      disability_awareness_desc: 'Aprende sobre derechos de discapacidad, inclusión y apoyo comunitario',
+      // CTA
+      support_mission: 'Apoya Nuestra Misión',
+      support_mission_desc: 'Tu donación ayuda a llegar a más jamaicanos necesitados. Cada contribución hace la diferencia.',
+      join_community: 'Únete a la comunidad Jamaica Care hoy',
+      join_community_desc: 'Juntos podemos construir una Jamaica más inclusiva y solidaria.',
+      join_community_btn: 'Unirse a la Comunidad',
+      go_premium: 'Ir Premium'
     },
     fr: {
       nav_home: 'Accueil',
@@ -316,7 +370,36 @@ export class TranslationService {
       donate_now: 'Donate Now',
       dark_mode: 'Dark Mode',
       light_mode: 'Light Mode',
-      language: 'Language'
+      language: 'Language',
+      // Services
+      our_services: 'Wi Core Services',
+      services_subtitle: 'Supportin Jamaicans wid care, compassion, an community',
+      request_assistance: 'Ask Fi Help',
+      request_assistance_desc: 'Get di support yuh need easy. Submit help request an get connected wid verified helpas.',
+      volunteer_desc: 'Mek a difference by offerin yuh time an skills fi help people inna yuh community.',
+      offers_opportunities: 'Offers & Opportunity',
+      offers_opportunities_desc: 'Discover offers, resources, an programs fi yuh specific needs.',
+      view_offers: 'Look Pon Offers',
+      // Features
+      island_wide_coverage: 'All Cross Di Island',
+      support_personal: 'Support dat feel personal',
+      support_personal_desc: 'Jamaica Care bring neighbas togeda wid real-time location, guided requests, an clear communication - from Kingston to Mobay.',
+      feature_1: 'Verified helpa profiles an fast response',
+      feature_2: 'Location-aware request fi timely help',
+      feature_3: 'Clear status tracking fi each request',
+      feature_4: 'Coverage cross all 14 parish',
+      explore_requests: 'Explore Requests',
+      // Videos
+      watch_learn: 'Watch an Learn',
+      disability_awareness: 'Disability Awareness inna Jamaica',
+      disability_awareness_desc: 'Learn bout disability rights, inclusion, an community support inna Jamaica',
+      // CTA
+      support_mission: 'Support Di Mission',
+      support_mission_desc: 'Yuh donation help wi reach more Jamaicans who need help. Every contribution mek a difference.',
+      join_community: 'Join di Jamaica Care community today',
+      join_community_desc: 'Togeda wi can build a more inclusive an supportive Jamaica.',
+      join_community_btn: 'Join Di Community',
+      go_premium: 'Go Premium'
     },
     zh: {
       nav_home: '首页',

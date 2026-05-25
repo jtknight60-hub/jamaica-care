@@ -83,11 +83,11 @@
             <div class="icon-circle bg-info bg-gradient text-white mb-3 mx-auto">
               <i class="fas fa-gift fs-3"></i>
             </div>
-            <h5 class="fw-bold mb-2">Offers & Opportunities</h5>
+            <h5 class="fw-bold mb-2">{{ translationService.t('offers_opportunities') }}</h5>
             <p class="text-muted">
-              Discover various offers, resources, and programs tailored to your specific needs.
+              {{ translationService.t('offers_opportunities_desc') }}
             </p>
-            <a routerLink="/offers" class="btn btn-info mt-2 text-white" data-testid="view-offers-btn">View Offers</a>
+            <a routerLink="/offers" class="btn btn-info mt-2 text-white" data-testid="view-offers-btn">{{ translationService.t('view_offers') }}</a>
           </div>
         </div>
       </div>
@@ -111,20 +111,19 @@
       </div>
       <div class="col-12 col-lg-6">
         <span class="badge bg-success text-white mb-3 px-3 py-2 rounded-pill">
-          <i class="fas fa-leaf me-1"></i> Island-Wide Coverage
+          <i class="fas fa-leaf me-1"></i> {{ translationService.t('island_wide_coverage') }}
         </span>
-        <h2 class="fw-bold mb-3">Support that feels personal</h2>
+        <h2 class="fw-bold mb-3">{{ translationService.t('support_personal') }}</h2>
         <p class="text-muted lead">
-          Jamaica Care brings neighbors together with real-time location matching, guided requests,
-          and clear communication between users and volunteers - from Kingston to Montego Bay.
+          {{ translationService.t('support_personal_desc') }}
         </p>
         <ul class="list-unstyled feature-list">
-          <li>Verified volunteer profiles and fast responses</li>
-          <li>Location-aware requests for timely help</li>
-          <li>Clear status tracking for each request</li>
-          <li>Coverage across all 14 parishes</li>
+          <li>{{ translationService.t('feature_1') }}</li>
+          <li>{{ translationService.t('feature_2') }}</li>
+          <li>{{ translationService.t('feature_3') }}</li>
+          <li>{{ translationService.t('feature_4') }}</li>
         </ul>
-        <a routerLink="/requests" class="btn btn-primary mt-2">Explore Requests</a>
+        <a routerLink="/requests" class="btn btn-primary mt-2">{{ translationService.t('explore_requests') }}</a>
       </div>
     </div>
   </div>
@@ -135,10 +134,10 @@
   <div class="container">
     <div class="text-center mb-5">
       <span class="badge bg-danger text-white mb-3 px-3 py-2 rounded-pill">
-        <i class="fab fa-youtube me-1"></i> Watch & Learn
+        <i class="fab fa-youtube me-1"></i> {{ translationService.t('watch_learn') }}
       </span>
-      <h2 class="fw-bold gradient-text">Disability Awareness in Jamaica</h2>
-      <p class="text-muted">Learn about disability rights, inclusion, and community support in Jamaica</p>
+      <h2 class="fw-bold gradient-text">{{ translationService.t('disability_awareness') }}</h2>
+      <p class="text-muted">{{ translationService.t('disability_awareness_desc') }}</p>
     </div>
     <div class="row g-4">
       <div class="col-md-4">
@@ -195,12 +194,12 @@
   <div class="container">
     <div class="row align-items-center">
       <div class="col-lg-8">
-        <h3 class="fw-bold mb-2"><i class="fas fa-heart text-danger me-2"></i>Support Our Mission</h3>
-        <p class="text-muted mb-0">Your donation helps us reach more Jamaicans in need. Every contribution makes a difference.</p>
+        <h3 class="fw-bold mb-2"><i class="fas fa-heart text-danger me-2"></i>{{ translationService.t('support_mission') }}</h3>
+        <p class="text-muted mb-0">{{ translationService.t('support_mission_desc') }}</p>
       </div>
       <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
         <a routerLink="/donate" class="btn btn-danger btn-lg fw-bold" data-testid="donate-cta-btn">
-          <i class="fas fa-hand-holding-heart me-2"></i>Donate Now
+          <i class="fas fa-hand-holding-heart me-2"></i>{{ translationService.t('donate_now') }}
         </a>
       </div>
     </div>
@@ -209,14 +208,14 @@
 
 <section class="py-5 text-center text-white gradient-section" data-testid="community-section">
   <div class="container">
-    <h2 class="fw-bold mb-3">Join the Jamaica Care community today</h2>
-    <p class="lead mb-4">Together, we can build a more inclusive and supportive Jamaica.</p>
+    <h2 class="fw-bold mb-3">{{ translationService.t('join_community') }}</h2>
+    <p class="lead mb-4">{{ translationService.t('join_community_desc') }}</p>
     <div class="d-flex gap-3 justify-content-center flex-wrap">
       <a routerLink="/community" class="btn btn-light btn-lg shadow-sm fw-bold">
-        <i class="fas fa-users me-2"></i>Join the Community
+        <i class="fas fa-users me-2"></i>{{ translationService.t('join_community_btn') }}
       </a>
       <a routerLink="/pricing" class="btn btn-warning btn-lg shadow-sm fw-bold text-dark">
-        <i class="fas fa-crown me-2"></i>Go Premium
+        <i class="fas fa-crown me-2"></i>{{ translationService.t('go_premium') }}
       </a>
     </div>
   </div>
