@@ -1,16 +1,16 @@
 <section class="page-shell corporate-pricing">
   <div class="container">
     <div class="pricing-header text-center mb-5">
-      <h1 class="mb-3">Corporate Volunteer Plans</h1>
-      <p class="lead text-muted">Choose the right plan for your organization's CSR goals</p>
+      <h1 class="mb-3">{{ translationService.t('nav_corporate') }} {{ translationService.t('volunteer') }} {{ translationService.t('pricing_title') }}</h1>
+      <p class="lead text-muted">{{ translationService.t('pricing_subtitle') }}</p>
       
       <div class="billing-toggle mt-4">
-        <span [class.active]="!isYearly">Monthly</span>
+        <span [class.active]="!isYearly">{{ translationService.t('monthly') }}</span>
         <label class="switch">
           <input type="checkbox" [(ngModel)]="isYearly">
           <span class="slider"></span>
         </label>
-        <span [class.active]="isYearly">Yearly <span class="save-badge">Save 17%</span></span>
+        <span [class.active]="isYearly">{{ translationService.t('yearly') }} <span class="save-badge">Save 17%</span></span>
       </div>
     </div>
     
@@ -21,7 +21,7 @@
     <div class="row g-4 justify-content-center" *ngIf="!isLoading">
       <div class="col-lg-4" *ngFor="let plan of plans; let i = index">
         <div class="pricing-card" [class.popular]="i === 1">
-          <div class="popular-badge" *ngIf="i === 1">Most Popular</div>
+          <div class="popular-badge" *ngIf="i === 1">{{ translationService.t('most_popular') }}</div>
           <div class="plan-header">
             <h3>{{ plan.name }}</h3>
             <p class="plan-description">{{ plan.description }}</p>
@@ -30,11 +30,11 @@
           <div class="plan-price">
             <span class="currency">{{ plan.currency || 'USD' }}</span>
             <span class="amount">{{ (isYearly && plan.price_yearly ? plan.price_yearly / 12 : plan.price_monthly) | number:'1.0-0' }}</span>
-            <span class="period">/month</span>
+            <span class="period">{{ translationService.t('per_month') }}</span>
           </div>
           
           <div class="billed-note" *ngIf="isYearly && plan.price_yearly">
-            Billed {{ plan.price_yearly | number:'1.0-0' }} {{ plan.currency || 'USD' }} yearly
+            {{ translationService.t('yearly') }} {{ plan.price_yearly | number:'1.0-0' }} {{ plan.currency || 'USD' }}
           </div>
           
           <ul class="features-list">

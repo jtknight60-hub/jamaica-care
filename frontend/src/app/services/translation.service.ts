@@ -171,7 +171,14 @@ export class TranslationService {
       online: 'Online', offline: 'Offline', new: 'New', featured: 'Featured',
       read_more: 'Read More', see_all: 'See All', learn_more: 'Learn More',
       no_results: 'No results found', try_again: 'Try Again', error_occurred: 'An error occurred',
-      success: 'Success', error: 'Error', warning: 'Warning', info: 'Info'
+      success: 'Success', error: 'Error', warning: 'Warning', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Community Champions',
+      leaderboard_subtitle: 'Celebrating our amazing volunteers making a difference across Jamaica',
+      top_volunteers: 'Top Volunteers', parish_rankings: 'Parish Rankings',
+      filter_by_parish: 'Filter by Parish', all_parishes: 'All Parishes',
+      points: 'Points', level: 'Level', rank: 'Rank', requests_completed: 'Requests Completed'
     },
     
     // ==================== SPANISH ====================
@@ -312,7 +319,14 @@ export class TranslationService {
       online: 'En Línea', offline: 'Desconectado', new: 'Nuevo', featured: 'Destacado',
       read_more: 'Leer Más', see_all: 'Ver Todo', learn_more: 'Aprender Más',
       no_results: 'No se encontraron resultados', try_again: 'Intentar de Nuevo', error_occurred: 'Ocurrió un error',
-      success: 'Éxito', error: 'Error', warning: 'Advertencia', info: 'Info'
+      success: 'Éxito', error: 'Error', warning: 'Advertencia', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Campeones de la Comunidad',
+      leaderboard_subtitle: 'Celebrando a nuestros increíbles voluntarios que marcan la diferencia en Jamaica',
+      top_volunteers: 'Mejores Voluntarios', parish_rankings: 'Clasificación por Parroquia',
+      filter_by_parish: 'Filtrar por Parroquia', all_parishes: 'Todas las Parroquias',
+      points: 'Puntos', level: 'Nivel', rank: 'Rango', requests_completed: 'Solicitudes Completadas'
     },
     
     // ==================== FRENCH ====================
@@ -422,7 +436,14 @@ export class TranslationService {
       online: 'En Ligne', offline: 'Hors Ligne', new: 'Nouveau', featured: 'En Vedette',
       read_more: 'Lire Plus', see_all: 'Voir Tout', learn_more: 'En Savoir Plus',
       no_results: 'Aucun résultat trouvé', try_again: 'Réessayer', error_occurred: 'Une erreur s\'est produite',
-      success: 'Succès', error: 'Erreur', warning: 'Avertissement', info: 'Info'
+      success: 'Succès', error: 'Erreur', warning: 'Avertissement', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Champions de la Communauté',
+      leaderboard_subtitle: 'Célébrons nos incroyables bénévoles qui font la différence en Jamaïque',
+      top_volunteers: 'Meilleurs Bénévoles', parish_rankings: 'Classement par Paroisse',
+      filter_by_parish: 'Filtrer par Paroisse', all_parishes: 'Toutes les Paroisses',
+      points: 'Points', level: 'Niveau', rank: 'Rang', requests_completed: 'Demandes Complétées'
     },
     
     // ==================== GERMAN ====================
@@ -518,7 +539,14 @@ export class TranslationService {
       online: 'Online', offline: 'Offline', new: 'Neu', featured: 'Empfohlen',
       read_more: 'Mehr Lesen', see_all: 'Alle Anzeigen', learn_more: 'Mehr Erfahren',
       no_results: 'Keine Ergebnisse gefunden', try_again: 'Erneut Versuchen', error_occurred: 'Ein Fehler ist aufgetreten',
-      success: 'Erfolg', error: 'Fehler', warning: 'Warnung', info: 'Info'
+      success: 'Erfolg', error: 'Fehler', warning: 'Warnung', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Gemeinschafts-Champions',
+      leaderboard_subtitle: 'Wir feiern unsere großartigen Freiwilligen, die in Jamaika einen Unterschied machen',
+      top_volunteers: 'Top Freiwillige', parish_rankings: 'Gemeinde-Rangliste',
+      filter_by_parish: 'Nach Gemeinde Filtern', all_parishes: 'Alle Gemeinden',
+      points: 'Punkte', level: 'Level', rank: 'Rang', requests_completed: 'Anfragen Abgeschlossen'
     },
     
     // ==================== JAMAICAN PATOIS ====================
@@ -614,7 +642,14 @@ export class TranslationService {
       online: 'Online', offline: 'Offline', new: 'New', featured: 'Featured',
       read_more: 'Read More', see_all: 'See All', learn_more: 'Learn More',
       no_results: 'Nutten find', try_again: 'Try Again', error_occurred: 'Someting go wrong',
-      success: 'Nice!', error: 'Error', warning: 'Warning', info: 'Info'
+      success: 'Nice!', error: 'Error', warning: 'Warning', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Community Champs',
+      leaderboard_subtitle: 'Big up di amazing helpas dem weh a mek tings betta inna Jamaica',
+      top_volunteers: 'Top Helpas', parish_rankings: 'Parish Rankings',
+      filter_by_parish: 'Filter by Parish', all_parishes: 'All Parishes',
+      points: 'Points', level: 'Level', rank: 'Rank', requests_completed: 'Tings Done'
     },
     
     // ==================== CHINESE ====================
@@ -705,7 +740,14 @@ export class TranslationService {
       online: '在线', offline: '离线', new: '新', featured: '精选',
       read_more: '阅读更多', see_all: '查看全部', learn_more: '了解更多',
       no_results: '未找到结果', try_again: '重试', error_occurred: '发生错误',
-      success: '成功', error: '错误', warning: '警告', info: '信息'
+      success: '成功', error: '错误', warning: '警告', info: '信息',
+      
+      // Leaderboard
+      leaderboard_title: '社区冠军',
+      leaderboard_subtitle: '庆祝我们在牙买加做出贡献的优秀志愿者',
+      top_volunteers: '顶级志愿者', parish_rankings: '教区排名',
+      filter_by_parish: '按教区筛选', all_parishes: '所有教区',
+      points: '积分', level: '等级', rank: '排名', requests_completed: '完成的请求'
     },
     
     // ==================== PORTUGUESE ====================
@@ -803,7 +845,14 @@ export class TranslationService {
       online: 'Online', offline: 'Offline', new: 'Novo', featured: 'Destaque',
       read_more: 'Ler Mais', see_all: 'Ver Tudo', learn_more: 'Saiba Mais',
       no_results: 'Nenhum resultado encontrado', try_again: 'Tentar Novamente', error_occurred: 'Ocorreu um erro',
-      success: 'Sucesso', error: 'Erro', warning: 'Aviso', info: 'Info'
+      success: 'Sucesso', error: 'Erro', warning: 'Aviso', info: 'Info',
+      
+      // Leaderboard
+      leaderboard_title: 'Campeões da Comunidade',
+      leaderboard_subtitle: 'Celebrando nossos incríveis voluntários que fazem a diferença na Jamaica',
+      top_volunteers: 'Melhores Voluntários', parish_rankings: 'Classificação por Paróquia',
+      filter_by_parish: 'Filtrar por Paróquia', all_parishes: 'Todas as Paróquias',
+      points: 'Pontos', level: 'Nível', rank: 'Posição', requests_completed: 'Pedidos Concluídos'
     },
     
     // ==================== ARABIC (RTL) ====================
@@ -894,7 +943,14 @@ export class TranslationService {
       online: 'متصل', offline: 'غير متصل', new: 'جديد', featured: 'مميز',
       read_more: 'اقرأ المزيد', see_all: 'عرض الكل', learn_more: 'اعرف المزيد',
       no_results: 'لا توجد نتائج', try_again: 'حاول مرة أخرى', error_occurred: 'حدث خطأ',
-      success: 'نجاح', error: 'خطأ', warning: 'تحذير', info: 'معلومات'
+      success: 'نجاح', error: 'خطأ', warning: 'تحذير', info: 'معلومات',
+      
+      // Leaderboard
+      leaderboard_title: 'أبطال المجتمع',
+      leaderboard_subtitle: 'نحتفل بمتطوعينا الرائعين الذين يحدثون فرقاً في جامايكا',
+      top_volunteers: 'أفضل المتطوعين', parish_rankings: 'ترتيب الأبرشيات',
+      filter_by_parish: 'تصفية حسب الأبرشية', all_parishes: 'جميع الأبرشيات',
+      points: 'نقاط', level: 'مستوى', rank: 'ترتيب', requests_completed: 'الطلبات المكتملة'
     },
     
     // ==================== HINDI ====================
@@ -985,7 +1041,14 @@ export class TranslationService {
       online: 'ऑनलाइन', offline: 'ऑफलाइन', new: 'नया', featured: 'विशेष',
       read_more: 'और पढ़ें', see_all: 'सभी देखें', learn_more: 'और जानें',
       no_results: 'कोई परिणाम नहीं मिला', try_again: 'पुनः प्रयास करें', error_occurred: 'एक त्रुटि हुई',
-      success: 'सफल', error: 'त्रुटि', warning: 'चेतावनी', info: 'जानकारी'
+      success: 'सफल', error: 'त्रुटि', warning: 'चेतावनी', info: 'जानकारी',
+      
+      // Leaderboard
+      leaderboard_title: 'समुदाय के चैंपियन',
+      leaderboard_subtitle: 'जमैका में बदलाव लाने वाले हमारे अद्भुत स्वयंसेवकों का जश्न',
+      top_volunteers: 'शीर्ष स्वयंसेवक', parish_rankings: 'पैरिश रैंकिंग',
+      filter_by_parish: 'पैरिश द्वारा फ़िल्टर करें', all_parishes: 'सभी पैरिश',
+      points: 'अंक', level: 'स्तर', rank: 'रैंक', requests_completed: 'पूर्ण अनुरोध'
     },
     
     // ==================== JAPANESE ====================
@@ -1076,7 +1139,14 @@ export class TranslationService {
       online: 'オンライン', offline: 'オフライン', new: '新着', featured: '注目',
       read_more: '続きを読む', see_all: 'すべて見る', learn_more: '詳細を見る',
       no_results: '結果が見つかりません', try_again: '再試行', error_occurred: 'エラーが発生しました',
-      success: '成功', error: 'エラー', warning: '警告', info: '情報'
+      success: '成功', error: 'エラー', warning: '警告', info: '情報',
+      
+      // Leaderboard
+      leaderboard_title: 'コミュニティチャンピオン',
+      leaderboard_subtitle: 'ジャマイカで活躍する素晴らしいボランティアを称えます',
+      top_volunteers: 'トップボランティア', parish_rankings: '教区ランキング',
+      filter_by_parish: '教区でフィルター', all_parishes: 'すべての教区',
+      points: 'ポイント', level: 'レベル', rank: 'ランク', requests_completed: '完了したリクエスト'
     }
   };
 
@@ -1128,5 +1198,9 @@ export class TranslationService {
   isRTL(): boolean {
     const lang = this.languages.find(l => l.code === this.currentLang());
     return lang?.rtl || false;
+  }
+
+  get isJamaican(): boolean {
+    return this.currentLang() === 'jm';
   }
 }

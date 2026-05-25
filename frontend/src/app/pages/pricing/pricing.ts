@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { PaymentService, PaymentPlan, PaymentPlansResponse } from '../../services/payment.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastrService } from 'ngx-toastr';
+import { TranslationService } from '../../services/translation.service';
 
 @Component({
   selector: 'app-pricing',
@@ -16,6 +17,7 @@ export class PricingComponent implements OnInit {
   private paymentService = inject(PaymentService);
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
+  public translationService = inject(TranslationService);
 
   plans: { [key: string]: PaymentPlan } = {};
   transactionFee: number = 5;

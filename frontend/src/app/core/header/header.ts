@@ -128,6 +128,6 @@ export class HeaderComponent implements OnInit {
   }
   
   isJamaican(): boolean {
-    return this.translationService.isJamaican;
+    return this.translationService.currentLang() === 'jm';
   }
 }

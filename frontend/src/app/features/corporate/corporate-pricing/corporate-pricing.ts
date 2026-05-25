@@ -3,6 +3,7 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CorporateService, CorporatePlan } from '../../../services/corporate.service';
+import { TranslationService } from '../../../services/translation.service';
 
 @Component({
   selector: 'app-corporate-pricing',
@@ -14,6 +15,7 @@ import { CorporateService, CorporatePlan } from '../../../services/corporate.ser
 export class CorporatePricingComponent implements OnInit {
   private corporateService = inject(CorporateService);
   private cdr = inject(ChangeDetectorRef);
+  public translationService = inject(TranslationService);
   
   plans: CorporatePlan[] = [];
   isLoading = true;

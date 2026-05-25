@@ -3,10 +3,10 @@
     <!-- Header -->
     <div class="text-center mb-5">
       <span class="badge bg-warning text-dark px-3 py-2 mb-3">
-        <i class="fas fa-trophy me-2"></i>Community Champions
+        <i class="fas fa-trophy me-2"></i>{{ translationService.t('leaderboard_title') }}
       </span>
-      <h1 class="display-5 fw-bold">Jamaica Care Leaderboard</h1>
-      <p class="lead text-muted">Celebrating our amazing volunteers making a difference across Jamaica</p>
+      <h1 class="display-5 fw-bold">Jamaica Care {{ translationService.t('nav_leaderboard') }}</h1>
+      <p class="lead text-muted">{{ translationService.t('leaderboard_subtitle') }}</p>
     </div>
 
     <!-- Tabs -->
@@ -16,14 +16,14 @@
         [class.active]="activeTab === 'volunteers'"
         (click)="setTab('volunteers')"
         data-testid="volunteers-tab">
-        <i class="fas fa-users me-2"></i>Top Volunteers
+        <i class="fas fa-users me-2"></i>{{ translationService.t('top_volunteers') }}
       </button>
       <button 
         class="tab-btn" 
         [class.active]="activeTab === 'parishes'"
         (click)="setTab('parishes')"
         data-testid="parishes-tab">
-        <i class="fas fa-map-marked-alt me-2"></i>Parish Rankings
+        <i class="fas fa-map-marked-alt me-2"></i>{{ translationService.t('parish_rankings') }}
       </button>
     </div>
 
@@ -33,11 +33,11 @@
       <div class="filter-bar mb-4">
         <div class="row align-items-center">
           <div class="col-md-6">
-            <h4 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>Filter by Parish</h4>
+            <h4 class="mb-0"><i class="fas fa-filter me-2 text-primary"></i>{{ translationService.t('filter_by_parish') }}</h4>
           </div>
           <div class="col-md-6">
             <select class="form-select" [(ngModel)]="selectedParish" (change)="onParishChange()">
-              <option value="">All Parishes</option>
+              <option value="">{{ translationService.t('all_parishes') }}</option>
               <option *ngFor="let parish of parishes" [value]="parish.id">{{ parish.name }}</option>
             </select>
           </div>

@@ -5,9 +5,9 @@
   <div class="container contact-container" style="max-width: 720px">
     <div class="panel contact-panel">
       <div class="contact-header">
-        <h2 class="section-title">Contact Us</h2>
-        <p class="contact-subtitle">We're here to help Jamaica's community. Reach out anytime!</p>
-        <p class="muted">We respond within 1-2 business days.</p>
+        <h2 class="section-title">{{ translationService.t('contact_title') }}</h2>
+        <p class="contact-subtitle">{{ translationService.t('contact_subtitle') }}</p>
+        <p class="muted">{{ translationService.t('response_time') }}</p>
       </div>
 
       <!-- Success Message - Prominent Display -->
@@ -15,8 +15,8 @@
         <div class="success-content">
           <i class="fas fa-check-circle success-icon"></i>
           <div class="success-text">
-            <strong>Message Sent Successfully!</strong>
-            <p class="mb-0">Thank you for reaching out. We'll get back to you within 24-48 hours.</p>
+            <strong>{{ translationService.t('message_sent') }}</strong>
+            <p class="mb-0">{{ translationService.t('response_time') }}</p>
           </div>
         </div>
       </div>
@@ -29,7 +29,7 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label class="form-label" for="name">
-              <i class="fas fa-user me-1 text-primary"></i>Name
+              <i class="fas fa-user me-1 text-primary"></i>{{ translationService.t('name') }}
             </label>
             <input
               type="text"
@@ -39,13 +39,13 @@
               required
               autocomplete="name"
               class="form-control"
-              placeholder="Your full name"
+              [placeholder]="translationService.t('your_name')"
             />
           </div>
 
           <div class="col-md-6 mb-3">
             <label class="form-label" for="email">
-              <i class="fas fa-envelope me-1 text-primary"></i>Email
+              <i class="fas fa-envelope me-1 text-primary"></i>{{ translationService.t('email') }}
             </label>
             <input
               type="email"
@@ -55,14 +55,14 @@
               required
               autocomplete="email"
               class="form-control"
-              placeholder="your.email@example.com"
+              [placeholder]="translationService.t('your_email')"
             />
           </div>
         </div>
 
         <div class="mb-3">
           <label class="form-label" for="subject">
-            <i class="fas fa-tag me-1 text-primary"></i>Subject
+            <i class="fas fa-tag me-1 text-primary"></i>{{ translationService.t('subject') }}
           </label>
           <input
             type="text"
@@ -77,7 +77,7 @@
 
         <div class="mb-3">
           <label class="form-label" for="message">
-            <i class="fas fa-comment-alt me-1 text-primary"></i>Message
+            <i class="fas fa-comment-alt me-1 text-primary"></i>{{ translationService.t('message') }}
           </label>
           <textarea
             id="message"
@@ -91,8 +91,8 @@
         </div>
 
         <button type="submit" [disabled]="!contactForm.form.valid || loading" class="btn btn-primary btn-lg w-100">
-          <span *ngIf="loading"><i class="fas fa-spinner fa-spin me-2"></i>Sending...</span>
-          <span *ngIf="!loading"><i class="fas fa-paper-plane me-2"></i>Send Message</span>
+          <span *ngIf="loading"><i class="fas fa-spinner fa-spin me-2"></i>{{ translationService.t('loading') }}</span>
+          <span *ngIf="!loading"><i class="fas fa-paper-plane me-2"></i>{{ translationService.t('send_message') }}</span>
         </button>
       </form>
 
@@ -100,11 +100,11 @@
         <div class="row text-center">
           <div class="col-6">
             <i class="fas fa-map-marker-alt text-success fa-2x mb-2"></i>
-            <p class="small mb-0">Kingston, Jamaica</p>
+            <p class="small mb-0">{{ translationService.t('location') }}: Kingston, Jamaica</p>
           </div>
           <div class="col-6">
             <i class="fas fa-clock text-success fa-2x mb-2"></i>
-            <p class="small mb-0">24/7 Support</p>
+            <p class="small mb-0">{{ translationService.t('support_hours') }}</p>
           </div>
         </div>
       </div>

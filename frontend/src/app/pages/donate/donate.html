@@ -7,15 +7,15 @@
           <div class="heart-icon mb-3">
             <i class="fas fa-heart"></i>
           </div>
-          <h1 class="display-4 fw-bold gradient-text" data-testid="donate-title">Support Jamaica Care</h1>
-          <p class="lead text-muted">Your donation helps us connect those in need with caring volunteers across Jamaica</p>
+          <h1 class="display-4 fw-bold gradient-text" data-testid="donate-title">{{ translationService.t('donate_title') }}</h1>
+          <p class="lead text-muted">{{ translationService.t('donate_subtitle') }}</p>
         </div>
 
         <!-- Donation Card -->
         <div class="donation-card" data-testid="donation-form">
           <!-- Amount Selection -->
           <div class="section mb-4">
-            <h4 class="section-title">Choose Amount</h4>
+            <h4 class="section-title">{{ translationService.t('select_amount') }}</h4>
             <div class="amount-grid">
               <button 
                 *ngFor="let amount of donationAmounts"
@@ -27,7 +27,7 @@
               </button>
             </div>
             <div class="custom-amount mt-3">
-              <label class="form-label" for="custom-amount">Or enter custom amount</label>
+              <label class="form-label" for="custom-amount">{{ translationService.t('custom_amount') }}</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
                 <input 
@@ -37,7 +37,7 @@
                   name="customAmount"
                   [(ngModel)]="customAmount"
                   (focus)="useCustomAmount()"
-                  placeholder="Enter amount"
+                  [placeholder]="translationService.t('enter_amount')"
                   min="1"
                   data-testid="custom-amount-input">
               </div>
@@ -46,7 +46,7 @@
 
           <!-- Donor Info -->
           <div class="section mb-4">
-            <h4 class="section-title">Your Information (Optional)</h4>
+            <h4 class="section-title">{{ translationService.t('personal_info') }} (Optional)</h4>
             
             <div class="form-check mb-3">
               <input 
@@ -57,13 +57,13 @@
                 [(ngModel)]="isAnonymous"
                 data-testid="anonymous-checkbox">
               <label class="form-check-label" for="anonymous">
-                Make this donation anonymous
+                {{ translationService.t('anonymous_donation') }}
               </label>
             </div>
 
             <div class="row g-3" *ngIf="!isAnonymous">
               <div class="col-md-6">
-                <label class="form-label" for="donor-name">Name</label>
+                <label class="form-label" for="donor-name">{{ translationService.t('donor_name') }}</label>
                 <input 
                   type="text" 
                   class="form-control"
@@ -71,11 +71,11 @@
                   name="donorName"
                   autocomplete="name"
                   [(ngModel)]="donorName"
-                  placeholder="Your name"
+                  [placeholder]="translationService.t('your_name')"
                   data-testid="donor-name-input">
               </div>
               <div class="col-md-6">
-                <label class="form-label" for="donor-email">Email</label>
+                <label class="form-label" for="donor-email">{{ translationService.t('donor_email') }}</label>
                 <input 
                   type="email" 
                   class="form-control"
@@ -83,27 +83,27 @@
                   name="donorEmail"
                   autocomplete="email"
                   [(ngModel)]="donorEmail"
-                  placeholder="your@email.com"
+                  [placeholder]="translationService.t('your_email')"
                   data-testid="donor-email-input">
               </div>
             </div>
 
             <div class="mt-3">
-              <label class="form-label" for="donor-message">Message (Optional)</label>
+              <label class="form-label" for="donor-message">{{ translationService.t('donor_message') }}</label>
               <textarea 
                 class="form-control" 
                 rows="3"
                 id="donor-message"
                 name="message"
                 [(ngModel)]="message"
-                placeholder="Leave a message of support..."
+                [placeholder]="translationService.t('message')"
                 data-testid="donor-message-input"></textarea>
             </div>
           </div>
 
           <!-- Payment Buttons -->
           <div class="section">
-            <h4 class="section-title">Payment Method</h4>
+            <h4 class="section-title">{{ translationService.t('donate_with_card') }}</h4>
             
             <!-- Payment Method Selection -->
             <div class="payment-method-tabs mb-4">
@@ -113,7 +113,7 @@
                 (click)="setPaymentMethod('square')"
                 data-testid="method-square">
                 <i class="fas fa-credit-card me-2"></i>
-                Credit/Debit Card
+                {{ translationService.t('donate_with_card') }}
               </button>
               <button 
                 class="method-tab"
@@ -129,7 +129,7 @@
             <div *ngIf="paymentMethod === 'square'" class="square-card-section">
               <div id="square-card-container" class="square-card-container mb-3"></div>
               <p *ngIf="!squareLoaded" class="text-muted small">
-                <i class="fas fa-spinner fa-spin me-1"></i> Loading secure payment form...
+                <i class="fas fa-spinner fa-spin me-1"></i> {{ translationService.t('loading') }}
               </p>
             </div>
 
@@ -140,17 +140,17 @@
               (click)="donate()"
               data-testid="donate-btn">
               <span *ngIf="loading">
-                <i class="fas fa-spinner fa-spin me-2"></i> Processing...
+                <i class="fas fa-spinner fa-spin me-2"></i> {{ translationService.t('loading') }}
               </span>
               <span *ngIf="!loading">
                 <i class="fas fa-heart me-2"></i>
-                Donate ${{ getFinalAmount() || '0' }}
+                {{ translationService.t('donate_now') }} ${{ getFinalAmount() || '0' }}
               </span>
             </button>
 
             <p class="text-center text-muted mt-3 mb-0">
               <i class="fas fa-lock me-1"></i>
-              Secure payment powered by Square
+              {{ translationService.t('verified') }}
             </p>
           </div>
         </div>
@@ -163,8 +163,8 @@
                 <i class="fas fa-robot"></i>
               </div>
               <div class="assistant-info">
-                <h4>Have Questions?</h4>
-                <p>Our AI Donation Assistant can help you understand how your contribution makes a difference</p>
+                <h4>{{ translationService.t('help_needed') }}?</h4>
+                <p>{{ translationService.t('support_mission_desc') }}</p>
               </div>
             </div>
             <button class="toggle-btn" data-testid="toggle-assistant-btn">
@@ -182,48 +182,48 @@
             <div class="stat-card">
               <div class="stat-icon"><i class="fas fa-users"></i></div>
               <div class="stat-number">500+</div>
-              <div class="stat-label">People Helped</div>
+              <div class="stat-label">{{ translationService.t('people_helped') }}</div>
             </div>
           </div>
           <div class="col-md-4">
             <div class="stat-card">
               <div class="stat-icon"><i class="fas fa-hand-holding-heart"></i></div>
               <div class="stat-number">200+</div>
-              <div class="stat-label">Volunteers</div>
+              <div class="stat-label">{{ translationService.t('active_volunteers') }}</div>
             </div>
           </div>
           <div class="col-md-4">
             <div class="stat-card">
               <div class="stat-icon"><i class="fas fa-map-marker-alt"></i></div>
               <div class="stat-number">14</div>
-              <div class="stat-label">Parishes Covered</div>
+              <div class="stat-label">{{ translationService.t('parishes_covered') }}</div>
             </div>
           </div>
         </div>
 
         <!-- More Ways to Support -->
         <div class="more-ways mt-5">
-          <h3 class="text-center mb-4" style="color: var(--text-primary);">More Ways to Support</h3>
+          <h3 class="text-center mb-4" style="color: var(--text-primary);">{{ translationService.t('get_involved') }}</h3>
           <div class="row g-4">
             <div class="col-md-4">
               <a href="/premium/recurring-donations" class="support-card" data-testid="recurring-link">
                 <i class="fas fa-sync-alt"></i>
-                <h5>Monthly Giving</h5>
-                <p>Set up recurring donations for lasting impact</p>
+                <h5>{{ translationService.t('monthly_giving') }}</h5>
+                <p>{{ translationService.t('monthly') }}</p>
               </a>
             </div>
             <div class="col-md-4">
               <a href="/premium/sponsor-parish" class="support-card" data-testid="sponsor-link">
                 <i class="fas fa-building"></i>
-                <h5>Sponsor a Parish</h5>
-                <p>Businesses can sponsor specific communities</p>
+                <h5>{{ translationService.t('sponsor_parish') }}</h5>
+                <p>{{ translationService.t('nav_corporate') }}</p>
               </a>
             </div>
             <div class="col-md-4">
               <a href="/premium/business-badge" class="support-card" data-testid="badge-link">
                 <i class="fas fa-shield-alt"></i>
-                <h5>Get Verified</h5>
-                <p>Verified business badge for your company</p>
+                <h5>{{ translationService.t('verified') }}</h5>
+                <p>{{ translationService.t('nav_corporate') }}</p>
               </a>
             </div>
           </div>

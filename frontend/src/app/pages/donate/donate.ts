@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { DonationAssistantComponent } from '../../shared/components/donation-assistant/donation-assistant.component';
 import { environment } from '../../environments/environment';
+import { TranslationService } from '../../services/translation.service';
 
 declare var Square: any;
 
@@ -18,6 +19,7 @@ declare var Square: any;
 export class DonateComponent implements OnInit, AfterViewInit {
   private http = inject(HttpClient);
   private toastr = inject(ToastrService);
+  public translationService = inject(TranslationService);
 
   donationAmounts = [5, 25, 50, 100];
   selectedAmount: number | null = null;

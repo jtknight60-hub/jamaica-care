@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { GoogleMap, MapMarker } from '@angular/google-maps';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +10,7 @@ import { LocationService } from '../../../services/location.service';
 import { LiveLocation, SocketService } from '../../../services/socket.service';
 import { UserService } from '../../../services/user.service';
 import { HelpRequestService } from '../../../services/help-request.service';
+import { TranslationService } from '../../../services/translation.service';
 import { ReviewModalComponent } from '../../../shared/components/review-modal/review-modal';
 import { environment } from '../../../environments/environment';
 
@@ -27,6 +28,7 @@ declare global {
   styleUrls: ['./user-dashboard.css'],
 })
 export class UserDashboardComponent implements OnInit, OnDestroy {
+  public translationService = inject(TranslationService);
   center: google.maps.LatLngLiteral = { lat: 18.0179, lng: -76.8099 };
   zoom = 14;
   geoError = '';

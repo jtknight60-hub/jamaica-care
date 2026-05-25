@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -10,6 +10,7 @@ import { OfferService } from '../../../services/offer.service';
 import { SocketService } from '../../../services/socket.service';
 import { UserService } from '../../../services/user.service';
 import { AuthService } from '../../../services/auth.service';
+import { TranslationService } from '../../../services/translation.service';
 import { ReviewModalComponent } from '../../../shared/components/review-modal/review-modal';
 import { environment } from '../../../environments/environment';
 
@@ -21,6 +22,7 @@ import { environment } from '../../../environments/environment';
   styleUrls: ['./volunteer-dashboard.css'],
 })
 export class VolunteerDashboardComponent implements OnInit {
+  public translationService = inject(TranslationService);
   requests: any[] = [];
   filteredRequests: any[] = [];
   myAcceptedRequests: any[] = [];

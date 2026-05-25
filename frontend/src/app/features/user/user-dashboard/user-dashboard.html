@@ -4,15 +4,15 @@
     <div class="welcome-header mb-4 p-4 rounded-3" style="background: linear-gradient(135deg, #60a5fa, #38bdf8); color: white;">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
-          <h2 class="mb-1 fw-bold" data-testid="dashboard-welcome">Welcome back, {{ getUserFirstName() }}!</h2>
-          <p class="mb-0 opacity-90">Manage your help requests and connect with volunteers</p>
+          <h2 class="mb-1 fw-bold" data-testid="dashboard-welcome">{{ translationService.t('welcome') }}, {{ getUserFirstName() }}!</h2>
+          <p class="mb-0 opacity-90">{{ translationService.t('user_dashboard') }}</p>
         </div>
         <div class="d-flex gap-2">
           <a class="btn btn-light" routerLink="/profile" data-testid="profile-btn">
-            <i class="fas fa-user me-1"></i>My Profile
+            <i class="fas fa-user me-1"></i>{{ translationService.t('profile') }}
           </a>
           <button class="btn btn-warning text-dark fw-semibold" (click)="showCreateRequest = !showCreateRequest" data-testid="new-request-btn">
-            <i class="fas fa-plus me-1"></i>New Request
+            <i class="fas fa-plus me-1"></i>{{ translationService.t('create_request') }}
           </button>
         </div>
       </div>
@@ -20,7 +20,7 @@
 
     <!-- Quick Create Request Form -->
     <div *ngIf="showCreateRequest" class="panel mb-4">
-      <h4 class="mb-3">Create a Help Request</h4>
+      <h4 class="mb-3">{{ translationService.t('create_request') }}</h4>
       <div class="mb-2">
         <input class="form-control" placeholder="Title" [(ngModel)]="requestForm.title" />
       </div>

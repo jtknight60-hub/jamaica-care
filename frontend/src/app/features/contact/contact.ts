@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { TranslationService } from '../../services/translation.service';
 
 import { environment } from '../../environments/environment';
 
@@ -13,6 +14,7 @@ import { environment } from '../../environments/environment';
   styleUrls: ['./contact.css'],
 })
 export class ContactComponent {
+  public translationService = inject(TranslationService);
   contact = {
     name: '',
     email: '',

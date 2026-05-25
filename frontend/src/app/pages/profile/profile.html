@@ -13,7 +13,7 @@
     <!-- Loading State -->
     <div *ngIf="loading" class="text-center py-5">
       <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
+        <span class="visually-hidden">{{ translationService.t('loading') }}</span>
       </div>
     </div>
 
@@ -30,7 +30,7 @@
               </div>
               
               <!-- Verified Badge -->
-              <div class="verified-badge" *ngIf="profile.is_verified" title="Verified Volunteer">
+              <div class="verified-badge" *ngIf="profile.is_verified" [title]="translationService.t('verified') + ' ' + translationService.t('volunteer')">
                 <i class="fas fa-check-circle"></i>
               </div>
               
@@ -53,10 +53,10 @@
               <span class="badge" [ngClass]="getRoleBadgeClass()">{{ profile.role | titlecase }}</span>
               <!-- Admins get full access badge, others show premium if subscribed -->
               <span class="badge bg-success ms-2" *ngIf="profile.role === 'admin'">
-                <i class="fas fa-shield-alt me-1"></i>Full Access
+                <i class="fas fa-shield-alt me-1"></i>{{ translationService.t('admin_dashboard') }}
               </span>
               <span class="badge bg-warning ms-2" *ngIf="profile.is_premium && profile.role !== 'admin'">
-                <i class="fas fa-crown me-1"></i>Premium
+                <i class="fas fa-crown me-1"></i>{{ translationService.t('premium_plan') }}
               </span>
             </div>
 
@@ -65,7 +65,7 @@
               *ngIf="profile.avatar_url"
               (click)="removeAvatar()"
               data-testid="remove-avatar-btn">
-              <i class="fas fa-trash me-1"></i>Remove Picture
+              <i class="fas fa-trash me-1"></i>{{ translationService.t('remove_photo') }}
             </button>
           </div>
 
@@ -110,11 +110,11 @@
           <!-- Actions -->
           <div class="profile-actions mt-4">
             <a routerLink="/leaderboard" class="btn btn-outline-primary w-100 mb-2" *ngIf="profile.role === 'volunteer'">
-              <i class="fas fa-trophy me-2"></i>View Leaderboard
+              <i class="fas fa-trophy me-2"></i>{{ translationService.t('nav_leaderboard') }}
             </a>
             <!-- Hide premium upgrade for admins - they have full access -->
             <a routerLink="/pricing" class="btn btn-outline-warning w-100" *ngIf="!profile.is_premium && profile.role !== 'admin'" data-testid="upgrade-premium-btn">
-              <i class="fas fa-crown me-2"></i>Upgrade to Premium
+              <i class="fas fa-crown me-2"></i>{{ translationService.t('upgrade') }} {{ translationService.t('premium_plan') }}
             </a>
           </div>
         </div>
@@ -124,37 +124,37 @@
       <div class="col-lg-8">
         <div class="details-card">
           <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="mb-0"><i class="fas fa-user-edit me-2"></i>Profile Details</h4>
+            <h4 class="mb-0"><i class="fas fa-user-edit me-2"></i>{{ translationService.t('profile_title') }}</h4>
             <button 
               class="btn" 
               [ngClass]="editMode ? 'btn-outline-secondary' : 'btn-primary'"
               (click)="toggleEditMode()"
               data-testid="edit-profile-btn">
               <i class="fas" [ngClass]="editMode ? 'fa-times' : 'fa-edit'"></i>
-              {{ editMode ? 'Cancel' : 'Edit Profile' }}
+              {{ editMode ? translationService.t('cancel') : translationService.t('edit') }}
             </button>
           </div>
 
           <!-- View Mode -->
           <div *ngIf="!editMode" class="profile-details">
             <div class="detail-row">
-              <div class="detail-label"><i class="fas fa-user me-2"></i>Full Name</div>
+              <div class="detail-label"><i class="fas fa-user me-2"></i>{{ translationService.t('full_name') }}</div>
               <div class="detail-value">{{ profile.name }}</div>
             </div>
             <div class="detail-row">
-              <div class="detail-label"><i class="fas fa-envelope me-2"></i>Email</div>
+              <div class="detail-label"><i class="fas fa-envelope me-2"></i>{{ translationService.t('email') }}</div>
               <div class="detail-value">{{ profile.email }}</div>
             </div>
             <div class="detail-row">
-              <div class="detail-label"><i class="fas fa-phone me-2"></i>Phone</div>
-              <div class="detail-value">{{ profile.phone || 'Not provided' }}</div>
+              <div class="detail-label"><i class="fas fa-phone me-2"></i>{{ translationService.t('phone') }}</div>
+              <div class="detail-value">{{ profile.phone || translationService.t('no_results') }}</div>
             </div>
             <div class="detail-row">
-              <div class="detail-label"><i class="fas fa-map-marker-alt me-2"></i>Parish</div>
-              <div class="detail-value">{{ profile.parish ? (profile.parish | titlecase) : 'Not set' }}</div>
+              <div class="detail-label"><i class="fas fa-map-marker-alt me-2"></i>{{ translationService.t('location') }}</div>
+              <div class="detail-value">{{ profile.parish ? (profile.parish | titlecase) : translationService.t('no_results') }}</div>
             </div>
             <div class="detail-row">
-              <div class="detail-label"><i class="fas fa-id-badge me-2"></i>Role</div>
+              <div class="detail-label"><i class="fas fa-id-badge me-2"></i>{{ translationService.t('account_type') }}</div>
               <div class="detail-value">{{ profile.role | titlecase }}</div>
             </div>
           </div>
@@ -285,13 +285,13 @@
 
         <!-- Reviews Section -->
         <div class="reviews-card mt-4">
-          <h4 class="mb-4"><i class="fas fa-star me-2"></i>Reviews</h4>
+          <h4 class="mb-4"><i class="fas fa-star me-2"></i>{{ translationService.t('read_more') }}</h4>
           <app-user-reviews [userId]="profile.id"></app-user-reviews>
         </div>
 
         <!-- Account Settings -->
         <div class="settings-card mt-4">
-          <h4 class="mb-4"><i class="fas fa-cog me-2"></i>Account Settings</h4>
+          <h4 class="mb-4"><i class="fas fa-cog me-2"></i>{{ translationService.t('account_settings') }}</h4>
           
           <!-- Push Notifications Toggle -->
           <app-push-notification-toggle></app-push-notification-toggle>
@@ -299,17 +299,17 @@
           <div class="settings-list mt-3">
             <a routerLink="/change-password" class="setting-item">
               <i class="fas fa-lock"></i>
-              <span>Change Password</span>
+              <span>{{ translationService.t('change_password') }}</span>
               <i class="fas fa-chevron-right"></i>
             </a>
             <a routerLink="/notifications" class="setting-item">
               <i class="fas fa-bell"></i>
-              <span>Notification Preferences</span>
+              <span>{{ translationService.t('notification_settings') }}</span>
               <i class="fas fa-chevron-right"></i>
             </a>
             <a routerLink="/privacy" class="setting-item">
               <i class="fas fa-shield-alt"></i>
-              <span>Privacy Settings</span>
+              <span>{{ translationService.t('privacy_policy') }}</span>
               <i class="fas fa-chevron-right"></i>
             </a>
           </div>

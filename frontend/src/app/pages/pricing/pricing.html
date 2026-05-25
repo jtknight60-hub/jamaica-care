@@ -2,8 +2,8 @@
   <div class="container py-5">
     <!-- Header -->
     <div class="text-center mb-5">
-      <h1 class="display-4 fw-bold gradient-text" data-testid="pricing-title">Choose Your Plan</h1>
-      <p class="lead text-muted">Support the Jamaica Care community and unlock premium features</p>
+      <h1 class="display-4 fw-bold gradient-text" data-testid="pricing-title">{{ translationService.t('pricing_title') }}</h1>
+      <p class="lead text-muted">{{ translationService.t('pricing_subtitle') }}</p>
     </div>
 
     <!-- Pricing Cards -->
@@ -12,26 +12,26 @@
       <div class="col-md-6 col-lg-4">
         <div class="card pricing-card h-100" data-testid="free-plan-card">
           <div class="card-header text-center py-4">
-            <h3 class="plan-name">Free</h3>
+            <h3 class="plan-name">{{ translationService.t('free_plan') }}</h3>
             <div class="price">
               <span class="currency">$</span>
               <span class="amount">0</span>
-              <span class="period">/month</span>
+              <span class="period">{{ translationService.t('per_month') }}</span>
             </div>
           </div>
           <div class="card-body">
             <ul class="feature-list">
-              <li><i class="fas fa-check text-success me-2"></i>Create help requests</li>
-              <li><i class="fas fa-check text-success me-2"></i>Volunteer for requests</li>
-              <li><i class="fas fa-check text-success me-2"></i>AI chat support</li>
-              <li><i class="fas fa-check text-success me-2"></i>Basic profile</li>
-              <li class="text-muted"><i class="fas fa-times me-2"></i>Featured listings</li>
-              <li class="text-muted"><i class="fas fa-times me-2"></i>Priority support</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('create_request') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('volunteer') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>AI {{ translationService.t('messages') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('profile') }}</li>
+              <li class="text-muted"><i class="fas fa-times me-2"></i>{{ translationService.t('featured') }}</li>
+              <li class="text-muted"><i class="fas fa-times me-2"></i>{{ translationService.t('support_hours') }}</li>
             </ul>
           </div>
           <div class="card-footer text-center py-3">
             <button class="btn btn-outline-primary btn-lg w-100" disabled data-testid="free-plan-btn">
-              Current Plan
+              {{ translationService.t('current_plan') }}
             </button>
           </div>
         </div>
@@ -40,23 +40,23 @@
       <!-- Premium Monthly -->
       <div class="col-md-6 col-lg-4">
         <div class="card pricing-card premium h-100" data-testid="premium-monthly-card">
-          <div class="popular-badge">Most Popular</div>
+          <div class="popular-badge">{{ translationService.t('most_popular') }}</div>
           <div class="card-header text-center py-4">
-            <h3 class="plan-name">Premium</h3>
+            <h3 class="plan-name">{{ translationService.t('premium_plan') }}</h3>
             <div class="price">
               <span class="currency">$</span>
               <span class="amount">75</span>
-              <span class="period">/month</span>
+              <span class="period">{{ translationService.t('per_month') }}</span>
             </div>
           </div>
           <div class="card-body">
             <ul class="feature-list">
-              <li><i class="fas fa-check text-success me-2"></i>Everything in Free</li>
-              <li><i class="fas fa-check text-success me-2"></i>Featured listings</li>
-              <li><i class="fas fa-check text-success me-2"></i>Priority support</li>
-              <li><i class="fas fa-check text-success me-2"></i>Advanced analytics</li>
-              <li><i class="fas fa-check text-success me-2"></i>Verified badge</li>
-              <li><i class="fas fa-check text-success me-2"></i>No transaction fees</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('free_plan') }} +</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('featured') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('support_hours') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('verified') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('no_results') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('export') }}</li>
             </ul>
           </div>
           <div class="card-footer text-center py-3">
@@ -66,7 +66,7 @@
               (click)="subscribe('premium_monthly')"
               data-testid="premium-paypal-btn">
               <i class="fab fa-paypal me-2"></i>
-              {{ loading && selectedPlan === 'premium_monthly' ? 'Processing...' : 'Pay with PayPal' }}
+              {{ loading && selectedPlan === 'premium_monthly' ? translationService.t('loading') : translationService.t('donate_with_paypal') }}
             </button>
           </div>
         </div>
@@ -77,22 +77,22 @@
         <div class="card pricing-card h-100" data-testid="premium-yearly-card">
           <div class="savings-badge">Save $150</div>
           <div class="card-header text-center py-4">
-            <h3 class="plan-name">Premium Yearly</h3>
+            <h3 class="plan-name">{{ translationService.t('premium_plan') }} {{ translationService.t('yearly') }}</h3>
             <div class="price">
               <span class="currency">$</span>
               <span class="amount">750</span>
-              <span class="period">/year</span>
+              <span class="period">{{ translationService.t('per_year') }}</span>
             </div>
-            <small class="text-muted">$62.50/month billed annually</small>
+            <small class="text-muted">$62.50{{ translationService.t('per_month') }}</small>
           </div>
           <div class="card-body">
             <ul class="feature-list">
-              <li><i class="fas fa-check text-success me-2"></i>Everything in Premium</li>
-              <li><i class="fas fa-check text-success me-2"></i>2 months free</li>
-              <li><i class="fas fa-check text-success me-2"></i>Extended support</li>
-              <li><i class="fas fa-check text-success me-2"></i>Early access to features</li>
-              <li><i class="fas fa-check text-success me-2"></i>Custom profile URL</li>
-              <li><i class="fas fa-check text-success me-2"></i>API access</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('premium_plan') }} +</li>
+              <li><i class="fas fa-check text-success me-2"></i>2 {{ translationService.t('monthly') }} {{ translationService.t('free') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('support_hours') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('new') }}</li>
+              <li><i class="fas fa-check text-success me-2"></i>{{ translationService.t('profile') }} URL</li>
+              <li><i class="fas fa-check text-success me-2"></i>API</li>
             </ul>
           </div>
           <div class="card-footer text-center py-3">
@@ -102,7 +102,7 @@
               (click)="subscribe('premium_yearly')"
               data-testid="yearly-paypal-btn">
               <i class="fab fa-paypal me-2"></i>
-              {{ loading && selectedPlan === 'premium_yearly' ? 'Processing...' : 'Pay with PayPal' }}
+              {{ loading && selectedPlan === 'premium_yearly' ? translationService.t('loading') : translationService.t('donate_with_paypal') }}
             </button>
           </div>
         </div>
@@ -115,12 +115,12 @@
         <div class="fee-info-card" data-testid="fee-info">
           <div class="row align-items-center">
             <div class="col-md-8">
-              <h4><i class="fas fa-info-circle me-2"></i>Transaction Fee</h4>
-              <p class="mb-0">A {{ transactionFee }}% platform fee is charged on completed help requests to support Jamaica Care operations. Premium members enjoy fee-free transactions!</p>
+              <h4><i class="fas fa-info-circle me-2"></i>{{ translationService.t('info') }}</h4>
+              <p class="mb-0">{{ transactionFee }}% {{ translationService.t('premium_plan') }}</p>
             </div>
             <div class="col-md-4 text-center">
               <div class="fee-badge">{{ transactionFee }}%</div>
-              <small class="text-muted">Per transaction</small>
+              <small class="text-muted">{{ translationService.t('one_time') }}</small>
             </div>
           </div>
         </div>
@@ -131,8 +131,8 @@
     <div class="text-center mt-4" *ngIf="!isLoggedIn">
       <p class="text-muted">
         <i class="fas fa-lock me-2"></i>
-        <a routerLink="/login" class="text-primary">Login</a> or 
-        <a routerLink="/register" class="text-primary">Register</a> to subscribe
+        <a routerLink="/login" class="text-primary">{{ translationService.t('login') }}</a> {{ translationService.t('or_continue_with') }} 
+        <a routerLink="/register" class="text-primary">{{ translationService.t('register') }}</a>
       </p>
     </div>
   </div>

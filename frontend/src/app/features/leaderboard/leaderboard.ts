@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import { TranslationService } from '../../services/translation.service';
 
 interface LeaderboardEntry {
   rank: number;
@@ -38,6 +39,7 @@ interface ParishStats {
 export class LeaderboardComponent implements OnInit {
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
+  public translationService = inject(TranslationService);
 
   leaderboard: LeaderboardEntry[] = [];
   parishStats: ParishStats[] = [];

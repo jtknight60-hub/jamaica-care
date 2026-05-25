@@ -1,12 +1,13 @@
 // import { SpeechService } from '../../services/speech.service';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule,Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
 
 import { AuthService } from '../../../services/auth.service';
 import { SpeechService } from '../../../services/speech.service';
+import { TranslationService } from '../../../services/translation.service';
 
 @Component({
   selector: 'app-register',
@@ -16,6 +17,7 @@ import { SpeechService } from '../../../services/speech.service';
   styleUrls: ['./register.css'],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
+  public translationService = inject(TranslationService);
   registerForm!: FormGroup;
   message = '';
   private messageListener?: (event: MessageEvent) => void;

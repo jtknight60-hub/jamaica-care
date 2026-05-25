@@ -9,6 +9,7 @@ import { AuthService } from '../../services/auth.service';
 import { ImageCropperModalComponent } from '../../shared/components/image-cropper-modal/image-cropper-modal';
 import { PushNotificationToggleComponent } from '../../shared/components/push-notification-toggle/push-notification-toggle';
 import { UserReviewsComponent } from '../../shared/components/user-reviews/user-reviews';
+import { TranslationService } from '../../services/translation.service';
 
 interface UserProfile {
   id: string;
@@ -43,6 +44,7 @@ export class ProfileComponent implements OnInit {
   private toastr = inject(ToastrService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  public translationService = inject(TranslationService);
 
   profile: UserProfile | null = null;
   loading = true;

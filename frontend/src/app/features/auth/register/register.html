@@ -1,14 +1,14 @@
 <section class="page-shell">
   <div class="container" style="max-width: 620px">
     <div class="panel">
-      <h2 class="section-title text-center">Create your account</h2>
+      <h2 class="section-title text-center">{{ translationService.t('register_title') }}</h2>
       <p class="muted text-center">
-        Already registered?
-        <a routerLink="/login">Login here</a>.
+        {{ translationService.t('already_have_account') }}
+        <a routerLink="/login">{{ translationService.t('sign_in_here') }}</a>.
       </p>
 
       <div class="social-register mt-4">
-        <h5 class="text-center mb-3">Register with Social Media</h5>
+        <h5 class="text-center mb-3">{{ translationService.t('or_continue_with') }}</h5>
         <div class="social-icon-row">
           <button
             class="social-icon-btn"
@@ -22,27 +22,27 @@
           </button>
         </div>
         <p class="text-center text-muted small mt-2">
-          Tap an icon to continue. Providers marked as coming soon are disabled.
+          {{ translationService.t('or_continue_with') }}
         </p>
       </div>
 
       <div class="divider my-4">
-        <span>OR register with email</span>
+        <span>{{ translationService.t('or_continue_with') }} {{ translationService.t('email') }}</span>
       </div>
 
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="mt-4">
         <div class="mb-3">
-          <label class="form-label" for="register-name">Full Name</label>
+          <label class="form-label" for="register-name">{{ translationService.t('full_name') }}</label>
           <input type="text" formControlName="name" class="form-control" id="register-name" autocomplete="name" />
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="register-email">Email</label>
+          <label class="form-label" for="register-email">{{ translationService.t('email') }}</label>
           <input type="email" formControlName="email" class="form-control" id="register-email" autocomplete="email" />
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="register-phone">Phone Number (Optional)</label>
+          <label class="form-label" for="register-phone">{{ translationService.t('phone') }} (Optional)</label>
           <input
             type="tel"
             formControlName="phone"
@@ -54,7 +54,7 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="register-password">Password</label>
+          <label class="form-label" for="register-password">{{ translationService.t('password') }}</label>
           <div class="input-group">
             <input 
               [type]="showPassword ? 'text' : 'password'" 
@@ -98,7 +98,7 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="register-confirm-password">Confirm Password</label>
+          <label class="form-label" for="register-confirm-password">{{ translationService.t('confirm_password') }}</label>
           <div class="input-group">
             <input 
               [type]="showConfirmPassword ? 'text' : 'password'" 
@@ -118,18 +118,18 @@
             </button>
           </div>
           <small *ngIf="registerForm.get('confirmPassword')?.touched && !passwordsMatch" class="text-danger">
-            <i class="fas fa-exclamation-circle"></i> Passwords do not match
+            <i class="fas fa-exclamation-circle"></i> {{ translationService.t('error') }}
           </small>
           <small *ngIf="passwordsMatch && registerForm.get('confirmPassword')?.value" class="text-success">
-            <i class="fas fa-check-circle"></i> Passwords match
+            <i class="fas fa-check-circle"></i> {{ translationService.t('success') }}
           </small>
         </div>
 
         <div class="mb-3">
-          <label class="form-label" for="register-role">Account Type</label>
+          <label class="form-label" for="register-role">{{ translationService.t('account_type') }}</label>
           <select formControlName="role" class="form-select" id="register-role">
-            <option value="user">User</option>
-            <option value="volunteer">Volunteer</option>
+            <option value="user">{{ translationService.t('i_need_help') }}</option>
+            <option value="volunteer">{{ translationService.t('i_want_to_volunteer') }}</option>
           </select>
         </div>
 
@@ -150,14 +150,14 @@
         <div class="form-check mb-3">
           <input type="checkbox" formControlName="agreeToTerms" class="form-check-input" id="register-terms" />
           <label class="form-check-label" for="register-terms">
-            I agree to the
-            <a routerLink="/terms">Terms of Service</a>
-            and
-            <a routerLink="/privacy">Privacy Policy</a>.
+            {{ translationService.t('agree_terms') }}
+            <a routerLink="/terms">{{ translationService.t('terms_of_service') }}</a>
+            &
+            <a routerLink="/privacy">{{ translationService.t('privacy_policy') }}</a>.
           </label>
         </div>
 
-        <button type="submit" class="btn btn-primary w-100">Create Account</button>
+        <button type="submit" class="btn btn-primary w-100">{{ translationService.t('register') }}</button>
 
         <p *ngIf="message" class="text-center text-danger mt-3">{{ message }}</p>
       </form>
