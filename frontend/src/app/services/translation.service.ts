@@ -1155,12 +1155,65 @@ export class TranslationService {
   }
 
   private getStoredLang(): Language {
+    // First check if user has a stored preference
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem('preferred_language');
       if (stored && this.languages.some(l => l.code === stored)) {
         return stored as Language;
       }
     }
+    
+    // Auto-detect from browser locale
+    return this.detectBrowserLanguage();
+  }
+
+  private detectBrowserLanguage(): Language {
+    if (typeof navigator === 'undefined') {
+      return 'en';
+    }
+
+    // Get browser languages (ordered by preference)
+    const browserLanguages = navigator.languages || [navigator.language];
+    
+    // Language code mapping (browser locale -> our supported language codes)
+    const languageMap: { [key: string]: Language } = {
+      // English variants
+      'en': 'en', 'en-US': 'en', 'en-GB': 'en', 'en-AU': 'en', 'en-CA': 'en', 'en-NZ': 'en', 'en-JM': 'en',
+      // Spanish variants
+      'es': 'es', 'es-ES': 'es', 'es-MX': 'es', 'es-AR': 'es', 'es-CO': 'es', 'es-CL': 'es', 'es-PE': 'es',
+      // French variants
+      'fr': 'fr', 'fr-FR': 'fr', 'fr-CA': 'fr', 'fr-BE': 'fr', 'fr-CH': 'fr',
+      // German variants
+      'de': 'de', 'de-DE': 'de', 'de-AT': 'de', 'de-CH': 'de',
+      // Chinese variants
+      'zh': 'zh', 'zh-CN': 'zh', 'zh-TW': 'zh', 'zh-HK': 'zh', 'zh-Hans': 'zh', 'zh-Hant': 'zh',
+      // Portuguese variants
+      'pt': 'pt', 'pt-BR': 'pt', 'pt-PT': 'pt',
+      // Arabic variants
+      'ar': 'ar', 'ar-SA': 'ar', 'ar-EG': 'ar', 'ar-AE': 'ar', 'ar-MA': 'ar',
+      // Hindi
+      'hi': 'hi', 'hi-IN': 'hi',
+      // Japanese
+      'ja': 'ja', 'ja-JP': 'ja',
+      // Jamaican Patois (special case - usually not in browser settings, but support it)
+      'jam': 'jm'
+    };
+
+    // Check each browser language preference in order
+    for (const browserLang of browserLanguages) {
+      // Try exact match first
+      if (languageMap[browserLang]) {
+        return languageMap[browserLang];
+      }
+      
+      // Try base language code (e.g., 'en' from 'en-US')
+      const baseLang = browserLang.split('-')[0];
+      if (languageMap[baseLang]) {
+        return languageMap[baseLang];
+      }
+    }
+
+    // Default to English if no match found
     return 'en';
   }
 
@@ -1202,5 +1255,23 @@ export class TranslationService {
 
   get isJamaican(): boolean {
     return this.currentLang() === 'jm';
+  }
+
+  /**
+   * Check if the current language was auto-detected from browser settings
+   * Returns true if no stored preference exists
+   */
+  isAutoDetected(): boolean {
+    if (typeof localStorage !== 'undefined') {
+      return !localStorage.getItem('preferred_language');
+    }
+    return true;
+  }
+
+  /**
+   * Get the detected browser language (for display purposes)
+   */
+  getDetectedLanguage(): Language {
+    return this.detectBrowserLanguage();
   }
 }
