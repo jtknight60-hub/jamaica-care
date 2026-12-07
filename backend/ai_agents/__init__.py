@@ -5,13 +5,13 @@ Provides intelligent automation for help matching, triage, coaching, and more.
 import os
 import json
 import logging
+from services.llm_client import complete_chat
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-# Get Emergent LLM API Key
-EMERGENT_API_KEY = os.environ.get('EMERGENT_LLM_KEY') or os.environ.get('EMERGENT_API_KEY', '')
+get_llm_chat()
 
 
 def get_llm_chat(system_message: str, session_id: str = "default"):
@@ -38,8 +38,15 @@ def get_llm_chat(system_message: str, session_id: str = "default"):
         return None
 
 
-async def call_llm(system_message: str, user_message: str, session_id: str = None) -> Optional[str]:
-    """Make a single LLM call and return the response"""
+async def call_llm(
+    system_message: str,
+    user_message: str,
+    session_id: str = None
+) -> Optional[str]:
+    """Make an AI call using the shared LLM client."""
+
+    return await complete_chat(system_message, user_message)
+
     import uuid
     session = session_id or str(uuid.uuid4())
     

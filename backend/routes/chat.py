@@ -2,6 +2,7 @@
 Chat routes - AI chatbot functionality with LLM integration
 """
 import os
+from services.llm_client import get_llm_client
 from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / '.env')
@@ -14,7 +15,7 @@ from typing import Optional, List
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 logger = logging.getLogger(__name__)
 
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY') or os.environ.get('EMERGENT_API_KEY')
+
 
 # Cache the LLM chat instance for faster responses
 _llm_instance = None
@@ -24,15 +25,15 @@ def get_llm_instance(session_id: str):
     """Get or create LLM instance with caching"""
     global _llm_instance
     
-    if not EMERGENT_LLM_KEY:
+    if not _LLM_KEY:
         return None
     
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        from llm.chat import LlmChat, UserMessage
         
         # Create new instance for each session but reuse the import
         return LlmChat(
-            api_key=EMERGENT_LLM_KEY,
+            api_key=LLM_KEY,
             session_id=session_id,
             system_message="You are Jamaica Care's friendly AI assistant. Help users with questions about the platform - creating help requests, volunteering, finding assistance, and general navigation. Be concise, supportive, and provide clear next steps. Keep responses under 3 sentences unless more detail is needed. If someone introduces themselves, greet them warmly by name."
         ).with_model("openai", "gpt-4o-mini")
@@ -46,17 +47,12 @@ def get_llm_instance(session_id: str):
 
 @router.get("/warmup")
 async def warmup():
-    """Warm up the LLM connection to reduce first message latency"""
-    if EMERGENT_LLM_KEY:
-        try:
-            # Just import and verify the module is available
-            from emergentintegrations.llm.chat import LlmChat
-            return {"status": "ready", "llm_available": True}
-        except ImportError:
-            return {"status": "ready", "llm_available": False, "reason": "module_not_installed"}
-        except Exception as e:
-            return {"status": "ready", "llm_available": False, "reason": str(e)}
-    return {"status": "ready", "llm_available": False, "reason": "no_api_key"}
+    client = get_llm_client()
+
+    return {
+        "status": "ready",
+        "llm_available": client is not None
+    }
 
 
 class ChatMessageSchema(BaseModel):
@@ -72,26 +68,44 @@ class ChatRequest(BaseModel):
 
 @router.post("")
 async def chat(data: ChatRequest):
-    """Handle chat messages with AI assistant using LLM"""
-    session_id = data.session_id or str(uuid.uuid4())
-    
-    # Try LLM integration first
-    llm_instance = get_llm_instance(session_id)
-    if llm_instance:
-        try:
-            from emergentintegrations.llm.chat import UserMessage
-            
-            user_message = UserMessage(text=data.message)
-            response = await llm_instance.send_message(user_message)
-            
-            return {"reply": response, "session_id": session_id}
-            
-        except Exception as e:
-            logger.error(f"LLM chat error: {str(e)}")
-    
-    # Fallback responses if LLM not available
-    return {"reply": get_fallback_response(data.message), "session_id": session_id}
+    """Handle chatbot messages using the shared LLM client."""
 
+    session_id = data.session_id or str(uuid.uuid4())
+    client = get_llm_client()
+
+    if client:
+        try:
+            response = await client.chat.completions.create(
+                model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are Jamaica Care's friendly AI assistant. "
+                            "Help users with questions about the platform, "
+                            "creating help requests, volunteering and finding "
+                            "assistance. Be concise, supportive and helpful."
+                        )
+                    },
+                    {"role": "user", "content": data.message}
+                ]
+            )
+
+            reply = response.choices[0].message.content
+
+            if reply:
+                return {
+                    "reply": reply,
+                    "session_id": session_id
+                }
+
+        except Exception as e:
+            logger.exception("LLM chat error: %s", str(e))
+
+    return {
+        "reply": get_fallback_response(data.message),
+        "session_id": session_id
+    }
 
 def get_fallback_response(message: str) -> str:
     """Provide helpful responses without AI"""
